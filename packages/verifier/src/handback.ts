@@ -31,8 +31,12 @@ function formatFail(result: Result, claim: Claim | undefined): string {
   if (result.failedStep !== undefined) {
     const total = countStepItems(result.evidence);
     const desc = stepDescription(result.evidence, result.failedStep);
-    // failedStep is zero-based; display one-based (R6.4)
-    lines.push(`Failed step ${result.failedStep + 1} of ${total}: ${desc}`);
+    // Only add the "Failed step N of M" line when the reason does not
+    // already embed this step's description (avoids duplication, R6.4).
+    if (!result.reason.includes(desc)) {
+      // failedStep is zero-based; display one-based (R6.4)
+      lines.push(`Failed step ${result.failedStep + 1} of ${total}: ${desc}`);
+    }
   }
 
   for (const path of screenshotPaths(result.evidence)) {

@@ -40,8 +40,13 @@ function couldntCheck(claimId: string, reason: string): Result {
 
 function zodMessage(error: unknown): string {
   if (error && typeof error === "object" && "issues" in error) {
-    const issues = (error as { issues: unknown[] }).issues;
-    return issues.map(String).join("; ");
+    const issues = (error as { issues: Array<{ path: unknown[]; message: string }> }).issues;
+    return issues
+      .map((issue) => {
+        const path = issue.path.join(".");
+        return path ? `${path}: ${issue.message}` : issue.message;
+      })
+      .join("; ");
   }
   return String(error);
 }
@@ -74,7 +79,10 @@ function checkClaim(
     );
   }
 
-  const observePromise = withTimeout(checker.observe(claim, ctx), ctx.timeoutMs);
+  const observePromise = withTimeout(
+    Promise.resolve().then(() => checker.observe(claim, ctx)),
+    ctx.timeoutMs,
+  );
 
   return observePromise
     .then((observation): Result => {
@@ -86,6 +94,12 @@ function checkClaim(
         );
       }
       const valid: Observation = obsParsed.data as Observation;
+      if (valid.claimId !== claim.id) {
+        return couldntCheck(
+          claim.id,
+          `observation was for a different claim (${valid.claimId})`,
+        );
+      }
       const judged = judge(claim, valid);
       return {
         claimId: claim.id,

@@ -23,14 +23,22 @@ function stepDescription(observation: Observation, index: number): string | unde
   return undefined;
 }
 
+function countStepItems(observation: Observation): number {
+  return observation.items.filter((item) => item.kind === "step").length;
+}
+
 // Assemble the FAIL reason from the evidence the checker recorded: the
 // failed step's description, or a value item's expected/actual pair. Never
-// invents facts (design.md, "How reasons are built").
+// invents facts (design.md, "How reasons are built"). Step numbers are
+// one-based; M is the total number of step items (R6.4).
 function failReason(claim: Claim, observation: Observation): string {
   const failed = firstFailedStep(observation);
   if (failed !== undefined) {
     const description = stepDescription(observation, failed);
-    if (description) return `Step ${failed + 1} failed: ${description}`;
+    if (description) {
+      const total = countStepItems(observation);
+      return `Failed at step ${failed + 1} of ${total}: ${description}`;
+    }
   }
   const mismatch = observation.items.find((item) => item.kind === "value");
   if (mismatch && mismatch.kind === "value") {

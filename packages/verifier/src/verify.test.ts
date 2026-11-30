@@ -113,6 +113,47 @@ describe("verify()", () => {
     expect(result?.evidence.length).toBeGreaterThan(0);
   });
 
+  // Regression: Bug 1 — synchronously throwing observe() must become COULDNT_CHECK, not reject verify()
+  it("returns COULDNT_CHECK when checker observe() throws synchronously", async () => {
+    const claim = makeClaim("x");
+    const checker: Checker = {
+      kind: "sync-boom",
+      canCheck: () => true,
+      observe: () => {
+        throw new Error("boom");
+      },
+    };
+    const [result] = await verify([claim], [checker]);
+    expect(result?.verdict).toBe("COULDNT_CHECK");
+    expect(result?.reason).toContain("boom");
+  });
+
+  // Regression: Bug 2 — zodMessage must include field names, not "[object Object]"
+  it("includes field names in reason when claim fails Zod validation", async () => {
+    // A claim missing required `app` and `plain` fields
+    const invalid = { id: "x", check: {} } as unknown as Claim;
+    const [result] = await verify([invalid], [alwaysPassChecker()]);
+    expect(result?.verdict).toBe("COULDNT_CHECK");
+    // Should contain the field name, not "[object Object]"
+    expect(result?.reason).not.toContain("[object Object]");
+    expect(result?.reason).toMatch(/app|plain/i);
+  });
+
+  // Regression: Bug 3 — checker returning wrong claimId must become COULDNT_CHECK
+  it("returns COULDNT_CHECK when observation claimId does not match claim id", async () => {
+    const claim = makeClaim("a");
+    const checker: Checker = {
+      kind: "wrong-id",
+      canCheck: () => true,
+      observe: () =>
+        Promise.resolve(makeObs("OTHER", true)), // wrong claimId
+    };
+    const [result] = await verify([claim], [checker]);
+    expect(result?.verdict).toBe("COULDNT_CHECK");
+    expect(result?.reason).toMatch(/different claim/i);
+    expect(result?.reason).toContain("OTHER");
+  });
+
   // Order independence spot check (R4.4)
   it("produces the same per-id results regardless of claim order", async () => {
     const claims = [makeClaim("a"), makeClaim("b"), makeClaim("c")];
