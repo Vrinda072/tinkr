@@ -1,0 +1,27 @@
+// Public entry point for @tinkr/verifier.
+// Apps import only from this module; never deep paths.
+
+export type {
+  App,
+  Claim,
+  EvidenceItem,
+  Observation,
+  Verdict,
+  Result,
+  CheckContext,
+  Checker,
+} from "./types.js";
+
+export { ClaimSchema, EvidenceItemSchema, ObservationSchema } from "./schemas.js";
+export type { ClaimInput, ObservationInput } from "./schemas.js";
+
+export { judge } from "./judge.js";
+export type { Judgement } from "./judge.js";
+
+export { verify } from "./verify.js";
+export type { VerifyOptions } from "./verify.js";
+
+export { writeResults, readResults } from "./results.js";
+export type { ResultEntry, ResultsFile } from "./results.js";
+
+export { buildHandback } from "./handback.js";

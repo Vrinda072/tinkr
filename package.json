@@ -8,8 +8,8 @@
   ],
   "scripts": {
     "dev": "npm run dev -w @tinkr/quest",
-    "test": "npm run test -w @tinkr/core",
-    "typecheck": "tsc -p packages/core && tsc -p apps/quest"
+    "test": "npm run test -w @tinkr/core && npm run test -w @tinkr/verifier",
+    "typecheck": "tsc -p packages/core && tsc -p apps/quest && tsc -p packages/verifier"
   },
   "devDependencies": {
     "typescript": "^5.6.3"

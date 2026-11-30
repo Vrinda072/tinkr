@@ -11,13 +11,13 @@ These tasks produce a fully working, tested package with no browser or network c
 
 ### 1.1 — Scaffold the package
 
-- [ ] Create `packages/verifier/package.json`:
+- [x] Create `packages/verifier/package.json`:
   - name `@tinkr/verifier`, type `module`, entry `src/index.ts`
   - devDependencies: `typescript`, `vitest`, `fast-check`, `zod` (exact versions)
-- [ ] Create `packages/verifier/tsconfig.json` extending `../../tsconfig.base.json`,
+- [x] Create `packages/verifier/tsconfig.json` extending `../../tsconfig.base.json`,
   `noEmit: true`, include `src/**/*`.
-- [ ] Create `packages/verifier/src/index.ts` (empty exports for now).
-- [ ] Add `packages/verifier` to the root npm workspace (`package.json`).
+- [x] Create `packages/verifier/src/index.ts` (empty exports for now).
+- [x] Add `packages/verifier` to the root npm workspace (`package.json`).
 
 > **Note:** the root `package.json` scripts `"test"` and `"typecheck"` currently point only
 > at the legacy `packages/core` and `apps/quest`. When adding `@tinkr/verifier` to the
@@ -29,11 +29,11 @@ These tasks produce a fully working, tested package with no browser or network c
 
 ### 1.2 — Types
 
-- [ ] Write `packages/verifier/src/types.ts` with:
+- [x] Write `packages/verifier/src/types.ts` with:
   - `App`, `Claim`, `EvidenceItem` (discriminated union), `Observation`, `Verdict`, `Result`,
     `CheckContext`, `Checker`.
   - Export every type from `index.ts`.
-- [ ] No runtime code in this file; types only.
+- [x] No runtime code in this file; types only.
 
 > Refs: R1.2, R1.3
 
@@ -41,10 +41,10 @@ These tasks produce a fully working, tested package with no browser or network c
 
 ### 1.3 — Zod schemas
 
-- [ ] Write `packages/verifier/src/schemas.ts` with `ClaimSchema` and `ObservationSchema`
+- [x] Write `packages/verifier/src/schemas.ts` with `ClaimSchema` and `ObservationSchema`
   as described in `design.md`.
-- [ ] Export `ClaimSchema` and `ObservationSchema` from `index.ts`.
-- [ ] Write `packages/verifier/src/schemas.test.ts` covering:
+- [x] Export `ClaimSchema` and `ObservationSchema` from `index.ts`.
+- [x] Write `packages/verifier/src/schemas.test.ts` covering:
   - Valid claim parses.
   - Claim missing `id` or `plain` fails.
   - Valid observation parses.
@@ -57,10 +57,10 @@ These tasks produce a fully working, tested package with no browser or network c
 
 ### 1.4 — Judge (pure function)
 
-- [ ] Write `packages/verifier/src/judge.ts`:
+- [x] Write `packages/verifier/src/judge.ts`:
   - `judge(claim: Claim, observation: Observation): Pick<Result, "verdict" | "reason" | "failedStep" | "evidence">`
   - Logic: see the judging algorithm in `design.md`. No I/O, no `Date.now()`.
-- [ ] Write `packages/verifier/src/judge.test.ts` covering each row of the taxonomy table
+- [x] Write `packages/verifier/src/judge.test.ts` covering each row of the taxonomy table
   in `design.md`:
   - `ok=true` with items → PASS, evidence non-empty.
   - `ok=true` with empty items → COULDNT_CHECK ("nothing was observed").
@@ -74,13 +74,13 @@ These tasks produce a fully working, tested package with no browser or network c
 
 ### 1.5 — verify() with timeout and error handling
 
-- [ ] Write `packages/verifier/src/verify.ts`:
+- [x] Write `packages/verifier/src/verify.ts`:
   - `verify(claims, checkers, opts?)` as designed in `design.md`.
   - `Promise.all` over claims; each runs independently.
   - `withTimeout` helper using `Promise.race` with a no-op losing-promise catch.
   - Per-claim schema validation, checker lookup, error catch, and timeout; see taxonomy table.
-- [ ] Export `verify` from `index.ts`.
-- [ ] Write `packages/verifier/src/verify.test.ts` covering:
+- [x] Export `verify` from `index.ts`.
+- [x] Write `packages/verifier/src/verify.test.ts` covering:
   - No matching checker → COULDNT_CHECK.
   - Checker throws → COULDNT_CHECK, reason includes error message.
   - Checker times out → COULDNT_CHECK, reason includes "timed out".
@@ -95,7 +95,7 @@ These tasks produce a fully working, tested package with no browser or network c
 
 ### 1.6 — Property-based tests
 
-- [ ] Write `packages/verifier/src/verify.properties.test.ts` using `fast-check`:
+- [x] Write `packages/verifier/src/verify.properties.test.ts` using `fast-check`:
   - **P1 (no PASS without observation):** arbitrary claim list; all checkers return
     `canCheck=false`; assert every result is COULDNT_CHECK.
   - **P2 (FAIL implies evidence):** arbitrary valid observations with `ok=false` and
@@ -114,7 +114,7 @@ These tasks produce a fully working, tested package with no browser or network c
 
 ### 1.7 — Results file
 
-- [ ] Write `packages/verifier/src/results.ts`:
+- [x] Write `packages/verifier/src/results.ts`:
   - `ResultsFileSchema` (Zod, as in `design.md`); each entry is `Result & { plain: string;
     app: App }`, enriched from the matching `Claim` by `claimId`.
   - `writeResults(results: Result[], claims: Claim[], path: string, now?: Date):
@@ -123,8 +123,8 @@ These tasks produce a fully working, tested package with no browser or network c
     parameter (default to `new Date()` but injected for tests so no `Date.now()` inside
     judging code).
   - `readResults(path): Promise<ResultsFile>` — reads and parses; throws if invalid.
-- [ ] Export `writeResults`, `readResults`, `ResultsFile` from `index.ts`.
-- [ ] Write `packages/verifier/src/results.test.ts` covering:
+- [x] Export `writeResults`, `readResults`, `ResultsFile` from `index.ts`.
+- [x] Write `packages/verifier/src/results.test.ts` covering:
   - Round-trip: write then read, deep-equal (including `plain` and `app` on each entry).
   - `generatedAt` matches the injected date.
   - File with wrong `schema` field fails to parse.
@@ -135,15 +135,15 @@ These tasks produce a fully working, tested package with no browser or network c
 
 ### 1.8 — Handback message
 
-- [ ] Write `packages/verifier/src/handback.ts`:
+- [x] Write `packages/verifier/src/handback.ts`:
   - `buildHandback(results: Result[], claims: Claim[]): string`
   - Only FAIL results included. PASS and COULDNT_CHECK silently omitted.
   - Format as in `design.md` and R6.3–R6.4: the reason is a short summary, the
     "Failed step N of M" line (one-based, from `failedStep + 1` and the count of `step`
     evidence items) carries the step detail; the reason must not repeat the step.
   - Lines under 100 chars; evidence paths only, no file contents.
-- [ ] Export `buildHandback` from `index.ts`.
-- [ ] Write `packages/verifier/src/handback.test.ts` covering:
+- [x] Export `buildHandback` from `index.ts`.
+- [x] Write `packages/verifier/src/handback.test.ts` covering:
   - Zero FAILs → empty string (or message with "0 problems").
   - Single FAIL with failedStep → "Failed step N of M: ..." line present, one-based
     (e.g. `failedStep: 5` with 6 step items → "Failed step 6 of 6").
@@ -158,8 +158,8 @@ These tasks produce a fully working, tested package with no browser or network c
 
 ### 1.9 — Run and confirm
 
-- [ ] Run `npm test -w @tinkr/verifier` and confirm all tests pass.
-- [ ] Run `tsc -p packages/verifier/tsconfig.json` and confirm no type errors.
+- [x] Run `npm test -w @tinkr/verifier` and confirm all tests pass.
+- [x] Run `tsc -p packages/verifier/tsconfig.json` and confirm no type errors.
 
 ---
 
