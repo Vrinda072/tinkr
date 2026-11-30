@@ -137,3 +137,8 @@ Record outside help here for the submission write-up.
   tasks) from a Claude Code prompt. Claude Code reviewed it and found 5 issues (step numbering,
   PASS with no evidence, checker returning a verdict, claim text missing from results.json,
   duplicated reason); Kiro run 7 revised the spec. Steering scope notes written by Claude Code.
+- Nov 30: Kiro CLI run 8 built Phase 1, `packages/verifier` (types, Zod schemas, judge, verify,
+  results.json, handback; 61 unit and property tests), and ticked its tasks. Claude Code ran the
+  tests and typecheck and probed the code: 4 bugs (sync-throwing checker rejects verify,
+  unreadable Zod reasons, observation for another claim accepted, step repeated in handback).
+  Fix sent to Kiro (run 9 throttled before starting; retried).
