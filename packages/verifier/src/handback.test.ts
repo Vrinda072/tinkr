@@ -2,7 +2,8 @@
 
 import { describe, expect, it } from "vitest";
 import { buildHandback } from "./handback.js";
-import type { Claim, EvidenceItem, Result } from "./types.js";
+import { verify } from "./verify.js";
+import type { Checker, Claim, EvidenceItem, Observation, Result } from "./types.js";
 
 const webClaim: Claim = {
   id: "web-1",
@@ -147,5 +148,37 @@ describe("buildHandback", () => {
     for (const line of output.split("\n")) {
       expect(line.length).toBeLessThanOrEqual(100);
     }
+  });
+
+  // Regression: Bug 4 — the failed step description must appear exactly once.
+  // This test drives verify() → judge() so the result is produced by the real pipeline,
+  // not hand-built, ensuring it would catch any re-introduction of the duplication.
+  it("does not repeat the failed step description (verify() → judge() → buildHandback())", async () => {
+    const claim: Claim = {
+      id: "task-1",
+      app: "web",
+      plain: "New tasks survive a refresh.",
+      check: { type: "FEATURE" },
+    };
+
+    const stepItems: EvidenceItem[] = [
+      { kind: "step", index: 0, description: "Open /tasks", status: "ok" },
+      { kind: "step", index: 1, description: "Reload; expect \"Buy milk\" visible", status: "failed" },
+    ];
+
+    const checker: Checker = {
+      kind: "feature",
+      canCheck: () => true,
+      observe: (_claim): Promise<Observation> =>
+        Promise.resolve({ claimId: _claim.id, ok: false, items: stepItems }),
+    };
+
+    const results = await verify([claim], [checker]);
+    const output = buildHandback(results, [claim]);
+
+    // The step description should appear at most once
+    const descText = 'Reload; expect "Buy milk" visible';
+    const occurrences = output.split(descText).length - 1;
+    expect(occurrences).toBe(1);
   });
 });

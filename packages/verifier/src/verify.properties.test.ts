@@ -64,6 +64,16 @@ function makeThrowChecker(errorMsg: string): Checker {
   };
 }
 
+function makeSyncThrowChecker(errorMsg: string): Checker {
+  return {
+    kind: "sync-throw",
+    canCheck: () => true,
+    observe: (): Promise<Observation> => {
+      throw new Error(errorMsg);
+    },
+  };
+}
+
 function noMatchChecker(): Checker {
   return {
     kind: "no-match",
@@ -111,6 +121,22 @@ describe("P3 — throwing checker yields COULDNT_CHECK", () => {
         fc.string({ minLength: 1 }).filter((s) => s.trim().length > 0),
         async (claims, errorMsg) => {
           const results = await verify(claims, [makeThrowChecker(errorMsg)]);
+          for (const r of results) {
+            expect(r.verdict).toBe("COULDNT_CHECK");
+          }
+        },
+      ),
+    );
+  });
+
+  // Regression: Bug 1 — sync throw must also become COULDNT_CHECK, never leak a rejection
+  it("checker that throws synchronously never produces PASS or FAIL", async () => {
+    await fc.assert(
+      fc.asyncProperty(
+        fc.array(arbClaim, { minLength: 1, maxLength: 3 }),
+        fc.string({ minLength: 1 }).filter((s) => s.trim().length > 0),
+        async (claims, errorMsg) => {
+          const results = await verify(claims, [makeSyncThrowChecker(errorMsg)]);
           for (const r of results) {
             expect(r.verdict).toBe("COULDNT_CHECK");
           }
