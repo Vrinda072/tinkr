@@ -4,6 +4,11 @@ inclusion: always
 
 # Tinkr — Product
 
+> **Scope for Kiroween (Nov 30):** build `packages/verifier` with three verdicts only — `PASS`,
+> `FAIL`, `COULDNT_CHECK` — and checkers in `apps/web` and `apps/bot`. Claims are predefined
+> in the demo, not extracted by an LLM yet. The wider types below (Promise_, MISLEADING,
+> Unmentioned, PRIVATE checks…) are the later roadmap; do not build them unless a spec says so.
+
 **Your AI says it's done. Tinkr checks.**
 
 ## The story (use it in the pitch, the README and the video)

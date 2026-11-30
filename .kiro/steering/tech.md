@@ -4,6 +4,11 @@ inclusion: always
 
 # Tinkr — Tech
 
+> **Scope for Kiroween (Nov 30):** build `packages/verifier` with three verdicts only — `PASS`,
+> `FAIL`, `COULDNT_CHECK` — and checkers in `apps/web` and `apps/bot`. Claims are predefined
+> in the demo, not extracted by an LLM yet. The wider types below (Promise_, MISLEADING,
+> Unmentioned, PRIVATE checks…) are the later roadmap; do not build them unless a spec says so.
+
 ## Stack
 - npm workspaces, TypeScript `strict`, ES modules
 - Node 20+ for the runner, CLI and MCP server; Vite + React 18 for the apps
