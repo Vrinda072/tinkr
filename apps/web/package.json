@@ -3,6 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "main": "src/check.ts",
+  "exports": {
+    ".": "./src/check.ts"
+  },
   "scripts": {
     "check": "cd ../.. && tsx apps/web/src/run.ts",
     "test": "vitest run",

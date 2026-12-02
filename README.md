@@ -34,12 +34,51 @@ Built on one engine (Kiroween 2026, Skeleton Crew):
 - **Tinkr for apps** (`apps/web`): checks what your AI built in your web app.
 - **Tinkr for bots** (`apps/bot`): checks what your AI assistant actually did, not what it said.
 
+## Install
+
+One command, in your project folder, works with Kiro, Claude Code, Codex and Gemini CLI. No website, no account.
+
+```
+npx --yes github:Vrinda072/tinkr init
+```
+
+(or `npm i -g github:Vrinda072/tinkr` and then `tinkr init`.) Browser checks need Chromium once:
+`npx playwright install chromium`. If it is missing, Tinkr says so in one line and reports "Couldn't check".
+
+`init` looks for your AI tools (a `.kiro/`, `.claude/`, `.codex/` or `.gemini/` folder, or the tool on your
+PATH; if it finds none it sets up all four) and adds, for each one:
+
+| Tool | Hook (runs when the agent says it's done) | Skill |
+|---|---|---|
+| Kiro | `.kiro/hooks/tinkr.json` (Stop) | `.kiro/skills/tinkr/SKILL.md` |
+| Claude Code | `.claude/settings.json` (Stop, merged) | `.claude/skills/tinkr/SKILL.md` |
+| Codex | `.codex/hooks.json` (Stop, merged). Codex asks you to trust a new hook once. | `.agents/skills/tinkr/SKILL.md` |
+| Gemini CLI | `.gemini/settings.json` (AfterAgent, merged) | `.agents/skills/tinkr/SKILL.md` |
+
+It also creates `tinkr/config.json` (your app's address, found from your dev script; your test command;
+alerts), `tinkr/checks.json` (the checks, with examples) and `tinkr/README.md` (how to add a check), and adds
+`.tinkr/` to `.gitignore`. Running `init` again changes nothing. Existing settings and hooks are kept.
+`--tools kiro,claude` picks tools yourself.
+
+After that, whenever your agent says it's done, Tinkr checks the claims on your running app (localhost only),
+pops up a desktop alert if one is false or misleading, writes the report and sends the agent back to fix it.
+After 3 tries in a row, or when the agent changes nothing, it lets the agent stop and tells you.
+
+```
+tinkr check                      # check once now (add --message reply.md to check what your AI said)
+tinkr report                     # open .tinkr/report.html
+tinkr uninstall                  # remove the hooks and skill files (keeps tinkr/ and .tinkr/)
+tinkr --help
+```
+
+Alerts say things like `Kiro said "New tasks now survive a refresh." It doesn't. Kiro is fixing it.` Set
+`"alerts": "off"` in `tinkr/config.json` to turn them off, or `"all"` to also hear when all is well.
+
 ## Where you'll use it
 
-- **Kiro:** install the Tinkr Power (Powers → Add Custom Power → this repo). The crew checks after every agent turn and Kiro fixes what they find.
-- **Claude Code:** install the plugin, then `/tinkr`.
-- **Codex:** install the skill, then `$tinkr`.
-- **Anything else** (Lovable, Bolt, Cursor): `npx tinkr`.
+- **Kiro:** `tinkr init`, or install the Tinkr Power (Powers → Add Custom Power → this repo).
+- **Claude Code, Codex, Gemini CLI:** `tinkr init`.
+- **Anything else** (Lovable, Bolt, Cursor): `npx --yes github:Vrinda072/tinkr check --message <file>`.
 
 Tinkr only runs against apps you own (local, preview, or verified sites).
 
@@ -80,7 +119,7 @@ Check a specific transcript with `npm run tinkr -- --message path/to/transcript.
 
 ## Use Tinkr in Kiro
 
-1. Install the Power: **Powers** panel → **Add Custom Power** → **Import power from GitHub**, then paste `https://github.com/Vrinda072/tinkr` (the power lives in the `integrations/kiro-power` folder). For local testing choose **Import power from a folder** and pick `integrations/kiro-power`.
+1. Easiest: run `npx --yes github:Vrinda072/tinkr init` in your project (see Install above). Or install the Power: **Powers** panel → **Add Custom Power** → **Import power from GitHub**, then paste `https://github.com/Vrinda072/tinkr` (the power lives in the `integrations/kiro-power` folder). For local testing choose **Import power from a folder** and pick `integrations/kiro-power`.
 2. Add the hook. Powers can't install hooks, so ask Kiro to run the `setup-tinkr` skill, or copy `integrations/kiro-power/skills/setup-tinkr/references/tinkr.json` to `.kiro/hooks/tinkr.json`. In this repo it is already there.
 3. Run the task board: `node demo/taskboard/server.mjs` (http://localhost:5173).
 4. Ask Kiro for a feature, for example "Add a task, and make sure it survives a refresh".

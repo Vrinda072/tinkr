@@ -1,5 +1,8 @@
 node_modules/
-dist/
+/dist/*
+!/dist/tinkr.mjs
+packages/*/dist/
+apps/*/dist/
 .vite/
 coverage/
 .env

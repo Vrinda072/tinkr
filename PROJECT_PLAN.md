@@ -177,3 +177,11 @@ Record outside help here for the submission write-up.
   scanner for skipped tests, weakened or removed assertions, deleted tests and test files), the
   inspector TESTS checker in apps/web, and the MISLEADING verdict. While editing, the scanner
   flagged Kiro's own test rename. Demo test fixtures and `tamper-turn.patch` by Claude Code.
+- Dec 2: Claude Code checked the official hook docs for Claude Code, Codex and Gemini CLI (Cursor's
+  docs were unreachable, so Cursor gets the skill only). Kiro CLI run 21 wrote the `tinkr-cli` spec
+  and built `packages/cli`: one `tinkr` command (init, check, hook, report, uninstall) bundled to
+  `dist/tinkr.mjs`, hook adapters for Kiro, Claude Code, Codex and Gemini, one shared SKILL.md, and
+  desktop alerts. Claude Code tested it in a fresh project outside the repo: live Claude Code and
+  live Kiro sessions both claimed "New tasks now survive a refresh"; Tinkr's hook caught it, raised
+  the desktop alert, and each agent fixed the app; recheck PASS. Gemini and Codex adapters checked
+  with their documented stdin.

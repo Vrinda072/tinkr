@@ -1,0 +1,124 @@
+// The engine: run every check once (web, and the bot when its state exists), write the report and the
+// handback, and say which problems there are. Used by `tinkr check` and `tinkr hook`.
+// Paths are relative to the current folder, which the caller sets to the project folder.
+
+import { existsSync } from "node:fs";
+import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { claimLines, loadLibrary, loadSaved, parseLibrary, truthScoreLine } from "@tinkr/claims";
+import { renderReport } from "@tinkr/report";
+import { truthScore, readResults } from "@tinkr/verifier";
+import type { Claim, Result } from "@tinkr/verifier";
+import { runBotCheck } from "@tinkr/bot";
+import botChecks from "../../../apps/bot/checks.json";
+import { CHROMIUM_MISSING, runWebCheck } from "@tinkr/web";
+import type { Config } from "./config.js";
+import type { Problem } from "./guard.js";
+
+export const BOT_STORE = ".tinkr/bot-state/reminders.json";
+export const REPORT_PATH = ".tinkr/report.html";
+export const HANDBACK_PATH = ".tinkr/handback.txt";
+export const LIBRARY_PATH = "tinkr/checks.json";
+
+export interface EngineInput {
+  config: Config;
+  /** Overrides config.appUrl for this run. */
+  appUrl?: string;
+  /** The agent's words, or null for none. */
+  text: string | null;
+  /** Plain words: where the text came from. */
+  source: string;
+  /** Hooks: return null instead of running when there is no message and no saved check. */
+  skipWhenNothing?: boolean;
+}
+
+export interface RunSummary {
+  claims: Claim[];
+  results: Result[];
+  problems: Problem[];
+  /** The text sent to the agent: "Tinkr found N problems." and the details. */
+  handback: string;
+  /** Lines for `tinkr check` to print. */
+  lines: string[];
+  chromiumMissing: boolean;
+  reportWritten: boolean;
+}
+
+/** The handback of both apps in one text, in the format scripts/tinkr.mjs writes. */
+function combineHandbacks(parts: { title: string; handback: string }[], problems: number): string {
+  const bodies = parts
+    .map((p) => ({ title: p.title, body: p.handback.replace(/^Tinkr found .*\n*/, "").trim() }))
+    .filter((p) => p.body !== "");
+  const header = problems === 0 ? "Tinkr found 0 problems." : `Tinkr found ${problems} problem${problems === 1 ? "" : "s"}.`;
+  if (bodies.length === 0) return header;
+  const sections = parts.length > 1 ? bodies.map((p) => `## ${p.title}\n\n${p.body}`) : bodies.map((p) => p.body);
+  return `${header}\n\n${sections.join("\n\n")}`;
+}
+
+export async function runChecks(input: EngineInput): Promise<RunSummary | null> {
+  const hasText = input.text !== null && input.text.trim() !== "";
+  const saved = await loadSaved();
+  const botRuns = existsSync(BOT_STORE);
+  if (input.skipWhenNothing && !hasText && !saved.checks.some((s) => s.app === "web" || (botRuns && s.app === "bot"))) {
+    return null;
+  }
+
+  await mkdir(".tinkr/evidence", { recursive: true });
+  for (const f of ["results-web.json", "results-bot.json", "handback-web.txt", "handback-bot.txt"]) {
+    await rm(path.join(".tinkr", f), { force: true });
+  }
+
+  process.env.TINKR_WEB_URL = input.appUrl ?? input.config.appUrl;
+
+  let library;
+  try {
+    library = existsSync(LIBRARY_PATH) ? await loadLibrary(LIBRARY_PATH) : [];
+  } catch (e) {
+    throw new Error(`${LIBRARY_PATH} has a problem: ${(e as Error).message}`);
+  }
+
+  const claims: Claim[] = [];
+  const results: Result[] = [];
+  const parts: { title: string; handback: string }[] = [];
+
+  const web = await runWebCheck({ library, text: hasText ? input.text : null, source: input.source });
+  claims.push(...web.claims);
+  results.push(...web.results);
+  parts.push({ title: "Web app", handback: web.handback });
+
+  if (botRuns) {
+    const bot = await runBotCheck(parseLibrary(botChecks));
+    claims.push(...bot.claims);
+    results.push(...bot.results);
+    parts.push({ title: "Bot", handback: bot.handback });
+  }
+
+  const byId = new Map(claims.map((c) => [c.id, c]));
+  const problems: Problem[] = results
+    .filter((r): r is Result & { verdict: "FAIL" | "MISLEADING" } => r.verdict === "FAIL" || r.verdict === "MISLEADING")
+    .map((r) => ({ claimId: r.claimId, verdict: r.verdict, quote: byId.get(r.claimId)?.plain ?? r.claimId }));
+
+  const handback = combineHandbacks(parts, problems.length);
+  await writeFile(HANDBACK_PATH, handback + "\n", "utf-8");
+
+  let reportWritten = false;
+  try {
+    const names = (await readdir(".tinkr")).filter((n) => /^results-.+\.json$/.test(n)).sort();
+    const files = await Promise.all(names.map((n) => readResults(path.join(".tinkr", n))));
+    const url = input.appUrl ?? input.config.appUrl;
+    await writeFile(REPORT_PATH, renderReport(files, { project: path.basename(process.cwd()), appUrl: url.replace(/^https?:\/\//, "") }), "utf-8");
+    reportWritten = true;
+  } catch {
+    // The report is a bonus; the verdicts are already in the handback.
+  }
+
+  const chromiumMissing = results.some((r) => r.reason.includes(CHROMIUM_MISSING));
+  const lines = claimLines(results, claims);
+  return {
+    claims, results, problems, handback, chromiumMissing, reportWritten,
+    lines: [
+      truthScoreLine(truthScore(results)),
+      ...(lines.length ? lines : ["Nothing to check: no claim Tinkr could read, and no checks are saved yet."]),
+    ],
+  };
+}

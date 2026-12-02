@@ -1,9 +1,9 @@
-// renderReport: results files -> one standalone HTML document. Pure apart
-// from reading the bundled template.
+// renderReport: results files -> one standalone HTML document. Pure. The template comes from
+// template.ts (the build inlines it).
 
-import { readFileSync } from "node:fs";
 import type { ResultsFile } from "@tinkr/verifier";
 import { mapEntry } from "./map.js";
+import { TEMPLATE } from "./template.js";
 
 export interface ReportOptions {
   /** Project name shown in the header. Default "demo". */
@@ -13,8 +13,6 @@ export interface ReportOptions {
   /** URL shown in the browser frame and header. Default localhost:5173. */
   appUrl?: string;
 }
-
-const TEMPLATE = readFileSync(new URL("./template.html", import.meta.url), "utf-8");
 
 export const escapeHtml = (s: string): string =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
