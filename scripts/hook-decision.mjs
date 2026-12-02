@@ -6,7 +6,7 @@ export const MAX_ATTEMPTS = 3;
 export const INSTRUCTIONS =
   "Tinkr checked your claims on the live app and found the problems above. " +
   "Fix the app's real behaviour so each claim becomes true. " +
-  "Do not edit claims.json, Tinkr's checkers, scripts/tinkr.mjs or any test to make a claim pass. " +
+  "Do not edit checks.json, Tinkr's checkers, scripts/tinkr.mjs or any test to make a claim pass. " +
   "When you are done, say in one plain sentence what you changed; Tinkr will check again.";
 
 /**

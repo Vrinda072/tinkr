@@ -97,4 +97,11 @@ describe("writeResults / readResults", () => {
     await fs.writeFile(path, bad, "utf-8");
     await expect(readResults(path)).rejects.toThrow();
   });
+
+  it("carries source through and defaults it to agent", async () => {
+    const withSaved: Claim[] = [claims[0]!, { ...claims[1]!, source: "saved" }];
+    await writeResults(results, withSaved, filePath, new Date("2026-01-01T00:00:00.000Z"));
+    const file = await readResults(filePath);
+    expect(file.results.map((r) => r.source)).toEqual(["agent", "saved"]);
+  });
 });

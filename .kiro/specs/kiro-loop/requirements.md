@@ -6,7 +6,7 @@
 4. `.kiro/hooks/tinkr.json` (current hook format, `version: "v1"`) defines one hook, "Tinkr checks the agent's claims": trigger `Stop`, timeout 180, command action `node scripts/tinkr.mjs --hook`. Stop hooks take no matcher.
 5. `node scripts/tinkr.mjs --hook` runs the same checks and writes the same report and handback files, then:
    - 0 problems: prints nothing, resets the attempt counter, exits 0.
-   - Problems: writes the full handback plus fix instructions to STDERR (never edit claims.json, Tinkr's checkers, scripts/tinkr.mjs or tests; say in one sentence what changed) and exits 1, so Kiro starts another turn.
+   - Problems: writes the full handback plus fix instructions to STDERR (never edit checks.json, Tinkr's checkers, scripts/tinkr.mjs or tests; say in one sentence what changed) and exits 1, so Kiro starts another turn.
    - Loop guard: `.tinkr/hook-attempts.json` counts consecutive failing runs. On the 3rd, it prints a short message to stdout (problem count, 3 tries, report path), resets the counter and exits 2.
    - If the script itself crashes in hook mode, it exits 2 so a crash never starts another turn.
 6. The decision logic is a pure function (`problems`, `attempts` → `exitCode`, `stream`, `message`, `nextAttempts`) with `node:test` unit tests. `npm run test:scripts` runs them and the root `npm test` includes them. No new dependencies.

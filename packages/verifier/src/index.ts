@@ -4,6 +4,7 @@
 export type {
   App,
   Claim,
+  ClaimSource,
   EvidenceItem,
   Observation,
   Verdict,
@@ -25,3 +26,6 @@ export { writeResults, readResults } from "./results.js";
 export type { ResultEntry, ResultsFile } from "./results.js";
 
 export { buildHandback } from "./handback.js";
+
+export { truthScore } from "./truth-score.js";
+export type { TruthScore } from "./truth-score.js";

@@ -75,7 +75,7 @@ function checkClaim(
   });
   if (!checker) {
     return Promise.resolve(
-      couldntCheck(claim.id, "no checker registered for this claim"),
+      couldntCheck(claim.id, "Tinkr doesn't have a check for this yet."),
     );
   }
 

@@ -1,0 +1,31 @@
+import { describe, expect, it } from "vitest";
+import type { Claim, Result } from "@tinkr/verifier";
+import { claimLines, couldntCheckNote, truthScoreLine } from "./report-lines.js";
+
+const claims: Claim[] = [
+  { id: "a", app: "web", plain: "A works.", check: {} },
+  { id: "b", app: "web", plain: "B works.", check: {}, source: "saved" },
+  { id: "c", app: "web", plain: "C works.", check: {} },
+];
+const results: Result[] = [
+  { claimId: "a", verdict: "PASS", reason: "ok", evidence: [] },
+  { claimId: "b", verdict: "FAIL", reason: "broke", evidence: [] },
+  { claimId: "c", verdict: "COULDNT_CHECK", reason: "Tinkr doesn't have a check for this yet.", evidence: [] },
+];
+
+describe("report lines", () => {
+  it("formats the truth score", () => {
+    expect(truthScoreLine({ score: 50, pass: 1, fail: 1, couldntCheck: 1 })).toBe("Truth score: 50% (1 true, 1 false, 1 couldn't check)");
+    expect(truthScoreLine({ score: null, pass: 0, fail: 0, couldntCheck: 2 })).toBe("Truth score: nothing checked (0 true, 0 false, 2 couldn't check)");
+  });
+  it("prints verdict and exact quote per claim", () => {
+    const lines = claimLines(results, claims);
+    expect(lines[0]).toBe('PASS          "A works."');
+    expect(lines).toContain('FAIL          "B works."  [saved check]');
+    expect(lines).toContain("              broke");
+  });
+  it("lists couldn't-check quotes for the handback", () => {
+    expect(couldntCheckNote(results, claims)).toContain('- "C works." (Tinkr doesn\'t have a check for this yet.)');
+    expect(couldntCheckNote([results[0]!], claims)).toBe("");
+  });
+});

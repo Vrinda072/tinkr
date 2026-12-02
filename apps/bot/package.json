@@ -9,6 +9,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@tinkr/claims": "*",
     "@tinkr/verifier": "*",
     "zod": "^3.23.8"
   },

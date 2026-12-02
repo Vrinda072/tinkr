@@ -37,7 +37,7 @@ describe("verify()", () => {
     };
     const [result] = await verify([claim], [checker]);
     expect(result?.verdict).toBe("COULDNT_CHECK");
-    expect(result?.reason).toMatch(/no checker registered/i);
+    expect(result?.reason).toBe("Tinkr doesn't have a check for this yet.");
   });
 
   // R2.2 — checker throws

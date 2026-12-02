@@ -1,6 +1,6 @@
 ---
 name: setup-tinkr
-description: Set up Tinkr in a project. Adds the Stop hook to .kiro/hooks/ and shows how to write claims.json. Use when the user wants Tinkr to check after every agent turn.
+description: Set up Tinkr in a project. Adds the Stop hook to .kiro/hooks/ and shows how to add checks to checks.json. Use when the user wants Tinkr to check after every agent turn.
 ---
 
 # Set up Tinkr
@@ -17,16 +17,15 @@ Copy `references/tinkr.json` from this skill to `.kiro/hooks/tinkr.json` in the 
 
 The project also needs `scripts/tinkr.mjs` (and `scripts/hook-decision.mjs`) from the Tinkr repo, plus `"tinkr": "node scripts/tinkr.mjs"` in `package.json` scripts.
 
-## 2. Write `claims.json`
+## 2. Add checks to `checks.json`
 
-One claim per feature: a plain sentence plus the steps that prove it. Use names a user sees (labels, button text), never CSS selectors.
+Tinkr reads the agent's last message and matches each sentence that says something was done against a library of checks, one `checks.json` per app (`apps/web/checks.json`, `apps/bot/checks.json`). An entry lists the phrases it matches (`says`, case-insensitive regexes) and the check to run. Use names a user sees (labels, button text), never CSS selectors.
 
 ```json
 [
   {
-    "id": "web-1",
-    "app": "web",
-    "plain": "New tasks survive a refresh.",
+    "id": "survives-refresh",
+    "says": ["survive(s)? a (refresh|reload)"],
     "check": {
       "type": "FEATURE",
       "steps": [
@@ -42,4 +41,4 @@ One claim per feature: a plain sentence plus the steps that prove it. Use names 
 ]
 ```
 
-Steps: `goto`, `fill`, `click`, `reload`, `expect_text`. Working examples: `apps/web/claims.json` and `apps/bot/claims.json` in the Tinkr repo.
+Steps: `goto`, `fill`, `click`, `reload`, `expect_text`, `press` (optionally `untilFocused`), `type`. Named capture groups in `says` fill `{{name}}` placeholders in the check. Working examples: `apps/web/checks.json` and `apps/bot/checks.json` in the Tinkr repo.
