@@ -164,3 +164,10 @@ Record outside help here for the submission write-up.
   problems. Headless mode ran the hook once; the IDE runs it at every stop. The fix is saved in
   `demo/kiro-fix.patch.txt`; demos reset. Disk was full (115 MB); the entrant approved clearing
   the Hugging Face and npm caches.
+- Dec 2: Studied claimcheck (MIT), Backcheck (Apache-2.0), TestSprite CLI (Apache-2.0) and
+  tau2-bench (MIT) for features only; no code copied. Chosen: claims read from the agent's own
+  message (sentence split, hedge/negation filters, exact quotes, truth score), saved checks rerun
+  every turn; next if time: test-tamper detection and bot side effects. Found that Kiro CLI keeps
+  each session in ~/.kiro/sessions/<hash>/<session>/messages.jsonl and a Stop hook receives the
+  session id, so Tinkr can read the exact words Kiro just said. Recorded agent reply fixture
+  `demo/taskboard/agent-reply.md` written by Claude Code. Steering scope updated.
