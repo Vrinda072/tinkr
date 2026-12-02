@@ -9,7 +9,7 @@ import type { Claim } from "@tinkr/verifier";
 import { collectChanges } from "./git-changes.js";
 import { makeInspector, NO_COMPARE_NOTE, realDeps } from "./inspector.js";
 import type { InspectorDeps, RunResult } from "./inspector.js";
-import { describeCounts, failureExcerpt, parseCounts } from "./test-output.js";
+import { describeCounts, failingTests, failureExcerpt, parseCounts } from "./test-output.js";
 
 const skipWord = "test." + "skip";
 const claimFor = (check: unknown): Claim => ({ id: "web-tests-pass", app: "web", plain: "All tests pass.", check });
@@ -57,6 +57,24 @@ const GIT_OK = {
   "show HEAD:a.test.mjs": 'test("a", () => { assert.deepEqual(f(), 1); });\n',
 };
 
+describe("failingTests", () => {
+  it("reads node:test TAP", () => {
+    expect(failingTests("ok 1 - a\nnot ok 3 - saved tasks come back after a reload\n  ---\n")).toEqual(["saved tasks come back after a reload"]);
+  });
+  it("reads the node:test spec reporter, once", () => {
+    expect(failingTests("✖ saved tasks (0.8ms)\n\nℹ failing tests:\n\n✖ saved tasks (0.8ms)\n")).toEqual(["saved tasks"]);
+  });
+  it("reads vitest FAIL lines and ✗ / × lines, with colour codes", () => {
+    expect(failingTests("\x1b[31m FAIL \x1b[39m src/a.test.ts > suite > does a thing\n × other thing 3ms\n ✗ third\n")).toEqual([
+      "suite > does a thing", "other thing", "third",
+    ]);
+  });
+  it("skips file rows, keeps nested tests only, and finds nothing in a clean run", () => {
+    expect(failingTests("not ok 1 - suite\n    not ok 1 - inner test\nnot ok 2 - a.test.mjs\n")).toEqual(["inner test"]);
+    expect(failingTests("ok 1 - a\n# pass 1\n")).toEqual([]);
+  });
+});
+
 describe("inspector checker", () => {
   it("only accepts TESTS checks", () => {
     const c = makeInspector(fake({}));
@@ -84,6 +102,16 @@ describe("inspector checker", () => {
     const j = judge(claimFor(BODY), await c.observe(claimFor(BODY), { timeoutMs: 1 }));
     expect(j.verdict).toBe("FAIL");
     expect(j.reason).toBe("Failed at step 1 of 1: Ran node --test demo/: 1 test failed, 2 passed");
+  });
+  it("failing run: adds a clue per failing test name, at most 3, and none when passing", async () => {
+    const out = "ok 1 - a\nnot ok 2 - first one\nnot ok 3 - second\nnot ok 4 - third\nnot ok 5 - fourth\n# pass 1\n# fail 4\n";
+    const c = makeInspector(fake({ run: { code: 1, output: out, timedOut: false }, gitOut: GIT_OK, files: {} }));
+    const obs = await c.observe(claimFor(BODY), { timeoutMs: 1 });
+    expect(obs.items.filter((i) => i.kind === "clue")).toEqual(
+      ["first one", "second", "third"].map((n) => ({ kind: "clue", source: "console", text: `This test failed: ${n}` })),
+    );
+    const ok = await makeInspector(fake({})).observe(claimFor(BODY), { timeoutMs: 1 });
+    expect(ok.items.some((i) => i.kind === "clue")).toBe(false);
   });
   it("no git: still runs the tests and says it could not compare", async () => {
     const c = makeInspector(fake({}));

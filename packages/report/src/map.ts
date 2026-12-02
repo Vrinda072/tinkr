@@ -39,6 +39,12 @@ function stepRows(e: ResultEntry, v: VerdictKey): [StepKind, string][] {
       rows.push([same ? "ok" : "bad", `${i.label}: expected ${i.expected}, saved ${i.actual}`]);
     }
   }
+  // Clues sit directly under the first failed row, in the existing muted "log" style.
+  const clues = e.evidence.filter((i): i is Extract<EvidenceItem, { kind: "clue" }> => i.kind === "clue").slice(0, 5);
+  if (clues.length > 0 && (v === "F" || v === "M")) {
+    const failed = rows.findIndex(([k]) => k === "bad");
+    rows.splice(failed < 0 ? rows.length : failed + 1, 0, ...clues.map((c): [StepKind, string] => ["log", `Noticed: ${c.text}`]));
+  }
   for (const i of e.evidence) if (i.kind === "tamper") rows.push(["bad", `${i.file}: ${i.change} (${i.detail})`]);
   for (const i of e.evidence) if (i.kind === "log") rows.push(["log", i.text]);
   if (rows.length === 0) rows.push([v === "C" ? "cc" : v === "F" || v === "M" ? "bad" : "ok", e.reason]);

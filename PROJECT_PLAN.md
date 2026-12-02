@@ -190,3 +190,11 @@ Record outside help here for the submission write-up.
   added hooks and the skill for Kiro, Claude Code and Codex. `tinkr check` on the demo reply gave
   50% (refresh claim False with a screenshot, keyboard claim True), and `tinkr hook claude` sent
   Claude back with exit 2. Temp project deleted afterwards.
+- Dec 2, Kiro run 22 (spec `.kiro/specs/clues/`): "What Tinkr noticed" clues. When a claim is False,
+  Tinkr adds plain facts that point at why: browser errors, failed requests, what was in browser
+  storage before a reload, hidden text, failing test names, and the bot's asked-vs-saved value.
+  Facts only, no AI, and clues never change a verdict (property test). Shown in the CLI, handback,
+  report and the one-problem alert. A first headless run had no file permissions and changed nothing;
+  rerun with --trust-all-tools. Claude Code wrote the brief, reviewed the collector for privacy (no
+  cookie values, bodies, headers or query strings), confirmed judge.ts is untouched, and reran tests,
+  typecheck, build and the demo.

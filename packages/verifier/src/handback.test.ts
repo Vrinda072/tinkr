@@ -182,3 +182,26 @@ describe("buildHandback", () => {
     expect(occurrences).toBe(1);
   });
 });
+
+describe("buildHandback clues", () => {
+  const clue = (text: string): EvidenceItem => ({ kind: "clue", source: "storage", text });
+
+  it("lists clues under a FAIL as '- ' lines after 'What Tinkr noticed:'", () => {
+    const text = buildHandback(
+      [{ ...webResult, evidence: [...webResult.evidence, clue("Nothing was saved."), clue("The page showed no errors.")] }],
+      [webClaim],
+    );
+    expect(text).toContain("What Tinkr noticed:\n- Nothing was saved.\n- The page showed no errors.");
+  });
+
+  it("shows at most 5 clues", () => {
+    const many = Array.from({ length: 8 }, (_, i) => clue(`clue ${i}`));
+    const text = buildHandback([{ ...webResult, evidence: [...webResult.evidence, ...many] }], [webClaim]);
+    expect(text.match(/^- clue/gm)).toHaveLength(5);
+  });
+
+  it("adds nothing without clues, and nothing for PASS", () => {
+    expect(buildHandback([webResult], [webClaim])).not.toContain("What Tinkr noticed");
+    expect(buildHandback([{ ...webResult, verdict: "PASS", evidence: [clue("x")] }], [webClaim])).toBe("Tinkr found 0 problems.");
+  });
+});

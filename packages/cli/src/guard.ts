@@ -7,6 +7,8 @@ export interface Problem {
   verdict: "FAIL" | "MISLEADING";
   /** The agent's exact words. */
   quote: string;
+  /** The first thing Tinkr noticed about it (a clue), if any. */
+  clue?: string;
 }
 
 /** Same claim ids and verdicts give the same signature, in any order. */

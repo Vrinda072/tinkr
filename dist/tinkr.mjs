@@ -371,6 +371,7 @@ function truthScoreLine(t) {
   const counts = `${t.pass} true, ${t.fail} false${misleading}, ${t.couldntCheck} couldn't check`;
   return t.score === null ? `Truth score: nothing checked (${counts})` : `Truth score: ${t.score}% (${counts})`;
 }
+var MAX_CLUES = 5;
 function claimLines(results, claims) {
   const byId = new Map(claims.map((c) => [c.id, c]));
   const lines = [];
@@ -379,6 +380,10 @@ function claimLines(results, claims) {
     const saved = c?.source === "saved" ? "  [saved check]" : "";
     lines.push(`${WORD[r.verdict].padEnd(13)} "${c?.plain ?? r.claimId}"${saved}`);
     if (r.verdict !== "PASS") lines.push(`${" ".repeat(14)}${r.reason}`);
+    if (r.verdict === "FAIL" || r.verdict === "MISLEADING") {
+      const clues = r.evidence.filter((e) => e.kind === "clue").slice(0, MAX_CLUES);
+      for (const e of clues) if (e.kind === "clue") lines.push(`${" ".repeat(14)}noticed: ${e.text}`);
+    }
     if (r.verdict === "MISLEADING") {
       for (const e of r.evidence) if (e.kind === "tamper") lines.push(`${" ".repeat(14)}- ${e.file}: ${e.change} (${e.detail})`);
     }
@@ -453,6 +458,7 @@ var INSTRUCTIONS = "Tinkr checked your claims on the live app and found the prob
 
 // packages/cli/src/alert-text.ts
 var MAX_QUOTE = 100;
+var MAX_ALERT = 180;
 function shorten(quote) {
   const one = quote.replace(/\s+/g, " ").trim();
   return one.length <= MAX_QUOTE ? one : `${one.slice(0, MAX_QUOTE - 1).trimEnd()}\u2026`;
@@ -473,7 +479,9 @@ function alertText(i) {
   if (n === 1) {
     const p = i.problems[0];
     const what = p.verdict === "MISLEADING" ? "Tests were weakened to pass." : "It doesn't.";
-    return `${i.agent} said "${shorten(p.quote)}" ${what}${i.fixing ? ` ${i.agent} is fixing it.` : ""}`;
+    const text = `${i.agent} said "${shorten(p.quote)}" ${what}${i.fixing ? ` ${i.agent} is fixing it.` : ""}`;
+    const withClue = p.clue ? `${text} ${p.clue}` : text;
+    return withClue.length < MAX_ALERT ? withClue : text;
   }
   return `${n} claims aren't true.${i.fixing ? ` ${i.agent} is fixing them.` : ""} Run: tinkr report`;
 }
@@ -567,6 +575,11 @@ var EvidenceItemSchema = z4.discriminatedUnion("kind", [
     file: z4.string(),
     change: z4.enum(["test skipped", "assertion weakened", "assertions removed", "test deleted", "test file deleted"]),
     detail: z4.string()
+  }),
+  z4.object({
+    kind: z4.literal("clue"),
+    source: z4.enum(["console", "network", "storage", "page"]),
+    text: z4.string().min(1)
   })
 ]);
 var ObservationSchema = z4.object({
@@ -806,6 +819,12 @@ function stepDescription2(evidence, index) {
 function screenshotPaths(evidence) {
   return evidence.filter((e) => e.kind === "screenshot").map((e) => e.kind === "screenshot" ? e.path : "");
 }
+var MAX_CLUES2 = 5;
+function noticedLines(evidence) {
+  const clues = evidence.filter((e) => e.kind === "clue").slice(0, MAX_CLUES2);
+  if (clues.length === 0) return [];
+  return ["What Tinkr noticed:", ...clues.map((c) => c.kind === "clue" ? `- ${c.text}` : "")];
+}
 function formatFail(result, claim) {
   const plain = claim?.plain ?? result.claimId;
   const lines = [
@@ -822,6 +841,7 @@ function formatFail(result, claim) {
   for (const path11 of screenshotPaths(result.evidence)) {
     lines.push(`Screenshot: ${path11}`);
   }
+  lines.push(...noticedLines(result.evidence));
   if (result.verdict === "MISLEADING") {
     for (const item of result.evidence) {
       if (item.kind === "tamper") lines.push(`Changed: ${item.file}: ${item.change} (${item.detail})`);
@@ -871,6 +891,11 @@ function stepRows(e, v) {
       const same = i.expected === i.actual;
       rows.push([same ? "ok" : "bad", `${i.label}: expected ${i.expected}, saved ${i.actual}`]);
     }
+  }
+  const clues = e.evidence.filter((i) => i.kind === "clue").slice(0, 5);
+  if (clues.length > 0 && (v === "F" || v === "M")) {
+    const failed = rows.findIndex(([k]) => k === "bad");
+    rows.splice(failed < 0 ? rows.length : failed + 1, 0, ...clues.map((c) => ["log", `Noticed: ${c.text}`]));
   }
   for (const i of e.evidence) if (i.kind === "tamper") rows.push(["bad", `${i.file}: ${i.change} (${i.detail})`]);
   for (const i of e.evidence) if (i.kind === "log") rows.push(["log", i.text]);
@@ -1260,6 +1285,28 @@ import { mkdir as mkdir3, readFile as readFile6, writeFile as writeFile3 } from 
 import { readFile as readFile5 } from "node:fs/promises";
 import path4 from "node:path";
 import { z as z6 } from "zod";
+
+// apps/bot/src/checkers/clues.ts
+function botClues(f) {
+  if (f.actual === f.expected) return [];
+  const clues = [];
+  const missing = f.actual === "(missing)";
+  clues.push({
+    kind: "clue",
+    source: "storage",
+    text: missing ? `The bot was asked to save ${f.expected}, but nothing was saved for ${f.field}.` : `The bot was asked to save ${f.expected}, but saved ${f.actual}.`
+  });
+  if (f.call && f.call.value !== void 0 && f.call.value !== f.actual) {
+    clues.push({
+      kind: "clue",
+      source: "storage",
+      text: `The bot called ${f.call.tool} with ${f.field} ${f.call.value}, but ${missing ? "nothing" : f.actual} was saved.`
+    });
+  }
+  return clues;
+}
+
+// apps/bot/src/checkers/state.ts
 var BotStateCheckSchema = z6.object({
   type: z6.literal("BOT_STATE"),
   reminderId: z6.string().min(1),
@@ -1293,11 +1340,14 @@ function lastToolCall(logText, reminderId) {
     const parsed = LogLineSchema.safeParse(json);
     if (!parsed.success) continue;
     if (parsed.data.args.id !== reminderId) continue;
-    const { id: _id, ...rest } = parsed.data.args;
-    const args = Object.entries(rest).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(", ");
-    found = `tool call: ${parsed.data.tool}({ ${args} })`;
+    found = { tool: parsed.data.tool, args: parsed.data.args };
   }
   return found;
+}
+function callLine(call2) {
+  const { id: _id, ...rest } = call2.args;
+  const args = Object.entries(rest).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(", ");
+  return `tool call: ${call2.tool}({ ${args} })`;
 }
 var stateChecker = {
   kind: "bot-state",
@@ -1332,7 +1382,14 @@ var stateChecker = {
     const ok = actual === check.expectedValue;
     if (!ok) {
       const call2 = lastToolCall(logText, check.reminderId);
-      if (call2) items.push({ kind: "log", text: call2 });
+      if (call2) items.push({ kind: "log", text: callLine(call2) });
+      const logged = call2?.args[check.expectedField];
+      items.push(...botClues({
+        field: check.expectedField,
+        expected: check.expectedValue,
+        actual,
+        call: call2 ? { tool: call2.tool, value: logged === void 0 ? void 0 : String(logged) } : void 0
+      }));
     }
     return { claimId: claim.id, ok, items };
   }
@@ -1410,6 +1467,147 @@ import { mkdir as mkdir5, writeFile as writeFile4 } from "node:fs/promises";
 import { mkdir as mkdir4 } from "node:fs/promises";
 import path5 from "node:path";
 import { z as z7 } from "zod";
+
+// apps/web/src/checkers/clues.ts
+var MAX_CLUES3 = 5;
+var MAX_MESSAGE = 200;
+var MAX_VALUE = 80;
+var MAX_VISIBLE = 300;
+var emptyFacts = () => ({ consoleErrors: [], pageErrors: [], requests: [], snapshots: [] });
+function trimText(text, max) {
+  const one = text.replace(/\s+/g, " ").trim();
+  return one.length <= max ? one : `${one.slice(0, max - 1).trimEnd()}\u2026`;
+}
+function pathOf(url) {
+  try {
+    return new URL(url, "http://local.invalid").pathname;
+  } catch {
+    return url.split(/[?#]/)[0] || "/";
+  }
+}
+function counted(items) {
+  const seen = /* @__PURE__ */ new Map();
+  for (const t of items) seen.set(t, (seen.get(t) ?? 0) + 1);
+  return [...seen].map(([text, n]) => ({ text, n }));
+}
+var times = (n) => n > 1 ? ` (${n} times)` : "";
+var keysOf = (s) => [
+  ...Object.keys(s.local),
+  ...Object.keys(s.session),
+  ...s.cookies.map((c) => `cookie ${c}`)
+];
+function keysAdded(before, after) {
+  const had = new Set(keysOf(before));
+  return keysOf(after).filter((k) => !had.has(k));
+}
+function errorClues(f) {
+  return counted([...f.pageErrors, ...f.consoleErrors].map((t) => trimText(t, MAX_MESSAGE))).map(({ text, n }) => ({
+    kind: "clue",
+    source: "console",
+    text: `The page showed an error: ${text}${times(n)}`
+  }));
+}
+function requestClues(f) {
+  const lines = f.requests.map((r) => `${r.method.toUpperCase()} ${r.path} ${r.status === void 0 ? "couldn't connect" : `returned ${r.status}`}`);
+  return counted(lines).map(({ text, n }) => ({ kind: "clue", source: "network", text: `A request failed: ${text}${times(n)}` }));
+}
+function storageClue(f, failedStep) {
+  if (failedStep === void 0) return void 0;
+  const start = f.snapshots.find((s) => s.at === "start");
+  const before = [...f.snapshots].reverse().find((s) => s.at === "before-reload" && s.stepIndex < failedStep);
+  if (!start || !before) return void 0;
+  const added = keysAdded(start, before);
+  if (added.length === 0) {
+    return { kind: "clue", source: "storage", text: "Nothing was saved in the browser's storage before the reload, so the page had nothing to bring back." };
+  }
+  if (f.expectedText === void 0) return void 0;
+  const names = added.slice(0, 3).map((k) => `"${k}"`).join(", ") + (added.length > 3 ? " and more" : "");
+  return {
+    kind: "clue",
+    source: "storage",
+    text: `The browser's storage had ${names} before the reload, but the page didn't show it afterwards; it may not be reading it back on load.`
+  };
+}
+function hiddenClue(f) {
+  if (!f.expectedHidden || !f.expectedText) return void 0;
+  if (f.visibleText?.includes(f.expectedText)) return void 0;
+  return { kind: "clue", source: "page", text: `'${trimText(f.expectedText, 80)}' is on the page but hidden.` };
+}
+function buildClues(facts, failedStep) {
+  const errors = errorClues(facts);
+  const requests = requestClues(facts);
+  const clues = [...errors, ...requests];
+  const storage = storageClue(facts, failedStep);
+  if (storage) clues.push(storage);
+  const hidden = hiddenClue(facts);
+  if (hidden) clues.push(hidden);
+  if (errors.length === 0 && requests.length === 0) {
+    clues.push({ kind: "clue", source: "page", text: "The page showed no errors." });
+  }
+  return clues.slice(0, MAX_CLUES3);
+}
+
+// apps/web/src/checkers/collect.ts
+var isFavicon = (url) => /\/favicon\.[a-z]+$/i.test(pathOf(url));
+function safe(fn) {
+  try {
+    fn();
+  } catch {
+  }
+}
+function startCollecting(page) {
+  const facts = emptyFacts();
+  page.on("console", (msg) => safe(() => {
+    if (msg.type() !== "error") return;
+    const text = msg.text();
+    if (text.startsWith("Failed to load resource")) return;
+    facts.consoleErrors.push(trimText(text, MAX_MESSAGE));
+  }));
+  page.on("pageerror", (error) => safe(() => {
+    facts.pageErrors.push(trimText(error instanceof Error ? error.message : String(error), MAX_MESSAGE));
+  }));
+  page.on("requestfailed", (req) => safe(() => {
+    if (isFavicon(req.url()) || /ERR_ABORTED/.test(req.failure()?.errorText ?? "")) return;
+    facts.requests.push({ method: req.method(), path: pathOf(req.url()) });
+  }));
+  page.on("response", (res) => safe(() => {
+    if (res.status() < 400 || isFavicon(res.url())) return;
+    facts.requests.push({ method: res.request().method(), path: pathOf(res.url()), status: res.status() });
+  }));
+  return {
+    async snapshot(at, stepIndex) {
+      if (at === "start" && facts.snapshots.some((s) => s.at === "start")) return;
+      try {
+        const dump = await page.evaluate((max) => ({
+          local: Object.fromEntries(Object.keys(localStorage).map((k) => [k, (localStorage.getItem(k) ?? "").slice(0, max)])),
+          session: Object.fromEntries(Object.keys(sessionStorage).map((k) => [k, (sessionStorage.getItem(k) ?? "").slice(0, max)])),
+          cookies: document.cookie.split(";").map((c) => c.split("=")[0].trim()).filter(Boolean)
+        }), MAX_VALUE);
+        facts.snapshots.push({ at, stepIndex, ...dump });
+      } catch {
+      }
+    },
+    async facts(expectedText) {
+      try {
+        const seen = await page.evaluate((text) => {
+          const clone = document.body.cloneNode(true);
+          clone.querySelectorAll("script,style,noscript,template").forEach((n) => n.remove());
+          return { visible: document.body.innerText, inPage: text !== void 0 && (clone.textContent ?? "").includes(text) };
+        }, expectedText);
+        facts.visibleText = trimText(seen.visible, MAX_VISIBLE);
+        if (expectedText !== void 0) {
+          facts.expectedText = expectedText;
+          const shown = await page.getByText(expectedText).first().isVisible().catch(() => false);
+          facts.expectedHidden = seen.inPage && !shown;
+        }
+      } catch {
+      }
+      return facts;
+    }
+  };
+}
+
+// apps/web/src/checkers/grandma.ts
 function safeBaseUrl(url) {
   let parsed;
   try {
@@ -1509,6 +1707,7 @@ var grandmaChecker = {
     const browser = await launchChromium();
     const context = await browser.newContext();
     const page = await context.newPage();
+    const collector = startCollecting(page);
     const items = [];
     let ok = true;
     let lastNav;
@@ -1521,8 +1720,10 @@ var grandmaChecker = {
         if (step.do === "goto" || step.do === "reload") {
           if (step.do === "goto") {
             await page.goto(new URL(step.path, baseUrl).toString());
+            await collector.snapshot("start", i);
             lastNav = "goto";
           } else {
+            await collector.snapshot("before-reload", i);
             await page.reload();
             lastNav = "reload";
           }
@@ -1541,6 +1742,7 @@ var grandmaChecker = {
             } else {
               await page.getByText(step.text).first().waitFor({ state: "visible", timeout: EXPECT_TIMEOUT_MS });
             }
+            if (step.do !== "expect_text") await collector.snapshot("step", i);
           } catch {
             status = "failed";
           }
@@ -1552,6 +1754,11 @@ var grandmaChecker = {
           await mkdir4(EVIDENCE_DIR, { recursive: true });
           await page.screenshot({ path: shot, fullPage: true });
           items.push({ kind: "screenshot", path: shot });
+          try {
+            const expected = step.do === "expect_text" ? step.text : void 0;
+            items.push(...buildClues(await collector.facts(expected), i));
+          } catch {
+          }
           break;
         }
       }
@@ -1802,9 +2009,26 @@ function failureExcerpt(output, maxChars = 1500) {
   const picked = interesting.length > 0 ? interesting : lines.slice(-12);
   return picked.join("\n").slice(0, maxChars);
 }
+function failingTests(output) {
+  const rows = [];
+  for (const raw of output.replace(ANSI, "").split("\n")) {
+    const indent = raw.length - raw.trimStart().length;
+    const line = raw.trim();
+    const tap = /^not ok \d+ - (.+?)(?:\s+# .*)?$/.exec(line);
+    const mark = /^[✖✗×]\s+(.+?)(?:\s+\(?\d+(?:\.\d+)?m?s\)?)?$/.exec(line);
+    const vitest = /^FAIL\s+\S+\s+>\s+(.+)$/.exec(line);
+    const name = (tap?.[1] ?? mark?.[1] ?? vitest?.[1])?.trim();
+    if (!name || /\.(?:[cm]?[jt]sx?)$/.test(name) || /^failing tests:?$/i.test(name)) continue;
+    rows.push({ indent, name });
+  }
+  const deepest = Math.max(0, ...rows.map((r) => r.indent));
+  const tests = rows.some((r) => r.indent > 0) ? rows.filter((r) => r.indent === deepest) : rows;
+  return [...new Set(tests.map((r) => r.name))];
+}
 
 // apps/web/src/checkers/inspector.ts
 var RUN_TIMEOUT_MS = 6e4;
+var MAX_TEST_CLUES = 3;
 var NO_COMPARE_NOTE = "couldn't compare with the last commit";
 var TestsCheckSchema = z8.object({
   type: z8.literal("TESTS"),
@@ -1834,6 +2058,9 @@ function makeInspector(deps, timeoutMs = RUN_TIMEOUT_MS) {
       if (!ok) {
         const excerpt = failureExcerpt(run.output);
         if (excerpt) items.push({ kind: "log", text: excerpt });
+        for (const name of failingTests(run.output).slice(0, MAX_TEST_CLUES)) {
+          items.push({ kind: "clue", source: "console", text: `This test failed: ${name}` });
+        }
       }
       const changes = await collectChanges(deps, baseline);
       if (changes === null) items.push({ kind: "log", text: NO_COMPARE_NOTE });
@@ -1956,7 +2183,15 @@ async function runChecks(input) {
     parts.push({ title: "Bot", handback: bot.handback });
   }
   const byId = new Map(claims.map((c) => [c.id, c]));
-  const problems = results.filter((r) => r.verdict === "FAIL" || r.verdict === "MISLEADING").map((r) => ({ claimId: r.claimId, verdict: r.verdict, quote: byId.get(r.claimId)?.plain ?? r.claimId }));
+  const problems = results.filter((r) => r.verdict === "FAIL" || r.verdict === "MISLEADING").map((r) => {
+    const clue = r.evidence.find((e) => e.kind === "clue");
+    return {
+      claimId: r.claimId,
+      verdict: r.verdict,
+      quote: byId.get(r.claimId)?.plain ?? r.claimId,
+      ...clue?.kind === "clue" ? { clue: clue.text } : {}
+    };
+  });
   const handback = combineHandbacks(parts, problems.length);
   await writeFile5(HANDBACK_PATH, handback + "\n", "utf-8");
   let reportWritten = false;

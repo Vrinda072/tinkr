@@ -45,7 +45,13 @@ describe.skipIf(!run)("grandma e2e: task board with the planted bug", () => {
     const shot = shots[0];
     expect(shot?.kind === "screenshot" && shot.path).toBe(".tinkr/evidence/web-survives-refresh-after-reload.png");
     expect(existsSync(path.join(repoRoot, ".tinkr/evidence/web-survives-refresh-after-reload.png"))).toBe(true);
-    expect(result!.evidence).toHaveLength(7);
+    // 6 steps + 1 screenshot + the clues Grandma noticed.
+    const clues = result!.evidence.filter((e) => e.kind === "clue").map((e) => (e.kind === "clue" ? e.text : ""));
+    expect(clues).toEqual([
+      "Nothing was saved in the browser's storage before the reload, so the page had nothing to bring back.",
+      "The page showed no errors.",
+    ]);
+    expect(result!.evidence).toHaveLength(9);
   });
 
   it("PASSes the keyboard claim: the form submits on Enter", async () => {
@@ -53,5 +59,6 @@ describe.skipIf(!run)("grandma e2e: task board with the planted bug", () => {
     const [result] = await verify([claim], [grandmaChecker], { timeoutMs: 60000 });
     expect(result?.verdict).toBe("PASS");
     expect(result?.evidence.filter((e) => e.kind === "step")).toHaveLength(5);
+    expect(result?.evidence.some((e) => e.kind === "clue")).toBe(false);
   });
 });

@@ -11,9 +11,10 @@ import { z } from "zod";
 import type { CheckContext, Checker, Claim, EvidenceItem, Observation } from "@tinkr/verifier";
 import { collectChanges } from "./git-changes.js";
 import type { GitDeps } from "./git-changes.js";
-import { describeCounts, failureExcerpt, parseCounts } from "./test-output.js";
+import { describeCounts, failingTests, failureExcerpt, parseCounts } from "./test-output.js";
 
 export const RUN_TIMEOUT_MS = 60_000;
+const MAX_TEST_CLUES = 3;
 export const NO_COMPARE_NOTE = "couldn't compare with the last commit";
 
 const TestsCheckSchema = z.object({
@@ -58,6 +59,9 @@ export function makeInspector(deps: InspectorDeps, timeoutMs: number = RUN_TIMEO
       if (!ok) {
         const excerpt = failureExcerpt(run.output);
         if (excerpt) items.push({ kind: "log", text: excerpt });
+        for (const name of failingTests(run.output).slice(0, MAX_TEST_CLUES)) {
+          items.push({ kind: "clue", source: "console", text: `This test failed: ${name}` });
+        }
       }
 
       const changes = await collectChanges(deps, baseline);

@@ -21,6 +21,14 @@ function screenshotPaths(evidence: EvidenceItem[]): string[] {
     .map((e) => (e.kind === "screenshot" ? e.path : ""));
 }
 
+export const MAX_CLUES = 5;
+
+function noticedLines(evidence: EvidenceItem[]): string[] {
+  const clues = evidence.filter((e) => e.kind === "clue").slice(0, MAX_CLUES);
+  if (clues.length === 0) return [];
+  return ["What Tinkr noticed:", ...clues.map((c) => (c.kind === "clue" ? `- ${c.text}` : ""))];
+}
+
 function formatFail(result: Result, claim: Claim | undefined): string {
   const plain = claim?.plain ?? result.claimId;
   const lines: string[] = [
@@ -42,6 +50,8 @@ function formatFail(result: Result, claim: Claim | undefined): string {
   for (const path of screenshotPaths(result.evidence)) {
     lines.push(`Screenshot: ${path}`);
   }
+
+  lines.push(...noticedLines(result.evidence));
 
   if (result.verdict === "MISLEADING") {
     for (const item of result.evidence) {

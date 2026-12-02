@@ -125,3 +125,10 @@ describe("ObservationSchema", () => {
     expect(r.success).toBe(false);
   });
 });
+
+describe("clue evidence item", () => {
+  it("is accepted with a known source and rejects an unknown one", () => {
+    expect(EvidenceItemSchema.safeParse({ kind: "clue", source: "storage", text: "x" }).success).toBe(true);
+    expect(EvidenceItemSchema.safeParse({ kind: "clue", source: "guess", text: "x" }).success).toBe(false);
+  });
+});

@@ -12,6 +12,17 @@ describe("alertText", () => {
     expect(alertText({ ...base, problems: [fail("New tasks now survive a refresh.")] }))
       .toBe('Kiro said "New tasks now survive a refresh." It doesn\'t. Kiro is fixing it.');
   });
+  it("one problem with a clue appends it when the text stays under 180 characters", () => {
+    const clue = "Nothing was saved in the browser's storage before the reload, so the page had nothing to bring back.";
+    const text = alertText({ ...base, problems: [{ ...fail("New tasks now survive a refresh."), clue }] })!;
+    expect(text).toBe(`Kiro said "New tasks now survive a refresh." It doesn't. Kiro is fixing it. ${clue}`);
+    expect(text.length).toBeLessThan(180);
+  });
+  it("leaves the text unchanged when the clue would make it too long, or with several problems", () => {
+    const long = { ...fail("New tasks now survive a refresh."), clue: "x".repeat(120) };
+    expect(alertText({ ...base, problems: [long] })).toBe('Kiro said "New tasks now survive a refresh." It doesn\'t. Kiro is fixing it.');
+    expect(alertText({ ...base, problems: [{ ...fail("a"), clue: "short" }, fail("b", "b")] })).toBe("2 claims aren't true. Kiro is fixing them. Run: tinkr report");
+  });
   it("several problems say how many and point to the report", () => {
     expect(alertText({ ...base, agent: "Claude", problems: [fail("x", "a"), fail("y", "b"), mis] }))
       .toBe("3 claims aren't true. Claude is fixing them. Run: tinkr report");

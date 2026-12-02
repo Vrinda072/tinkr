@@ -204,3 +204,36 @@ describe("P5 — every PASS has evidence", () => {
     );
   });
 });
+
+// --- Clues never change a verdict ---
+
+describe("clue evidence", () => {
+  const arbClue = fc.record({
+    kind: fc.constant("clue" as const),
+    source: fc.constantFrom("console" as const, "network" as const, "storage" as const, "page" as const),
+    text: fc.string({ minLength: 1, maxLength: 80 }),
+  });
+
+  it("adding clues never changes the verdict, reason or failed step", async () => {
+    const { judge } = await import("./judge.js");
+    fc.assert(
+      fc.property(arbClaim, arbNonEmptyItems, fc.boolean(), fc.array(arbClue, { maxLength: 8 }), (claim, items, ok, clues) => {
+        const plain = judge(claim, { claimId: claim.id, ok, items });
+        const withClues = judge(claim, { claimId: claim.id, ok, items: [...items, ...clues] });
+        expect(withClues.verdict).toBe(plain.verdict);
+        expect(withClues.reason).toBe(plain.reason);
+        expect(withClues.failedStep).toBe(plain.failedStep);
+      }),
+    );
+  });
+
+  it("a clue on an ok observation is still PASS", async () => {
+    const { judge } = await import("./judge.js");
+    fc.assert(
+      fc.property(arbClaim, arbClue, (claim, clue) => {
+        const step: EvidenceItem = { kind: "step", index: 0, description: "x", status: "ok" };
+        expect(judge(claim, { claimId: claim.id, ok: true, items: [step, clue] }).verdict).toBe("PASS");
+      }),
+    );
+  });
+});

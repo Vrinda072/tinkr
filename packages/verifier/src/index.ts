@@ -6,6 +6,7 @@ export type {
   Claim,
   ClaimSource,
   EvidenceItem,
+  ClueSource,
   TamperChange,
   Observation,
   Verdict,
@@ -26,7 +27,7 @@ export type { VerifyOptions } from "./verify.js";
 export { writeResults, readResults } from "./results.js";
 export type { ResultEntry, ResultsFile } from "./results.js";
 
-export { buildHandback } from "./handback.js";
+export { buildHandback, MAX_CLUES } from "./handback.js";
 
 export { truthScore } from "./truth-score.js";
 export type { TruthScore } from "./truth-score.js";
