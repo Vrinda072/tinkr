@@ -198,3 +198,11 @@ Record outside help here for the submission write-up.
   rerun with --trust-all-tools. Claude Code wrote the brief, reviewed the collector for privacy (no
   cookie values, bodies, headers or query strings), confirmed judge.ts is untouched, and reran tests,
   typecheck, build and the demo.
+- Dec 2, Claude Code: design mockup `design/mockups/haunted-house.html` for the new UI the builder
+  asked for: a soft 3D haunted house (three.js) where the crew live and do their own things
+  (Grandma knits by the fire, Thief sneaks by the door, Listener at the gramophone, Night Owl reads
+  test results, Trickster juggles pumpkins, the Tinkr star floats over the table), lightning and
+  rain outside, optional thunder sound, click anyone to have them wave and say what they found.
+  Crew who found problems keep popping up with a red "!". The report comes out of the house as a
+  dark panel grouped Wrong / Right / Couldn't check. Mockup only, with demo data; Kiro wires it to
+  real results once the builder approves the look.
