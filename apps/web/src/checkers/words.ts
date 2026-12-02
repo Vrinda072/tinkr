@@ -1,0 +1,109 @@
+// Plain words for the built-in checks. Pure: no browser, no I/O. What a claim promises, which names are
+// never pressed, and the sentences Tinkr says about them.
+
+export const KINDS = ["button", "link", "page", "tab", "toggle", "switch", "field", "input", "menu", "form", "checkbox", "dropdown"] as const;
+export type Kind = (typeof KINDS)[number];
+
+export function normalizeKind(raw: string): Kind | null {
+  const k = raw.toLowerCase().replace(/[\s-]+/g, "");
+  return (KINDS as readonly string[]).includes(k) ? (k as Kind) : null;
+}
+
+export const aKind = (kind: Kind): string => `${/^[aeiou]/.test(kind) ? "an" : "a"} ${kind}`;
+
+const escapeRe = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+export const kebab = (name: string): string =>
+  name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+
+const LEADING_WORDS = new Set(["new", "nice", "small", "big", "simple", "quick", "working", "clickable", "clean", "handy", "fancy", "broken", "old", "buggy", "little"]);
+
+/** Names to look for, best first: the name as written, then without a leading describing word. */
+export function nameCandidates(name: string): string[] {
+  const full = name.replace(/[.,!?:;]+$/, "").replace(/\s+/g, " ").trim();
+  const words = full.split(" ");
+  const out = [full];
+  if (words.length > 1 && LEADING_WORDS.has(words[0]!.toLowerCase())) out.push(words.slice(1).join(" "));
+  return out.filter((n) => n.length > 0);
+}
+
+// ---- safety: never press these -----------------------------------------------------------------
+
+const RISKY = new RegExp(
+  "(?<![a-z])(?:" +
+    "delet(?:e|es|ed|ing)|remov(?:e|es|ed|ing)|eras(?:e|es|ed|ing)|clear(?:s|ed|ing)?|reset(?:s|ting)?|drop(?:s|ped|ping)?|destroy(?:s|ed|ing)?|" +
+    "pay(?:s|ing|ment|ments)?|buy(?:s|ing)?|purchas(?:e|es|ed|ing)|check[\\s_-]?out|orders?|ordering|subscri(?:be|bes|bed|bing|ption)|donat(?:e|es|ion|ions)|" +
+    "send(?:s|ing)?|submit(?:s|ted|ting)?|publish(?:es|ed|ing)?|post(?:s|ed|ing)?|" +
+    "sign[\\s_-]?out|log[\\s_-]?out|deactivat(?:e|es|ed|ing)|close[\\s_-]?(?:my[\\s_-]?)?account|unsubscribe" +
+    ")(?![a-z])",
+  "i",
+);
+
+/** True when a name (or a link address) suggests something that can't be undone, costs money or changes an account. */
+export function isRiskyName(text: string): boolean {
+  return RISKY.test(text);
+}
+
+/** Kinds Tinkr never presses: a form would be submitted. */
+export const NEVER_PRESS_KINDS: readonly Kind[] = ["form"];
+
+// ---- what a claim promises ---------------------------------------------------------------------
+
+export type Promise3 = "exists" | "works" | "result";
+
+const RESULT = new RegExp(
+  "(?<![a-z])(?:" +
+    "sav(?:e|es|ed|ing)|send(?:s|ing)?|sent|sync(?:s|ed|ing)?|remember(?:s|ed|ing)?|e-?mail(?:s|ed|ing)?|export(?:s|ed|ing)?|import(?:s|ed|ing)?|" +
+    "download(?:s|ed|ing)?|upload(?:s|ed|ing)?|delet(?:e|es|ed|ing)|remov(?:e|es|ed|ing)|stor(?:e|es|ed|ing)|persist(?:s|ed)?|keep(?:s|ing)?|kept|" +
+    "record(?:s|ed|ing)?|submit(?:s|ted|ting)?|publish(?:es|ed)?|post(?:s|ed)?|charg(?:e|es|ed)|pay(?:s)?|updat(?:e|es|ed|ing)|" +
+    "(?:log|sign)s? (?:you|them|users?) (?:in|out)|" +
+    "creat(?:e|es|ed|ing) (?:an? |the |your )?(?:account|user|order|task|note|file|record|entry|item|post)|" +
+    "add(?:s|ed)? (?:an? |the |your )?(?:task|note|item|entry|record|row|user|file)" +
+    ")(?![a-z])",
+  "i",
+);
+
+const WORKS = /(?<![a-z])(?:work(?:s|ed|ing)?|open(?:s|ed|ing)?|navigat\w*|tak(?:es|ing) (?:you|users?|me)|go(?:es)? to|leads? to|click(?:s|ed|ing)?|respond\w*|fixed|fixes|toggl\w*|switch(?:es)? (?:on|off|between)|expand\w*|collaps\w*|clos(?:es|ing)|loads?|loading)(?![a-z])/i;
+
+/** The name and kind words are removed first, so the "Save" in "the Save button" is not a promise to save. */
+function withoutThing(plain: string, name: string): string {
+  const n = escapeRe(name);
+  return plain
+    .replace(new RegExp(`(?<![\\w])["“]?${n}["”]?\\s+(?:${KINDS.join("|")}|drop-?down)\\b`, "ig"), " ")
+    .replace(new RegExp(`(?:called|named|labell?ed|titled)\\s+["“]?${n}["”]?(?![\\w])`, "ig"), " ");
+}
+
+export function classifyClaim(plain: string, name: string): Promise3 {
+  const rest = withoutThing(plain, name);
+  if (RESULT.test(rest)) return "result";
+  if (WORKS.test(rest)) return "works";
+  return "exists";
+}
+
+/** "saves your notes": the part of the claim from the first result verb on, or null. */
+export function promisedPart(plain: string, name: string, kind: string): string | null {
+  const phrase = new RegExp(`${escapeRe(name)}["“”'‘’]?\\s*(?:${escapeRe(kind)})`, "i").exec(plain);
+  const rest = phrase ? plain.slice(phrase.index + phrase[0].length) : withoutThing(plain, name);
+  const m = RESULT.exec(rest);
+  if (!m) return null;
+  const text = rest.slice(m.index).replace(/[\s.!?]+$/, "").replace(/\s+(?:too|now|properly|correctly|as well|again)$/i, "").trim();
+  return text || null;
+}
+
+// ---- sentences ---------------------------------------------------------------------------------
+
+export const thing = (name: string, kind: Kind): string => `${name} ${kind}`;
+
+export const notFoundReason = (name: string, kind: Kind): string => `I couldn't find ${aKind(kind)} called "${name}" on your app.`;
+
+export const notPressedReason = (name: string, kind: Kind): string =>
+  `I found the ${thing(name, kind)} but didn't press it, so I can't say what it does.`;
+
+export const cantTellReason = (name: string, kind: Kind, promised: string | null): string =>
+  `I found the ${thing(name, kind)} and clicking it didn't break anything, but I can't tell if it ${promised ?? "does everything your AI said"}.`;
+
+export const nothingChangedReason = (name: string, kind: Kind): string =>
+  `I found the ${thing(name, kind)} and pressed it, but nothing visibly changed, so I can't tell if it works.`;
+
+export const hiddenReason = (name: string, kind: Kind): string =>
+  `I found ${aKind(kind)} called "${name}" in your page, but it isn't showing on the pages I could reach, so I couldn't try it.`;

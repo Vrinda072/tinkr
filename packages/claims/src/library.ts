@@ -61,13 +61,16 @@ export function fillPlaceholders(value: unknown, groups: Record<string, string |
 }
 
 /** First entry (in library order) with a "says" regex that matches, and its filled-in check. */
-export function matchEntry(clean: string, library: Library): { entry: LibraryEntry; check: unknown } | null {
+export function matchEntry(
+  clean: string,
+  library: Library,
+): { entry: LibraryEntry; check: unknown; groups: Record<string, string | undefined> } | null {
   for (const entry of library) {
     for (const pattern of entry.says) {
       const m = new RegExp(pattern, "i").exec(clean);
       if (!m) continue;
       const check = fillPlaceholders(entry.check, m.groups ?? {});
-      if (check !== null) return { entry, check };
+      if (check !== null) return { entry, check, groups: m.groups ?? {} };
     }
   }
   return null;

@@ -30,4 +30,18 @@ describe("runChecks writes .tinkr/status.json", () => {
       expect((await readFile(path.join(dir, ".tinkr/handback.txt"), "utf-8")).trim()).toBe("Tinkr found 0 problems.");
     } finally { process.chdir(here); await removeDir(dir); }
   });
+
+  it("uses the built-in checks when builtins is on, and not when it is off", async () => {
+    const dir = await tmp();
+    try {
+      process.chdir(dir);
+      // No package.json here, so the built-in "tests pass" check cannot find a test command: no browser is started.
+      const on = await runChecks({ config: ConfigSchema.parse({}), text: "All tests pass.", source: "test" });
+      expect(on?.claims.map((c) => c.id)).toEqual(["web-tests-pass"]);
+      expect(on?.results[0]).toMatchObject({ verdict: "COULDNT_CHECK", reason: expect.stringMatching(/couldn't find how to run your tests/) });
+
+      const off = await runChecks({ config: ConfigSchema.parse({ builtins: false }), text: "All tests pass.", source: "test" });
+      expect(off?.claims.filter((c) => (c.check as { type: string }).type !== "NO_CHECK")).toEqual([]);
+    } finally { process.chdir(here); await removeDir(dir); }
+  });
 });

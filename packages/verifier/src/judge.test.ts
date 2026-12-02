@@ -117,3 +117,26 @@ describe("judge", () => {
     expect(result.reason.length).toBeGreaterThan(0);
   });
 });
+
+describe("judge: plainReason (zero-setup)", () => {
+  it("ok with a plainReason is COULDNT_CHECK with that sentence and keeps the evidence", () => {
+    const items = [stepOk(0)];
+    const r = judge(baseClaim, { claimId: "web-1", ok: true, items, plainReason: "I can't tell if it saves." });
+    expect(r.verdict).toBe("COULDNT_CHECK");
+    expect(r.reason).toBe("I can't tell if it saves.");
+    expect(r.evidence).toEqual(items);
+  });
+
+  it("not ok with a plainReason is a FAIL that uses the sentence", () => {
+    const r = judge(baseClaim, { claimId: "web-1", ok: false, items: [stepFailed(0)], plainReason: "I couldn't find it." });
+    expect(r.verdict).toBe("FAIL");
+    expect(r.reason).toBe("I couldn't find it.");
+    expect(r.failedStep).toBe(0);
+  });
+
+  it("never PASSes when a plainReason is set", () => {
+    for (const items of [[stepOk(0)], [] as EvidenceItem[]]) {
+      expect(judge(baseClaim, { claimId: "web-1", ok: true, items, plainReason: "x" }).verdict).not.toBe("PASS");
+    }
+  });
+});

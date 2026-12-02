@@ -3,6 +3,7 @@
 
 import { tamperSummary } from "@tinkr/verifier";
 import type { EvidenceItem, ResultEntry } from "@tinkr/verifier";
+import { builtinWords } from "./map-builtin.js";
 
 export type VerdictKey = "false" | "misleading" | "true" | "cc";
 export type CrewKey = "grandma" | "listener" | "owl" | "trickster" | "thief" | "star";
@@ -91,6 +92,8 @@ function botValue(e: ResultEntry): { actual: string; expected: string } | null {
 }
 
 export function voiceFor(e: ResultEntry, who: CrewKey = whoFor(e)): string {
+  const built = who === "grandma" ? builtinWords(e.verdict, stepsOf(e)) : null;
+  if (built) return built.voice;
   if (e.verdict === "COULDNT_CHECK") return e.reason;
   const bad = e.verdict !== "PASS";
   switch (who) {
@@ -123,6 +126,8 @@ const shorten = (s: string, max: number): string => (s.length <= max ? s : `${s.
 
 export function bubbleFor(e: ResultEntry, who: CrewKey = whoFor(e)): string {
   const bad = e.verdict !== "PASS";
+  const built = who === "grandma" ? builtinWords(e.verdict, stepsOf(e)) : null;
+  if (built) return shorten(built.bubble, MAX_BUBBLE);
   let text: string;
   if (e.verdict === "COULDNT_CHECK") text = "I couldn\u2019t check this one.";
   else if (who === "listener") text = bad ? "I couldn\u2019t do it with only the keyboard." : "Keyboard only, and it worked.";

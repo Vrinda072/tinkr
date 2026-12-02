@@ -45,6 +45,7 @@ export const ObservationSchema = z.object({
   claimId: z.string(),
   ok: z.boolean(),
   items: z.array(EvidenceItemSchema),
+  plainReason: z.string().min(1).optional(),
 });
 
 export type ClaimInput = z.input<typeof ClaimSchema>;

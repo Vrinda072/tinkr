@@ -45,6 +45,8 @@ npx --yes github:Vrinda072/tinkr init
 (or `npm i -g github:Vrinda072/tinkr` and then `tinkr init`.) Browser checks need Chromium once:
 `npx playwright install chromium`. If it is missing, Tinkr says so in one line and reports "Couldn't check".
 
+Works with no setup: Tinkr already knows how to check that your app loads, that the buttons, links and pages your AI mentions exist and work, and that your tests pass. Add your own checks in `tinkr/checks.json` for anything more specific.
+
 `init` looks for your AI tools (a `.kiro/`, `.claude/`, `.codex/` or `.gemini/` folder, or the tool on your
 PATH; if it finds none it sets up all four) and adds, for each one:
 

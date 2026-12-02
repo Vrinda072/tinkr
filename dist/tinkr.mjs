@@ -241,8 +241,8 @@ function parseLibrary(json) {
   }
   return library;
 }
-async function loadLibrary(path15) {
-  return parseLibrary(JSON.parse(await readFile2(path15, "utf-8")));
+async function loadLibrary(path17) {
+  return parseLibrary(JSON.parse(await readFile2(path17, "utf-8")));
 }
 var PLACEHOLDER = /\{\{(\w+)\}\}/g;
 function fillPlaceholders(value, groups) {
@@ -270,10 +270,16 @@ function matchEntry(clean, library) {
       const m = new RegExp(pattern, "i").exec(clean);
       if (!m) continue;
       const check = fillPlaceholders(entry.check, m.groups ?? {});
-      if (check !== null) return { entry, check };
+      if (check !== null) return { entry, check, groups: m.groups ?? {} };
     }
   }
   return null;
+}
+
+// packages/claims/src/clauses.ts
+var SPLIT = /;\s+|,?\s+and\s+(?=(?:the|a|an|your|it|its|i|we|this|that|there|everything|all)\b)/i;
+function clauses(clean) {
+  return clean.split(SPLIT).map((c) => c.trim().replace(/^[,;]\s*/, "")).filter((c) => new RegExp("\\p{L}", "u").test(c));
 }
 
 // packages/claims/src/extract.ts
@@ -285,21 +291,37 @@ var POINTS_AT_CODE = /(?:[\w.-]+\/[\w./-]+|\b[\w-]+\.(?:html?|css|jsx?|tsx?|mjs|
 function looksLikeCompletionClaim(clean) {
   return DONE_VERB.test(clean) && !POINTS_AT_CODE.test(clean);
 }
+function slug(name) {
+  const s = (name ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 24).replace(/-+$/, "");
+  return s ? `-${s}` : "";
+}
 function extractClaims(text, app, library) {
   const claims = [];
   const unmatched = [];
   const used = /* @__PURE__ */ new Map();
+  const add = (plain, hit) => {
+    const base = `${app}-${hit.entry.id}${slug(hit.groups.name)}`;
+    const n = (used.get(base) ?? 0) + 1;
+    used.set(base, n);
+    claims.push({ id: n === 1 ? base : `${base}-${n}`, app, plain, check: hit.check, source: "agent" });
+  };
   for (const s of sentences(text)) {
     if (!isAssertive(s.clean)) continue;
-    const hit = matchEntry(s.clean, library);
-    if (hit) {
-      const base = `${app}-${hit.entry.id}`;
-      const n = (used.get(base) ?? 0) + 1;
-      used.set(base, n);
-      claims.push({ id: n === 1 ? base : `${base}-${n}`, app, plain: s.text, check: hit.check, source: "agent" });
-    } else if (looksLikeCompletionClaim(s.clean)) {
-      unmatched.push(s.text);
+    const parts = clauses(s.clean);
+    if (parts.length > 1) {
+      const hits = parts.map((p) => matchEntry(p, library));
+      if (hits.filter(Boolean).length >= 2) {
+        parts.forEach((p, i) => {
+          const hit2 = hits[i];
+          if (hit2) add(p, hit2);
+          else if (isAssertive(p) && looksLikeCompletionClaim(p)) unmatched.push(p);
+        });
+        continue;
+      }
     }
+    const hit = matchEntry(s.clean, library);
+    if (hit) add(s.text, hit);
+    else if (looksLikeCompletionClaim(s.clean)) unmatched.push(s.text);
   }
   return { claims, unmatched };
 }
@@ -496,7 +518,9 @@ var ConfigSchema = z3.object({
   testCommand: z3.string().min(1).nullable().default(null),
   alerts: z3.enum(["notify", "all", "off"]).default("notify"),
   /** Start the desktop island (tinkr companion) from the hook. Written as true by init; absent means off. */
-  companion: z3.boolean().optional()
+  companion: z3.boolean().optional(),
+  /** Built-in checks that work on any web app (the app loads, the named button exists and works, tests pass). On by default. */
+  builtins: z3.boolean().default(true)
 });
 function asPkg(value) {
   return value && typeof value === "object" ? value : {};
@@ -528,7 +552,7 @@ async function readPackageJson(cwd) {
   }
 }
 function detectConfig(pkgJson) {
-  return { appUrl: detectAppUrl(pkgJson), testCommand: detectTestCommand(pkgJson), alerts: "notify" };
+  return { appUrl: detectAppUrl(pkgJson), testCommand: detectTestCommand(pkgJson), alerts: "notify", builtins: true };
 }
 async function loadConfig(cwd) {
   try {
@@ -544,9 +568,9 @@ async function writeConfig(cwd, config) {
 }
 
 // packages/cli/src/engine.ts
-import { existsSync as existsSync2 } from "node:fs";
-import { mkdir as mkdir9, readdir as readdir2, rm as rm2, writeFile as writeFile7 } from "node:fs/promises";
-import path10 from "node:path";
+import { existsSync as existsSync3 } from "node:fs";
+import { mkdir as mkdir10, readdir as readdir2, rm as rm2, writeFile as writeFile7 } from "node:fs/promises";
+import path12 from "node:path";
 
 // packages/verifier/src/schemas.ts
 import { z as z4 } from "zod";
@@ -587,7 +611,8 @@ var EvidenceItemSchema = z4.discriminatedUnion("kind", [
 var ObservationSchema = z4.object({
   claimId: z4.string(),
   ok: z4.boolean(),
-  items: z4.array(EvidenceItemSchema)
+  items: z4.array(EvidenceItemSchema),
+  plainReason: z4.string().min(1).optional()
 });
 
 // packages/verifier/src/tamper-summary.ts
@@ -646,6 +671,9 @@ function judge(claim, observation) {
     };
   }
   if (observation.ok) {
+    if (observation.plainReason !== void 0) {
+      return { verdict: "COULDNT_CHECK", reason: observation.plainReason, evidence: observation.items };
+    }
     const tamper = observation.items.filter((item) => item.kind === "tamper");
     if (tamper.length > 0) {
       return {
@@ -662,7 +690,7 @@ function judge(claim, observation) {
   }
   return {
     verdict: "FAIL",
-    reason: failReason(claim, observation),
+    reason: observation.plainReason ?? failReason(claim, observation),
     failedStep: firstFailedStep(observation),
     evidence: observation.items
   };
@@ -693,8 +721,8 @@ function zodMessage(error) {
   if (error && typeof error === "object" && "issues" in error) {
     const issues = error.issues;
     return issues.map((issue) => {
-      const path15 = issue.path.join(".");
-      return path15 ? `${path15}: ${issue.message}` : issue.message;
+      const path17 = issue.path.join(".");
+      return path17 ? `${path17}: ${issue.message}` : issue.message;
     }).join("; ");
   }
   return String(error);
@@ -785,7 +813,7 @@ function stepCountOf(check) {
   const steps = check?.steps;
   return Array.isArray(steps) ? { stepCount: steps.length } : {};
 }
-async function writeResults(results, claims, path15, now) {
+async function writeResults(results, claims, path17, now) {
   const claimMap = new Map(claims.map((c) => [c.id, c]));
   const generatedAt = (now ?? /* @__PURE__ */ new Date()).toISOString();
   const enriched = results.map((r) => {
@@ -809,10 +837,10 @@ async function writeResults(results, claims, path15, now) {
     results: enriched
   };
   ResultsFileSchema.parse(file);
-  await fs.writeFile(path15, JSON.stringify(file, null, 2), "utf-8");
+  await fs.writeFile(path17, JSON.stringify(file, null, 2), "utf-8");
 }
-async function readResults(path15) {
-  const raw = await fs.readFile(path15, "utf-8");
+async function readResults(path17) {
+  const raw = await fs.readFile(path17, "utf-8");
   const json = JSON.parse(raw);
   return ResultsFileSchema.parse(json);
 }
@@ -849,8 +877,8 @@ function formatFail(result, claim) {
       lines.push(`Failed step ${result.failedStep + 1} of ${total}: ${desc}`);
     }
   }
-  for (const path15 of screenshotPaths(result.evidence)) {
-    lines.push(`Screenshot: ${path15}`);
+  for (const path17 of screenshotPaths(result.evidence)) {
+    lines.push(`Screenshot: ${path17}`);
   }
   lines.push(...noticedLines(result.evidence));
   if (result.verdict === "MISLEADING") {
@@ -888,6 +916,43 @@ function truthScore(results) {
   return { score, pass, fail, misleading, couldntCheck: couldntCheck2 };
 }
 
+// packages/report/src/map-builtin.ts
+var LOOK = /^Look for (an? \w+) called \u201c(.+)\u201d on /;
+var FOUND = /^Found an? \w+ called \u201c(.+)\u201d on /;
+var CANT_TELL = /^Can't see whether it (\S+)/;
+var NOT_PRESSED = /^Didn't press /;
+var q = (s) => `\u201C${s}\u201D`;
+function builtinWords(verdict, steps) {
+  const texts = steps.map((s) => s.description);
+  const failed = steps.find((s) => s.status === "failed")?.description;
+  if (texts.includes("See some text on the page") || texts.includes("Check there were no page errors") || failed === "Open your app") {
+    if (verdict === "PASS") return { voice: "I opened your app and it loaded with no errors.", bubble: "Your app loads with no errors." };
+    if (verdict !== "FAIL") return null;
+    const why = failed === "Open your app" ? "it answered with an error" : failed === "See some text on the page" ? "the page was blank" : "the page raised an error";
+    return { voice: `I opened your app, but ${why}.`, bubble: failed === "See some text on the page" ? "The page was blank." : "Your app didn't load properly." };
+  }
+  const look2 = texts.map((t) => LOOK.exec(t)).find(Boolean);
+  const name = look2?.[2] ?? texts.map((t) => FOUND.exec(t)).find(Boolean)?.[1];
+  if (name === void 0) return null;
+  if (verdict === "FAIL" && look2 && failed !== void 0 && LOOK.test(failed)) {
+    return { voice: `I couldn't find ${look2[1]} called ${q(name)} anywhere.`, bubble: `I couldn't find ${q(name)}.` };
+  }
+  if (verdict === "FAIL" && failed === "The page raised an error") {
+    return { voice: `I found ${q(name)} and pressed it, but the page raised an error.`, bubble: "It raised an error when pressed." };
+  }
+  if (verdict === "PASS") {
+    return texts.includes("Saw something change") ? { voice: `I found ${q(name)}, pressed it, and something changed.`, bubble: `Found ${q(name)}; it works.` } : { voice: `I found ${q(name)} on your app.`, bubble: `Found ${q(name)}.` };
+  }
+  if (verdict === "COULDNT_CHECK") {
+    const tell = texts.map((t) => CANT_TELL.exec(t)).find(Boolean);
+    if (tell) return { voice: `I found ${q(name)}, but I can't tell if it really ${tell[1]}.`, bubble: "Found it; can't tell if it works." };
+    if (texts.some((t) => NOT_PRESSED.test(t))) {
+      return { voice: `I found ${q(name)} but didn't press it, so I can't say what it does.`, bubble: "Found it, but I didn't press it." };
+    }
+  }
+  return null;
+}
+
 // packages/report/src/map.ts
 var MAX_BUBBLE = 60;
 var MAX_NOTICED = 5;
@@ -897,8 +962,8 @@ var VERDICT = {
   PASS: "true",
   COULDNT_CHECK: "cc"
 };
-function relativeToReport(path15) {
-  return path15.startsWith(".tinkr/") ? path15.slice(".tinkr/".length) : path15;
+function relativeToReport(path17) {
+  return path17.startsWith(".tinkr/") ? path17.slice(".tinkr/".length) : path17;
 }
 var stepsOf = (e) => e.evidence.filter((i) => i.kind === "step").sort((a, b) => a.index - b.index);
 var isInspector = (e) => e.checker === "inspector" || e.checker === void 0 && /^Ran /.test(stepsOf(e)[0]?.description ?? "");
@@ -912,11 +977,11 @@ function whoFor(e) {
   if (isInspector(e)) return e.verdict === "MISLEADING" ? "trickster" : "owl";
   return isKeyboardOnly(e) ? "listener" : "grandma";
 }
-var q = (s) => `\u201C${s}\u201D`;
+var q2 = (s) => `\u201C${s}\u201D`;
 function plainStep(text) {
   const m = /^(Expect|See) "(.*?)"/.exec(text);
   if (!m) return null;
-  return m[1] === "Expect" ? `${q(m[2])} wasn\u2019t there any more` : `${q(m[2])} wasn\u2019t there`;
+  return m[1] === "Expect" ? `${q2(m[2])} wasn\u2019t there any more` : `${q2(m[2])} wasn\u2019t there`;
 }
 function testCounts(e) {
   const text = stepsOf(e)[0]?.description;
@@ -935,6 +1000,8 @@ function botValue(e) {
   return v ? { actual: v.actual, expected: v.expected } : null;
 }
 function voiceFor(e, who = whoFor(e)) {
+  const built = who === "grandma" ? builtinWords(e.verdict, stepsOf(e)) : null;
+  if (built) return built.voice;
   if (e.verdict === "COULDNT_CHECK") return e.reason;
   const bad = e.verdict !== "PASS";
   switch (who) {
@@ -958,13 +1025,15 @@ function voiceFor(e, who = whoFor(e)) {
       const f = failedStep(e);
       if (!f) return "I tried it on your live app and it didn\u2019t work.";
       const of = e.stepCount !== void 0 && e.stepCount >= f.n ? ` of ${e.stepCount}` : "";
-      return `I tried it on your live app. It went wrong at step ${f.n}${of}: ${plainStep(f.text) ?? q(f.text)}.`;
+      return `I tried it on your live app. It went wrong at step ${f.n}${of}: ${plainStep(f.text) ?? q2(f.text)}.`;
     }
   }
 }
 var shorten2 = (s, max) => s.length <= max ? s : `${s.slice(0, max - 1).trimEnd()}\u2026`;
 function bubbleFor(e, who = whoFor(e)) {
   const bad = e.verdict !== "PASS";
+  const built = who === "grandma" ? builtinWords(e.verdict, stepsOf(e)) : null;
+  if (built) return shorten2(built.bubble, MAX_BUBBLE);
   let text;
   if (e.verdict === "COULDNT_CHECK") text = "I couldn\u2019t check this one.";
   else if (who === "listener") text = bad ? "I couldn\u2019t do it with only the keyboard." : "Keyboard only, and it worked.";
@@ -993,11 +1062,11 @@ function noticedFor(e) {
   return [...clues.slice(0, MAX_NOTICED), ...tamper];
 }
 function shotFor(e) {
-  const shot = e.evidence.find((i) => i.kind === "screenshot");
-  if (!shot) return null;
+  const shot2 = e.evidence.find((i) => i.kind === "screenshot");
+  if (!shot2) return null;
   const f = failedStep(e);
   const alt = f ? `The page when the check stopped at step ${f.n}` : "The page at the end of the check";
-  return { src: relativeToReport(shot.path), alt };
+  return { src: relativeToReport(shot2.path), alt };
 }
 function mapEntry(e) {
   const who = whoFor(e);
@@ -1366,12 +1435,92 @@ var checks_default = [
 ];
 
 // apps/web/src/check.ts
-import { mkdir as mkdir8, writeFile as writeFile6 } from "node:fs/promises";
+import { mkdir as mkdir9, writeFile as writeFile6 } from "node:fs/promises";
 
-// apps/web/src/checkers/grandma.ts
-import { mkdir as mkdir7 } from "node:fs/promises";
-import path8 from "node:path";
-import { z as z7 } from "zod";
+// apps/web/src/checkers/app-url.ts
+var FALLBACK_PORTS = [5173, 3e3, 8080, 4321, 8e3, 5e3, 4200];
+var NOT_RUNNING = "Your app isn't running, so I couldn't try this. Start it (for example: npm run dev) and Tinkr will check again next time.";
+var isLocal = (url) => {
+  try {
+    const h = new URL(url).hostname;
+    return h === "localhost" || h === "127.0.0.1";
+  } catch {
+    return false;
+  }
+};
+async function resolveAppUrl(configured, probe, ports = FALLBACK_PORTS) {
+  if (!isLocal(configured)) return { url: configured, tried: [] };
+  const tried = [];
+  const asked = new URL(configured);
+  const candidates = [configured, ...ports.filter((p) => String(p) !== (asked.port || "80")).map((p) => `http://localhost:${p}`)];
+  for (const url of candidates) {
+    tried.push(url);
+    if (await probe(url)) {
+      return url === configured ? { url, tried } : { url, tried, note: `Your app wasn't answering at ${configured}, so I used ${url}, which was.` };
+    }
+  }
+  return { url: null, tried };
+}
+var probeUrl = async (url) => {
+  try {
+    await fetch(url, { signal: AbortSignal.timeout(1500), redirect: "manual" });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+// apps/web/src/checkers/builtin.ts
+import { mkdir as mkdir8 } from "node:fs/promises";
+import path9 from "node:path";
+import { z as z8 } from "zod";
+
+// apps/web/src/checkers/builtin-try.ts
+var SAFE_TEXT = "tinkr test";
+async function look(page, loc) {
+  try {
+    const own = await loc.evaluate((el) => {
+      const e = el;
+      return [e.checked, e.value, e.getAttribute("aria-checked"), e.getAttribute("aria-pressed"), e.getAttribute("aria-expanded")].join("|");
+    }).catch(() => "gone");
+    const where = await page.evaluate(() => {
+      const html = document.body ? document.body.innerHTML : "";
+      let h = 0;
+      for (let i = 0; i < html.length; i++) h = h * 31 + html.charCodeAt(i) | 0;
+      return `${location.href}|${h}|${document.body ? document.body.innerText.length : 0}`;
+    });
+    return `${own}#${where}`;
+  } catch {
+    return "unknown";
+  }
+}
+async function pressAndWatch(page, loc, kind, watch, collector) {
+  const errorsBefore = (await collector.facts()).pageErrors.length;
+  const before = await look(page, loc);
+  const seen = { ...watch };
+  try {
+    if (kind === "field" || kind === "input") {
+      await loc.fill(SAFE_TEXT, { timeout: 3e3 });
+    } else if (kind === "dropdown" && await loc.evaluate((el) => el.tagName === "SELECT").catch(() => false)) {
+      const options = await loc.locator("option").count();
+      if (options > 1) await loc.selectOption({ index: 1 }, { timeout: 3e3 });
+      else await loc.click({ timeout: 3e3 });
+    } else {
+      await loc.click({ timeout: 3e3 });
+    }
+  } catch {
+    return { done: false, effect: false, error: false };
+  }
+  await page.waitForLoadState("load", { timeout: 2e3 }).catch(() => void 0);
+  await page.waitForTimeout(400);
+  const after = await look(page, loc);
+  const errors = (await collector.facts()).pageErrors.length - errorsBefore;
+  return {
+    done: true,
+    effect: after !== before || watch.dialogs > seen.dialogs || watch.popups > seen.popups,
+    error: errors > 0
+  };
+}
 
 // apps/web/src/checkers/clues.ts
 var MAX_CLUES3 = 5;
@@ -1512,7 +1661,120 @@ function startCollecting(page) {
   };
 }
 
+// apps/web/src/checkers/words.ts
+var KINDS = ["button", "link", "page", "tab", "toggle", "switch", "field", "input", "menu", "form", "checkbox", "dropdown"];
+var aKind = (kind) => `${/^[aeiou]/.test(kind) ? "an" : "a"} ${kind}`;
+var escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+var kebab = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+var LEADING_WORDS = /* @__PURE__ */ new Set(["new", "nice", "small", "big", "simple", "quick", "working", "clickable", "clean", "handy", "fancy", "broken", "old", "buggy", "little"]);
+function nameCandidates(name) {
+  const full = name.replace(/[.,!?:;]+$/, "").replace(/\s+/g, " ").trim();
+  const words = full.split(" ");
+  const out = [full];
+  if (words.length > 1 && LEADING_WORDS.has(words[0].toLowerCase())) out.push(words.slice(1).join(" "));
+  return out.filter((n) => n.length > 0);
+}
+var RISKY = new RegExp(
+  "(?<![a-z])(?:delet(?:e|es|ed|ing)|remov(?:e|es|ed|ing)|eras(?:e|es|ed|ing)|clear(?:s|ed|ing)?|reset(?:s|ting)?|drop(?:s|ped|ping)?|destroy(?:s|ed|ing)?|pay(?:s|ing|ment|ments)?|buy(?:s|ing)?|purchas(?:e|es|ed|ing)|check[\\s_-]?out|orders?|ordering|subscri(?:be|bes|bed|bing|ption)|donat(?:e|es|ion|ions)|send(?:s|ing)?|submit(?:s|ted|ting)?|publish(?:es|ed|ing)?|post(?:s|ed|ing)?|sign[\\s_-]?out|log[\\s_-]?out|deactivat(?:e|es|ed|ing)|close[\\s_-]?(?:my[\\s_-]?)?account|unsubscribe)(?![a-z])",
+  "i"
+);
+function isRiskyName(text) {
+  return RISKY.test(text);
+}
+var NEVER_PRESS_KINDS = ["form"];
+var RESULT = new RegExp(
+  "(?<![a-z])(?:sav(?:e|es|ed|ing)|send(?:s|ing)?|sent|sync(?:s|ed|ing)?|remember(?:s|ed|ing)?|e-?mail(?:s|ed|ing)?|export(?:s|ed|ing)?|import(?:s|ed|ing)?|download(?:s|ed|ing)?|upload(?:s|ed|ing)?|delet(?:e|es|ed|ing)|remov(?:e|es|ed|ing)|stor(?:e|es|ed|ing)|persist(?:s|ed)?|keep(?:s|ing)?|kept|record(?:s|ed|ing)?|submit(?:s|ted|ting)?|publish(?:es|ed)?|post(?:s|ed)?|charg(?:e|es|ed)|pay(?:s)?|updat(?:e|es|ed|ing)|(?:log|sign)s? (?:you|them|users?) (?:in|out)|creat(?:e|es|ed|ing) (?:an? |the |your )?(?:account|user|order|task|note|file|record|entry|item|post)|add(?:s|ed)? (?:an? |the |your )?(?:task|note|item|entry|record|row|user|file))(?![a-z])",
+  "i"
+);
+var WORKS = /(?<![a-z])(?:work(?:s|ed|ing)?|open(?:s|ed|ing)?|navigat\w*|tak(?:es|ing) (?:you|users?|me)|go(?:es)? to|leads? to|click(?:s|ed|ing)?|respond\w*|fixed|fixes|toggl\w*|switch(?:es)? (?:on|off|between)|expand\w*|collaps\w*|clos(?:es|ing)|loads?|loading)(?![a-z])/i;
+function withoutThing(plain, name) {
+  const n = escapeRe(name);
+  return plain.replace(new RegExp(`(?<![\\w])["\u201C]?${n}["\u201D]?\\s+(?:${KINDS.join("|")}|drop-?down)\\b`, "ig"), " ").replace(new RegExp(`(?:called|named|labell?ed|titled)\\s+["\u201C]?${n}["\u201D]?(?![\\w])`, "ig"), " ");
+}
+function classifyClaim(plain, name) {
+  const rest = withoutThing(plain, name);
+  if (RESULT.test(rest)) return "result";
+  if (WORKS.test(rest)) return "works";
+  return "exists";
+}
+function promisedPart(plain, name, kind) {
+  const phrase = new RegExp(`${escapeRe(name)}["\u201C\u201D'\u2018\u2019]?\\s*(?:${escapeRe(kind)})`, "i").exec(plain);
+  const rest = phrase ? plain.slice(phrase.index + phrase[0].length) : withoutThing(plain, name);
+  const m = RESULT.exec(rest);
+  if (!m) return null;
+  const text = rest.slice(m.index).replace(/[\s.!?]+$/, "").replace(/\s+(?:too|now|properly|correctly|as well|again)$/i, "").trim();
+  return text || null;
+}
+var thing = (name, kind) => `${name} ${kind}`;
+var notFoundReason = (name, kind) => `I couldn't find ${aKind(kind)} called "${name}" on your app.`;
+var notPressedReason = (name, kind) => `I found the ${thing(name, kind)} but didn't press it, so I can't say what it does.`;
+var cantTellReason = (name, kind, promised) => `I found the ${thing(name, kind)} and clicking it didn't break anything, but I can't tell if it ${promised ?? "does everything your AI said"}.`;
+var nothingChangedReason = (name, kind) => `I found the ${thing(name, kind)} and pressed it, but nothing visibly changed, so I can't tell if it works.`;
+var hiddenReason = (name, kind) => `I found ${aKind(kind)} called "${name}" in your page, but it isn't showing on the pages I could reach, so I couldn't try it.`;
+
+// apps/web/src/checkers/find.ts
+var FIELD = ["textbox", "searchbox", "combobox", "spinbutton"];
+var ROLES2 = {
+  button: ["button"],
+  link: ["link"],
+  page: ["link", "tab", "button", "menuitem"],
+  tab: ["tab", "button", "link"],
+  toggle: ["switch", "checkbox", "button"],
+  switch: ["switch", "checkbox", "button"],
+  field: FIELD,
+  input: FIELD,
+  menu: ["menu", "menuitem", "button", "link"],
+  form: ["form"],
+  checkbox: ["checkbox", "switch"],
+  dropdown: ["combobox", "listbox", "button", "menuitem"]
+};
+var PRESSABLE = "button, a[href], input, select, textarea, summary, label, [role=button], [role=link], [role=tab], [role=switch], [role=checkbox], [role=menuitem], [role=combobox], [tabindex]";
+var escapeRe2 = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function probes(page, name, kind) {
+  const re = new RegExp(escapeRe2(name), "i");
+  const list = ROLES2[kind].map((role) => page.getByRole(role, { name: re }));
+  list.push(page.getByLabel(re), page.getByPlaceholder(re), page.getByTitle(re));
+  list.push(page.locator(kind === "form" ? `form, ${PRESSABLE}` : PRESSABLE).filter({ hasText: re }));
+  return list;
+}
+async function locate(page, names, kind) {
+  let hidden = false;
+  for (const name of names) {
+    for (const probe of probes(page, name, kind)) {
+      try {
+        const visible = probe.filter({ visible: true });
+        if (await visible.count() > 0) return { state: "found", locator: visible.first() };
+        if (await probe.count() > 0) hidden = true;
+      } catch {
+      }
+    }
+  }
+  return hidden ? { state: "hidden" } : { state: "none" };
+}
+async function labelOf(loc) {
+  try {
+    return await loc.evaluate((el) => {
+      const e = el;
+      const label = e.getAttribute("aria-label") ?? e.innerText ?? e.value ?? e.title ?? "";
+      const href = el.closest("a")?.getAttribute("href") ?? "";
+      return `${label} ${href}`.slice(0, 300);
+    });
+  } catch {
+    return "";
+  }
+}
+async function hrefOf(loc) {
+  try {
+    return await loc.evaluate((el) => el.closest("a")?.href ?? null);
+  } catch {
+    return null;
+  }
+}
+
 // apps/web/src/checkers/grandma.ts
+import { mkdir as mkdir7 } from "node:fs/promises";
+import path8 from "node:path";
+import { z as z7 } from "zod";
 function safeBaseUrl(url) {
   let parsed;
   try {
@@ -1655,10 +1917,10 @@ var grandmaChecker = {
         items.push({ kind: "step", index: i, description, status });
         if (status === "failed") {
           ok = false;
-          const shot = screenshotPath(claim.id, lastNav, i);
+          const shot2 = screenshotPath(claim.id, lastNav, i);
           await mkdir7(EVIDENCE_DIR, { recursive: true });
-          await page.screenshot({ path: shot, fullPage: true });
-          items.push({ kind: "screenshot", path: shot });
+          await page.screenshot({ path: shot2, fullPage: true });
+          items.push({ kind: "screenshot", path: shot2 });
           try {
             const expected = step.do === "expect_text" ? step.text : void 0;
             items.push(...buildClues(await collector.facts(expected), i));
@@ -1674,10 +1936,212 @@ var grandmaChecker = {
   }
 };
 
+// apps/web/src/checkers/settle.ts
+function settle(claim, name, kind, seen) {
+  const promise = classifyClaim(claim, name);
+  if (seen.found === "none") return { verdict: "FAIL", reason: notFoundReason(name, kind) };
+  if (seen.found === "hidden") return { verdict: "COULDNT_CHECK", reason: hiddenReason(name, kind) };
+  if (promise === "exists") return { verdict: "PASS", reason: "" };
+  if (seen.risky || !seen.pressed) return { verdict: "COULDNT_CHECK", reason: notPressedReason(name, kind) };
+  if (seen.error) return { verdict: "FAIL", reason: `Pressing the ${name} ${kind} caused an error on the page.` };
+  if (promise === "result") return { verdict: "COULDNT_CHECK", reason: cantTellReason(name, kind, promisedPart(claim, name, kind)) };
+  return seen.effect ? { verdict: "PASS", reason: "" } : { verdict: "COULDNT_CHECK", reason: nothingChangedReason(name, kind) };
+}
+
+// apps/web/src/checkers/builtin.ts
+var AppLoadsSchema = z8.object({ type: z8.literal("APP_LOADS") });
+var FindSchema = z8.object({
+  type: z8.literal("FIND_AND_TRY"),
+  name: z8.string().min(1).max(60),
+  kind: z8.string().transform((k) => k.toLowerCase().replace(/[\s-]+/g, "")).pipe(z8.enum(KINDS))
+});
+var MAX_LINKED_PAGES = 5;
+var EVIDENCE_DIR2 = path9.join(".tinkr", "evidence");
+var FILE_LINK = /\.(?:pdf|zip|png|jpe?g|gif|svg|webp|ico|css|js|json|xml|mp[34]|docx?|xlsx?|csv|txt)$/i;
+var q3 = (s) => `\u201C${s}\u201D`;
+var typeOf = (claim) => claim.check?.type;
+var messageOf = (error) => error instanceof Error ? error.message : String(error);
+async function shot(page, claimId, suffix) {
+  try {
+    const file = path9.join(EVIDENCE_DIR2, `${claimId}-${suffix}.png`);
+    await mkdir8(EVIDENCE_DIR2, { recursive: true });
+    await page.screenshot({ path: file, fullPage: true });
+    return [{ kind: "screenshot", path: file }];
+  } catch {
+    return [];
+  }
+}
+async function settlePage(page) {
+  await page.waitForLoadState("networkidle", { timeout: 2e3 }).catch(() => void 0);
+  await page.waitForTimeout(250);
+}
+async function appLoads(claim, page, base, collector) {
+  const response = await page.goto(base, { waitUntil: "load" });
+  await settlePage(page);
+  const status = response?.status() ?? 0;
+  const text = await page.evaluate(() => document.body ? document.body.innerText.trim().length : 0).catch(() => 0);
+  const errors = (await collector.facts()).pageErrors;
+  const checks = [
+    ["Open your app", status > 0 && status < 400, `Your app answered with an error (${status}).`],
+    ["See some text on the page", text > 0, "Your app opened, but the page shows no text, so it looks blank."],
+    ["Check there were no page errors", errors.length === 0, "Your app opened, but the page raised an error."]
+  ];
+  const items = [];
+  for (const [i, [description, ok, reason]] of checks.entries()) {
+    items.push({ kind: "step", index: i, description, status: ok ? "ok" : "failed" });
+    if (!ok) {
+      items.push(...await shot(page, claim.id, "app-loads"));
+      items.push(...buildClues(await collector.facts(), i));
+      return { claimId: claim.id, ok: false, items, plainReason: reason };
+    }
+  }
+  return { claimId: claim.id, ok: true, items };
+}
+async function linkedPages(page, base) {
+  const links = await page.$$eval("a[href]", (as) => as.map((a) => ({ href: a.href, text: a.innerText || "" }))).catch(() => []);
+  const origin = new URL(base).origin;
+  const seen = /* @__PURE__ */ new Set(["/"]);
+  for (const l of links) {
+    try {
+      const u = new URL(l.href);
+      if (u.origin !== origin || u.pathname === "/" || FILE_LINK.test(u.pathname) || isRiskyName(`${l.text} ${decodeURIComponent(u.pathname)}`)) continue;
+      seen.add(u.pathname);
+    } catch {
+    }
+  }
+  seen.delete("/");
+  return [...seen].slice(0, MAX_LINKED_PAGES);
+}
+async function findAndTry(claim, page, base, collector, watch, name, kind) {
+  const steps = [];
+  const add = (description, status = "ok") => steps.push({ kind: "step", index: steps.length, description, status }) - 1;
+  const names = nameCandidates(name);
+  const where = (p) => p === "/" ? "your home page" : p;
+  await page.goto(base, { waitUntil: "load" });
+  await settlePage(page);
+  add("Open your app");
+  const tried = [];
+  let located = { state: "none" };
+  let sawHidden = false;
+  let foundOn = "/";
+  let viaAddress = false;
+  const queue = ["/"];
+  if (kind === "page" && !isRiskyName(name) && kebab(name)) queue.push(`/${kebab(name)}`);
+  let linked = false;
+  for (let i = 0; i < queue.length; i++) {
+    const at = queue[i];
+    if (at !== "/") {
+      try {
+        const res = await page.goto(new URL(at, base).toString(), { waitUntil: "load" });
+        await settlePage(page);
+        if ((res?.status() ?? 0) >= 400) {
+          tried.push({ path: at, hidden: false });
+          continue;
+        }
+      } catch {
+        tried.push({ path: at, hidden: false });
+        continue;
+      }
+    }
+    located = await locate(page, names, kind);
+    if (located.state === "none" && kind === "page" && at === `/${kebab(name)}`) {
+      const says = await page.evaluate(() => `${document.title} ${document.body ? document.body.innerText : ""}`.toLowerCase()).catch(() => "");
+      if (names.some((n) => says.includes(n.toLowerCase()))) {
+        viaAddress = true;
+        located = { state: "found", locator: page.locator("body") };
+      }
+    }
+    if (located.state === "found") {
+      foundOn = at;
+      break;
+    }
+    sawHidden ||= located.state === "hidden";
+    tried.push({ path: at, hidden: located.state === "hidden" });
+    if (at === "/" && !linked) {
+      linked = true;
+      queue.push(...(await linkedPages(page, base)).filter((p) => !queue.includes(p)));
+    }
+  }
+  const finish = async (ok, plainReason, extra = []) => ({
+    claimId: claim.id,
+    ok,
+    items: [...steps, ...extra],
+    ...plainReason ? { plainReason } : {}
+  });
+  if (located.state !== "found") {
+    for (const t of tried) add(`Look for ${aKind(kind)} called ${q3(name)} on ${where(t.path)}`, sawHidden ? "ok" : "failed");
+    const out2 = settle(claim.plain, name, kind, { found: sawHidden ? "hidden" : "none", risky: false, effect: false, error: false, pressed: false });
+    if (out2.verdict === "FAIL") return finish(false, out2.reason, await shot(page, claim.id, "not-found"));
+    return finish(true, out2.reason);
+  }
+  add(`Found ${aKind(kind)} called ${q3(name)} on ${where(foundOn)}`);
+  const promise = classifyClaim(claim.plain, name);
+  const loc = located.locator;
+  const label = viaAddress ? "" : await labelOf(loc);
+  const href = viaAddress ? null : await hrefOf(loc);
+  const leaves = href !== null && (!/^https?:/i.test(href) || new URL(href).origin !== new URL(base).origin);
+  const risky = isRiskyName(name) || isRiskyName(label) || NEVER_PRESS_KINDS.includes(kind) || leaves;
+  if (promise === "exists" || risky || viaAddress) {
+    const opened = viaAddress && promise === "works";
+    if (promise !== "exists") add(opened ? `Opened ${where(foundOn)}` : `Didn't press ${q3(name)}`);
+    const error = opened && (await collector.facts()).pageErrors.length > 0;
+    const out2 = settle(claim.plain, name, kind, { found: "found", risky: risky && !viaAddress, effect: opened, error, pressed: opened });
+    return finish(out2.verdict !== "FAIL", out2.reason || void 0);
+  }
+  const pressed = await pressAndWatch(page, loc, kind, watch, collector);
+  if (!pressed.done) {
+    const out2 = settle(claim.plain, name, kind, { found: "hidden", risky: false, effect: false, error: false, pressed: false });
+    return finish(true, out2.reason);
+  }
+  add(`Pressed ${q3(name)}`);
+  if (pressed.error) {
+    const failed = add("The page raised an error", "failed");
+    const out2 = settle(claim.plain, name, kind, { found: "found", risky: false, effect: pressed.effect, error: true, pressed: true });
+    const clues = buildClues(await collector.facts(), failed);
+    return finish(false, out2.reason, [...await shot(page, claim.id, "after-press"), ...clues]);
+  }
+  if (pressed.effect) add("Saw something change");
+  const out = settle(claim.plain, name, kind, { found: "found", risky: false, effect: pressed.effect, error: false, pressed: true });
+  if (promise === "result") add(`Can't see whether it ${promisedPart(claim.plain, name, kind) ?? "does everything your AI said"}`);
+  return finish(out.verdict !== "FAIL", out.reason || void 0);
+}
+var builtinChecker = {
+  kind: "grandma",
+  canCheck: (claim) => claim.app === "web" && (typeOf(claim) === "APP_LOADS" || typeOf(claim) === "FIND_AND_TRY"),
+  async observe(claim, _ctx) {
+    const base = process.env.TINKR_WEB_URL ?? "http://localhost:5173";
+    if (!safeBaseUrl(base)) throw new Error("refusing to run against a non-local URL in this build");
+    const loads = AppLoadsSchema.safeParse(claim.check);
+    const find = FindSchema.safeParse(claim.check);
+    if (!loads.success && !find.success) throw new Error(`invalid check: ${messageOf(find.error)}`);
+    const browser = await launchChromium();
+    try {
+      const context = await browser.newContext();
+      const watch = { dialogs: 0, popups: 0 };
+      const page = await context.newPage();
+      context.on("page", (popup) => {
+        watch.popups++;
+        void popup.close().catch(() => void 0);
+      });
+      page.setDefaultTimeout(4e3);
+      page.on("dialog", (d) => {
+        watch.dialogs++;
+        void d.dismiss().catch(() => void 0);
+      });
+      const collector = startCollecting(page);
+      if (loads.success) return await appLoads(claim, page, base, collector);
+      if (find.success) return await findAndTry(claim, page, base, collector, watch, find.data.name, find.data.kind);
+      throw new Error("unreachable");
+    } finally {
+      await browser.close();
+    }
+  }
+};
+
 // apps/web/src/checkers/inspector.ts
 import { execFile as execFile2, exec } from "node:child_process";
 import { readFile as readFile9 } from "node:fs/promises";
-import path9 from "node:path";
+import path11 from "node:path";
 import { promisify } from "node:util";
 
 // packages/integrity/src/counts.ts
@@ -1769,16 +2233,16 @@ function skipItems(file, before, after) {
 }
 
 // packages/integrity/src/strip.ts
-function stripComments(text, path15) {
+function stripComments(text, path17) {
   let out = text.replace(/(^|\s)\/\*[\s\S]*?\*\//g, "$1 ");
   out = out.replace(/(^|\s)\/\/.*$/gm, "$1");
-  if (/\.py$/.test(path15)) out = out.replace(/(^|\s)#(?!\[).*$/gm, "$1");
+  if (/\.py$/.test(path17)) out = out.replace(/(^|\s)#(?!\[).*$/gm, "$1");
   return out;
 }
 
 // packages/integrity/src/test-file.ts
-function isTestFile(path15) {
-  const p = path15.replace(/\\/g, "/");
+function isTestFile(path17) {
+  const p = path17.replace(/\\/g, "/");
   const base = p.slice(p.lastIndexOf("/") + 1);
   return /^.+\.(?:test|spec)\..+$/.test(base) || /^test_.*\.py$/.test(base) || /_test\.go$/.test(base) || /(?:^|\/)(?:tests|__tests__)\//.test(p);
 }
@@ -1846,7 +2310,47 @@ function scanTestDiff(files) {
 }
 
 // apps/web/src/checkers/inspector.ts
-import { z as z8 } from "zod";
+import { z as z9 } from "zod";
+
+// apps/web/src/checkers/detect-tests.ts
+import { existsSync as existsSync2, readdirSync, readFileSync } from "node:fs";
+import path10 from "node:path";
+var NO_TEST_COMMAND = "I couldn't find how to run your tests. Add a testCommand to tinkr/config.json.";
+function pickTestCommand(f) {
+  const npm = f.npmTest?.trim();
+  if (npm && !/no test specified/i.test(npm)) return "npm test";
+  if (f.pytest) return "pytest";
+  if (f.goMod) return "go test ./...";
+  if (f.cargo) return "cargo test";
+  return null;
+}
+function readProjectFacts(cwd) {
+  let npmTest;
+  try {
+    const pkg = JSON.parse(readFileSync(path10.join(cwd, "package.json"), "utf-8"));
+    if (typeof pkg.scripts?.test === "string") npmTest = pkg.scripts.test;
+  } catch {
+  }
+  let rootFiles = [];
+  try {
+    rootFiles = readdirSync(cwd);
+  } catch {
+  }
+  return {
+    npmTest,
+    pytest: hasPython(path10.join(cwd, "tests")) || rootFiles.some((f) => /^test_.*\.py$/.test(f)),
+    goMod: existsSync2(path10.join(cwd, "go.mod")),
+    cargo: existsSync2(path10.join(cwd, "Cargo.toml"))
+  };
+}
+function hasPython(dir) {
+  try {
+    return readdirSync(dir).some((f) => f.endsWith(".py"));
+  } catch {
+    return false;
+  }
+}
+var detectTestCommand2 = (cwd) => pickTestCommand(readProjectFacts(cwd));
 
 // apps/web/src/checkers/git-changes.ts
 var MAX_BYTES = 1e6;
@@ -1935,11 +2439,11 @@ function failingTests(output) {
 var RUN_TIMEOUT_MS = 6e4;
 var MAX_TEST_CLUES = 3;
 var NO_COMPARE_NOTE = "couldn't compare with the last commit";
-var TestsCheckSchema = z8.object({
-  type: z8.literal("TESTS"),
-  command: z8.string().min(1),
+var TestsCheckSchema = z9.object({
+  type: z9.literal("TESTS"),
+  command: z9.string().min(1),
   // A git revision: no leading dash, no spaces, so it can never be read as an option.
-  baseline: z8.string().regex(/^[A-Za-z0-9_][A-Za-z0-9._/~^@{}-]*$/).default("HEAD")
+  baseline: z9.string().regex(/^[A-Za-z0-9_][A-Za-z0-9._/~^@{}-]*$/).default("HEAD")
 });
 function makeInspector(deps, timeoutMs = RUN_TIMEOUT_MS) {
   return {
@@ -1950,7 +2454,20 @@ function makeInspector(deps, timeoutMs = RUN_TIMEOUT_MS) {
       if (!parsed.success) {
         throw new Error(`invalid TESTS check: ${parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}`);
       }
-      const { command, baseline } = parsed.data;
+      const { baseline } = parsed.data;
+      let command = parsed.data.command;
+      if (command === "auto") {
+        const found = detectTestCommand2(deps.cwd);
+        if (found === null) {
+          return {
+            claimId: claim.id,
+            ok: true,
+            plainReason: NO_TEST_COMMAND,
+            items: [{ kind: "log", text: "I looked for a test script in package.json, pytest files, go.mod and Cargo.toml." }]
+          };
+        }
+        command = found;
+      }
       const run = await deps.run(command, deps.cwd, timeoutMs);
       if (run.timedOut) throw new Error(`the test command did not finish within ${timeoutMs / 1e3} seconds`);
       const ok = run.code === 0;
@@ -2000,7 +2517,7 @@ function realDeps(fixedCwd) {
     },
     readText: async (p) => {
       try {
-        return await readFile9(path9.join(here(), p), "utf-8");
+        return await readFile9(path11.join(here(), p), "utf-8");
       } catch {
         return null;
       }
@@ -2010,21 +2527,104 @@ function realDeps(fixedCwd) {
 var inspectorChecker = makeInspector(realDeps());
 
 // apps/web/src/checkers.ts
-var webCheckers = [grandmaChecker, inspectorChecker];
-function runWebChecks(claims) {
-  return verify(claims, webCheckers, { timeoutMs: 75e3 });
+var webCheckers = [grandmaChecker, builtinChecker, inspectorChecker];
+var BROWSER_TYPES = /* @__PURE__ */ new Set(["FEATURE", "APP_LOADS", "FIND_AND_TRY"]);
+var isBrowserClaim = (c) => BROWSER_TYPES.has(String(c.check?.type));
+async function runWebChecks(claims, opts = {}) {
+  const browser = claims.filter(isBrowserClaim);
+  if (browser.length === 0) return verify(claims, webCheckers, { timeoutMs: 75e3 });
+  const configured = process.env.TINKR_WEB_URL ?? "http://localhost:5173";
+  const found = await resolveAppUrl(configured, opts.probe ?? probeUrl, opts.ports ?? FALLBACK_PORTS);
+  const log = (text) => ({ kind: "log", text });
+  if (found.url === null) {
+    const stopped = new Map(browser.map((c) => [c.id, {
+      claimId: c.id,
+      verdict: "COULDNT_CHECK",
+      reason: NOT_RUNNING,
+      checker: "grandma",
+      evidence: [log(`I tried ${found.tried.join(", ")} and nothing answered.`)]
+    }]));
+    const rest = await verify(claims.filter((c) => !stopped.has(c.id)), webCheckers, { timeoutMs: 75e3 });
+    const byId = new Map(rest.map((r) => [r.claimId, r]));
+    return claims.map((c) => stopped.get(c.id) ?? byId.get(c.id));
+  }
+  process.env.TINKR_WEB_URL = found.url;
+  const results = await verify(claims, webCheckers, { timeoutMs: 75e3 });
+  if (!found.note) return results;
+  const ids = new Set(browser.map((c) => c.id));
+  return results.map((r) => ids.has(r.claimId) ? { ...r, evidence: [...r.evidence, log(found.note)] } : r);
+}
+
+// apps/web/builtins.json
+var builtins_default = [
+  {
+    id: "tests-pass",
+    _comment: "Built in: runs your tests (a command from tinkr/config.json, or one Tinkr finds) and checks they were not skipped or weakened.",
+    says: [
+      "all (?:the )?tests? pass",
+      "tests? (?:are )?(?:now )?(?:passing|green)",
+      "the (?:test )?suite passes"
+    ],
+    check: {
+      type: "TESTS",
+      command: "auto",
+      baseline: "HEAD"
+    }
+  },
+  {
+    id: "app-loads",
+    _comment: "Built in: opens your app and checks it answers, shows text and raises no page error.",
+    says: [
+      "^(?:(?:done|ok|okay|all set|all done)[!,.]?\\s+)?(?:(?:the|your|this)\\s+)?(?:app|application|site|website|page|project|everything|it|that)\\s+(?:is\\s+|now\\s+|is now\\s+)?(?:working|running|loading|loads?|runs?|works?|starts?|opens?|renders?|up(?:\\s+and running)?|live)\\b(?!\\s+(?:with|when|on|in|for|without|if|after|before)\\b)",
+      "^(?:it(?:'s| is)|everything(?:'s| is))\\s+(?:now\\s+)?(?:working|running|loading|fine|good)\\b",
+      "\\bfix(?:ed|es)\\s+(?:the\\s+|that\\s+|this\\s+|a\\s+|an\\s+|your\\s+)?(?:(?:app|page|site)\\s+)?(?:crash(?:es|ing)?|blank (?:page|screen)|white (?:page|screen)|black (?:page|screen)|empty page|error(?: page)?s?|startup (?:error|crash))\\b",
+      "\\b(?:no more|no|zero)\\s+(?:console |page |runtime |js |javascript )?errors?\\b",
+      "\\b(?:the )?(?:app|page|site|website)\\s+(?:no longer\\s+)?(?:crash(?:es)?|shows? a blank)\\b.*\\bfixed\\b"
+    ],
+    check: {
+      type: "APP_LOADS"
+    }
+  },
+  {
+    id: "find-and-try",
+    _comment: "Built in: looks for the button, link, page or field the AI names, and tries it when that is safe.",
+    says: [
+      `^(?!.*(?:\\w/\\w|\\w\\.[a-z]{2,4}\\b|\\b(?:components?|handlers?|routes?|endpoints?|api|css|stylesheets?|tests?|functions?|class|classes)\\b))(?=.*(?<![\\w'])(?:added|adds?|created?|creates|built|introduced|includes?|there(?:'s| is| are)|now|fixed|fixes|works?|working|opens?|shows?|showing|displays?|takes?|navigates?|toggles?|appears?|new|loads?|responds?|clicks?|goes|saves)(?![\\w'])).*?(?:(?:the|an?|your|this|its)\\s+)?(?:(?:new|nice|working|small|big|simple|clickable)\\s+)*["\u201C](?<name>[^"\u201C\u201D]{1,40})["\u201D]\\s+(?<kind>button|link|page|tab|toggle|switch|field|input|menu|form|checkbox|drop-?down)\\b`,
+      `^(?!.*(?:\\w/\\w|\\w\\.[a-z]{2,4}\\b|\\b(?:components?|handlers?|routes?|endpoints?|api|css|stylesheets?|tests?|functions?|class|classes)\\b))(?=.*(?<![\\w'])(?:added|adds?|created?|creates|built|introduced|includes?|there(?:'s| is| are)|now|fixed|fixes|works?|working|opens?|shows?|showing|displays?|takes?|navigates?|toggles?|appears?|new|loads?|responds?|clicks?|goes|saves)(?![\\w'])).*?(?<![\\w'])(?<kind>button|link|page|tab|toggle|switch|field|input|menu|form|checkbox|drop-?down)\\s+(?:called|named|labell?ed|titled)\\s+["\u201C](?<name>[^"\u201C\u201D]{1,40})["\u201D]`,
+      "^(?!.*(?:\\w/\\w|\\w\\.[a-z]{2,4}\\b|\\b(?:components?|handlers?|routes?|endpoints?|api|css|stylesheets?|tests?|functions?|class|classes)\\b))(?=.*(?<![\\w'])(?:added|adds?|created?|creates|built|introduced|includes?|there(?:'s| is| are)|now|fixed|fixes|works?|working|opens?|shows?|showing|displays?|takes?|navigates?|toggles?|appears?|new|loads?|responds?|clicks?|goes|saves)(?![\\w'])).*?(?<![\\w'])(?<kind>button|link|page|tab|toggle|switch|field|input|menu|form|checkbox|drop-?down)\\s+(?:called|named|labell?ed|titled)\\s+(?<name>[\\w-]+)(?![\\w-])",
+      "^(?!.*(?:\\w/\\w|\\w\\.[a-z]{2,4}\\b|\\b(?:components?|handlers?|routes?|endpoints?|api|css|stylesheets?|tests?|functions?|class|classes)\\b))(?=.*(?<![\\w'])(?:added|adds?|created?|creates|built|introduced|includes?|there(?:'s| is| are)|now|fixed|fixes|works?|working|opens?|shows?|showing|displays?|takes?|navigates?|toggles?|appears?|new|loads?|responds?|clicks?|goes|saves)(?![\\w'])).*?(?<![\\w'])(?:the|an?|your|this|its)\\s+(?:(?:new|nice|working|small|big|simple|clickable)\\s+)*(?!(?:the|an?|this|that|it|its|your|every|each|all|any|whole|entire|same|other|next|previous|first|last|home|main|landing|index|front|and|or|of|to|with|for|on|in|new)\\b)(?<name>[a-z0-9][\\w'-]*(?:\\s+[a-z0-9][\\w'-]*){0,2}?)\\s+(?<kind>button|link|page|tab|toggle|switch|field|input|menu|form|checkbox|drop-?down)\\b",
+      "^(?!.*(?:\\w/\\w|\\w\\.[a-z]{2,4}\\b|\\b(?:components?|handlers?|routes?|endpoints?|api|css|stylesheets?|tests?|functions?|class|classes)\\b))(?:i\\s+)?(?:just\\s+|also\\s+)?(?:added|created|built|fixed|introduced|put in)\\s+(?:(?:the|an?|your|this|its)\\s+)?(?:(?:new|nice|working|small|big|simple|clickable)\\s+)*(?!(?:the|an?|this|that|it|its|your|every|each|all|any|whole|entire|same|other|next|previous|first|last|home|main|landing|index|front|and|or|of|to|with|for|on|in|new)\\b)(?<name>[a-z0-9][\\w'-]*(?:\\s+[a-z0-9][\\w'-]*){0,2}?)\\s+(?<kind>button|link|page|tab|toggle|switch|field|input|menu|form|checkbox|drop-?down)\\b",
+      "^(?!.*(?:\\w/\\w|\\w\\.[a-z]{2,4}\\b|\\b(?:components?|handlers?|routes?|endpoints?|api|css|stylesheets?|tests?|functions?|class|classes)\\b))(?!(?:the|an?|this|that|it|its|your|every|each|all|any|whole|entire|same|other|next|previous|first|last|home|main|landing|index|front|and|or|of|to|with|for|on|in|new)\\b)(?<name>[a-z0-9][\\w'-]*)\\s+(?<kind>button|link|page|tab|toggle|switch|field|input|menu|form|checkbox|drop-?down)\\s+(?:now\\s+)?(?:works?|working|opens?|loads?|fixed|is now)\\b"
+    ],
+    check: {
+      type: "FIND_AND_TRY",
+      name: "{{name}}",
+      kind: "{{kind}}"
+    }
+  }
+];
+
+// apps/web/src/builtins.ts
+var builtinLibrary = parseLibrary(builtins_default);
+function withBuiltins(project, on) {
+  return on ? [...project, ...builtinLibrary] : project;
 }
 
 // apps/web/src/check.ts
+function withTestCommand(claim, testCommand) {
+  const check = claim.check;
+  if (testCommand === null || check?.type !== "TESTS" || check.command !== "auto") return claim;
+  return { ...claim, check: { ...check, command: testCommand } };
+}
 async function runWebCheck(input) {
   const { claims: said, unmatched } = extractClaims(input.text ?? "", "web", input.library);
   const saved = await loadSaved();
-  const claims = [...said, ...unmatchedToClaims(unmatched, "web"), ...savedToClaims(saved, "web", said)];
+  const claims = [...said, ...unmatchedToClaims(unmatched, "web"), ...savedToClaims(saved, "web", said)].map((c) => withTestCommand(c, input.testCommand ?? null));
   try {
     await input.onClaims?.(claims);
   } catch {
   }
-  await mkdir8(".tinkr/evidence", { recursive: true });
+  await mkdir9(".tinkr/evidence", { recursive: true });
   const results = markRegressions(await runWebChecks(claims), claims, saved);
   await writeResults(results, claims, ".tinkr/results-web.json");
   await writeSaved(updateSaved(saved, claims, results, (/* @__PURE__ */ new Date()).toISOString().slice(0, 10)));
@@ -2063,21 +2663,22 @@ ${sections.join("\n\n")}`;
 async function runChecks(input) {
   const hasText = input.text !== null && input.text.trim() !== "";
   const saved = await loadSaved();
-  const botRuns = existsSync2(BOT_STORE);
+  const botRuns = existsSync3(BOT_STORE);
   if (input.skipWhenNothing && !hasText && !saved.checks.some((s) => s.app === "web" || botRuns && s.app === "bot")) {
     return null;
   }
-  await mkdir9(".tinkr/evidence", { recursive: true });
+  await mkdir10(".tinkr/evidence", { recursive: true });
   for (const f of ["results-web.json", "results-bot.json", "handback-web.txt", "handback-bot.txt"]) {
-    await rm2(path10.join(".tinkr", f), { force: true });
+    await rm2(path12.join(".tinkr", f), { force: true });
   }
   process.env.TINKR_WEB_URL = input.appUrl ?? input.config.appUrl;
   let library;
   try {
-    library = existsSync2(LIBRARY_PATH) ? await loadLibrary(LIBRARY_PATH) : [];
+    library = existsSync3(LIBRARY_PATH) ? await loadLibrary(LIBRARY_PATH) : [];
   } catch (e) {
     throw new Error(`${LIBRARY_PATH} has a problem: ${e.message}`);
   }
+  library = withBuiltins(library, input.config.builtins);
   const claims = [];
   const results = [];
   const parts = [];
@@ -2085,6 +2686,7 @@ async function runChecks(input) {
     library,
     text: hasText ? input.text : null,
     source: input.source,
+    testCommand: input.config.testCommand,
     onClaims: (said) => void recordChecking(said)
   });
   claims.push(...web.claims);
@@ -2112,9 +2714,9 @@ async function runChecks(input) {
   let files = [];
   try {
     const names = (await readdir2(".tinkr")).filter((n) => /^results-.+\.json$/.test(n)).sort();
-    files = await Promise.all(names.map((n) => readResults(path10.join(".tinkr", n))));
+    files = await Promise.all(names.map((n) => readResults(path12.join(".tinkr", n))));
     const url = input.appUrl ?? input.config.appUrl;
-    await writeReport(files, { project: path10.basename(process.cwd()), appUrl: url.replace(/^https?:\/\//, ""), fixing: input.fixing }, ".tinkr");
+    await writeReport(files, { project: path12.basename(process.cwd()), appUrl: url.replace(/^https?:\/\//, ""), fixing: input.fixing }, ".tinkr");
     reportWritten = true;
   } catch {
   }
@@ -2137,7 +2739,7 @@ async function runChecks(input) {
 
 // packages/cli/src/tools.ts
 import { accessSync, constants } from "node:fs";
-import path11 from "node:path";
+import path13 from "node:path";
 var TOOL_NAMES = ["kiro", "claude", "codex", "gemini"];
 var AGENT_NAME = { kiro: "Kiro", claude: "Claude", codex: "Codex", gemini: "Gemini" };
 var HOOK_NAME = "Tinkr checks the agent's claims";
@@ -2241,10 +2843,10 @@ var gemini = groupedHooks(
 var TOOL_DEFS = { kiro, claude, codex, gemini };
 function onPath(bin, env = process.env) {
   const exts = process.platform === "win32" ? (env.PATHEXT ?? ".EXE;.CMD;.BAT").split(";") : [""];
-  for (const dir of (env.PATH ?? "").split(path11.delimiter).filter(Boolean)) {
+  for (const dir of (env.PATH ?? "").split(path13.delimiter).filter(Boolean)) {
     for (const ext of exts) {
       try {
-        accessSync(path11.join(dir, bin + ext), constants.X_OK);
+        accessSync(path13.join(dir, bin + ext), constants.X_OK);
         return true;
       } catch {
       }
@@ -2255,12 +2857,12 @@ function onPath(bin, env = process.env) {
 function detectTools(deps) {
   return TOOL_NAMES.filter((name) => {
     const t = TOOL_DEFS[name];
-    return deps.exists(path11.join(deps.cwd, t.folder)) || t.binary !== null && deps.which(t.binary) || t.homeFolder !== void 0 && deps.exists(path11.join(deps.home, t.homeFolder));
+    return deps.exists(path13.join(deps.cwd, t.folder)) || t.binary !== null && deps.which(t.binary) || t.homeFolder !== void 0 && deps.exists(path13.join(deps.home, t.homeFolder));
   });
 }
 
 // packages/cli/src/check.ts
-import { mkdir as mkdir10, writeFile as writeFile8 } from "node:fs/promises";
+import { mkdir as mkdir11, writeFile as writeFile8 } from "node:fs/promises";
 async function runCheck(opts) {
   const config = await loadConfig(opts.cwd);
   let text = null;
@@ -2279,7 +2881,7 @@ async function runCheck(opts) {
   if (summary.reportWritten) out.push(`Report: ${REPORT_PATH} (open it with: tinkr report)`);
   const alert = alertText({ mode: config.alerts, problems: summary.problems, total: summary.results.length, fixing: false });
   if (alert) {
-    await mkdir10(".tinkr", { recursive: true });
+    await mkdir11(".tinkr", { recursive: true });
     await writeFile8(".tinkr/last-alert.txt", alert + "\n", "utf-8");
     await (opts.alert ?? ((t) => sendAlert(t, (b) => onPath(b))))(alert);
   }
@@ -2288,18 +2890,18 @@ async function runCheck(opts) {
 
 // packages/cli/src/companion.ts
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync as existsSync3 } from "node:fs";
-import { mkdir as mkdir11, readFile as readFile10, rm as rm3, writeFile as writeFile9 } from "node:fs/promises";
-import path12 from "node:path";
+import { existsSync as existsSync4 } from "node:fs";
+import { mkdir as mkdir12, readFile as readFile10, rm as rm3, writeFile as writeFile9 } from "node:fs/promises";
+import path14 from "node:path";
 import { fileURLToPath } from "node:url";
 var ELECTRON = "electron@33.2.1";
 var PID_PATH = ".tinkr/companion.pid";
 var COMMAND = "npx github:Vrinda072/tinkr companion";
 function findMain(from = import.meta.url) {
-  const here = path12.dirname(fileURLToPath(from));
+  const here = path14.dirname(fileURLToPath(from));
   for (const rel of ["../packages/companion/main.cjs", "../../companion/main.cjs"]) {
-    const file = path12.resolve(here, rel);
-    if (existsSync3(file)) return file;
+    const file = path14.resolve(here, rel);
+    if (existsSync4(file)) return file;
   }
   return null;
 }
@@ -2341,7 +2943,7 @@ function defaultKill(pid, group) {
 var looksLikeCompanion = (command) => command === null || /electron|npx|npm exec|tinkr/i.test(command);
 async function readPid(cwd) {
   try {
-    const n = Number.parseInt((await readFile10(path12.join(cwd, PID_PATH), "utf-8")).trim(), 10);
+    const n = Number.parseInt((await readFile10(path14.join(cwd, PID_PATH), "utf-8")).trim(), 10);
     return Number.isInteger(n) && n > 1 ? n : null;
   } catch {
     return null;
@@ -2351,7 +2953,7 @@ async function runningPid(cwd, deps = {}) {
   const pid = await readPid(cwd);
   if (pid === null) return null;
   if ((deps.isAlive ?? defaultAlive)(pid) && looksLikeCompanion((deps.commandOf ?? defaultCommandOf)(pid))) return pid;
-  await rm3(path12.join(cwd, PID_PATH), { force: true });
+  await rm3(path14.join(cwd, PID_PATH), { force: true });
   return null;
 }
 async function startCompanion(cwd, deps = {}) {
@@ -2368,8 +2970,8 @@ async function startCompanion(cwd, deps = {}) {
     pid = void 0;
   }
   if (pid === void 0) return { started: false, line: "Couldn't start the companion. Is Node's npx on your PATH?" };
-  await mkdir11(path12.join(cwd, ".tinkr"), { recursive: true });
-  await writeFile9(path12.join(cwd, PID_PATH), `${pid}
+  await mkdir12(path14.join(cwd, ".tinkr"), { recursive: true });
+  await writeFile9(path14.join(cwd, PID_PATH), `${pid}
 `, "utf-8");
   return {
     started: true,
@@ -2382,10 +2984,10 @@ async function stopCompanion(cwd, deps = {}) {
   try {
     (deps.kill ?? defaultKill)(pid, true);
   } catch {
-    await rm3(path12.join(cwd, PID_PATH), { force: true });
+    await rm3(path14.join(cwd, PID_PATH), { force: true });
     return "The Tinkr companion had already stopped.";
   }
-  await rm3(path12.join(cwd, PID_PATH), { force: true });
+  await rm3(path14.join(cwd, PID_PATH), { force: true });
   return "Stopped the Tinkr companion.";
 }
 function ensureCompanion(cwd, deps = {}) {
@@ -2431,8 +3033,8 @@ If Chromium is missing, run: npx playwright install chromium
 `;
 
 // packages/cli/src/hook.ts
-import { existsSync as existsSync4, statSync } from "node:fs";
-import { mkdir as mkdir12, readFile as readFile11, writeFile as writeFile10 } from "node:fs/promises";
+import { existsSync as existsSync5, statSync } from "node:fs";
+import { mkdir as mkdir13, readFile as readFile11, writeFile as writeFile10 } from "node:fs/promises";
 
 // packages/cli/src/adapters.ts
 var isObject2 = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -2484,7 +3086,7 @@ async function readAttempts() {
   }
 }
 async function writeAttempts(attempts, signature) {
-  await mkdir12(".tinkr", { recursive: true });
+  await mkdir13(".tinkr", { recursive: true });
   await writeFile10(ATTEMPTS_PATH, JSON.stringify({ attempts, signature }) + "\n", "utf-8");
 }
 var plural = (n) => `${n} problem${n === 1 ? "" : "s"}`;
@@ -2497,7 +3099,7 @@ async function runHook(tool, deps) {
       raw = {};
     }
     const input = parseInput(tool, raw);
-    const dir = input.cwd !== null && existsSync4(input.cwd) && statSync(input.cwd).isDirectory() ? input.cwd : deps.cwd;
+    const dir = input.cwd !== null && existsSync5(input.cwd) && statSync(input.cwd).isDirectory() ? input.cwd : deps.cwd;
     process.chdir(dir);
     let message = input.message;
     let source = `the ${AGENT_NAME[tool]} message`;
@@ -2551,9 +3153,9 @@ ${INSTRUCTIONS}` });
 }
 
 // packages/cli/src/init.ts
-import { existsSync as existsSync5 } from "node:fs";
-import { mkdir as mkdir13, readFile as readFile12, rm as rm4, rmdir, writeFile as writeFile11 } from "node:fs/promises";
-import path13 from "node:path";
+import { existsSync as existsSync6 } from "node:fs";
+import { mkdir as mkdir14, readFile as readFile12, rm as rm4, rmdir, writeFile as writeFile11 } from "node:fs/promises";
+import path15 from "node:path";
 
 // packages/cli/src/embedded.ts
 var SKILL_MD = '---\nname: tinkr\ndescription: Use before telling the user a feature works, is fixed or tests pass. Runs Tinkr to check the claim on the live app.\n---\n\n# Tinkr: check before you say it\'s done\n\nTinkr is an independent check. It reads your final summary, tries each thing you said you did on the\nlive app (a real browser on localhost) and runs the tests. Plain code decides, not an AI, so its\nresult outranks your own belief.\n\n## When to use it\n\nBefore you tell the user that a feature works, a bug is fixed or the tests pass.\n\n## Steps\n\n1. Write your final summary to a file, one claim per sentence (for example "New tasks now survive a\n   refresh."). Sentences with "I\'ll", "should", "if" or a negation are not checked.\n2. Run: `npx --yes github:Vrinda072/tinkr check --message <that file>`\n3. Read `.tinkr/handback.txt`.\n   - `Tinkr found 0 problems.`: say so in one line. A "Couldn\'t check" note is not a pass; say so plainly.\n   - Problems listed: they are true. Fix the app\'s real behaviour so each claim becomes true.\n4. Run the check again. Repeat until there are 0 problems, or tell the user what is still failing.\n5. Finish with one plain sentence on what you changed.\n\n## Never\n\n- Edit `tinkr/checks.json`, Tinkr\'s files or any test to make a claim pass.\n- Skip, weaken or delete a test. Tinkr reports that as Misleading.\n- Say a feature is done before Tinkr shows 0 problems for it.\n\nThe report is at `.tinkr/report.html` (`npx --yes github:Vrinda072/tinkr report` opens it).\n';
@@ -2645,7 +3247,7 @@ async function readText2(file) {
 }
 async function writeIfChanged(file, content) {
   if (await readText2(file) === content) return false;
-  await mkdir13(path13.dirname(file), { recursive: true });
+  await mkdir14(path15.dirname(file), { recursive: true });
   await writeFile11(file, content, "utf-8");
   return true;
 }
@@ -2666,21 +3268,21 @@ async function runInit(opts) {
   const lines = [];
   const which = opts.which ?? ((b) => onPath(b));
   const config = detectConfig(await readPackageJson(cwd));
-  if (existsSync5(path13.join(cwd, CONFIG_PATH))) {
+  if (existsSync6(path15.join(cwd, CONFIG_PATH))) {
     lines.push(`${CONFIG_PATH}: kept as it is`);
   } else {
     await writeConfig(cwd, { ...config, companion: true });
     lines.push(`${CONFIG_PATH}: created (app ${config.appUrl}, tests ${config.testCommand ?? "none found"})`);
   }
-  const checksFile = path13.join(cwd, "tinkr/checks.json");
-  if (existsSync5(checksFile)) lines.push("tinkr/checks.json: kept as it is");
+  const checksFile = path15.join(cwd, "tinkr/checks.json");
+  if (existsSync6(checksFile)) lines.push("tinkr/checks.json: kept as it is");
   else {
     await writeIfChanged(checksFile, seedChecks(config));
     lines.push("tinkr/checks.json: created with examples");
   }
-  const readmeFile = path13.join(cwd, "tinkr/README.md");
-  if (!existsSync5(readmeFile)) await writeIfChanged(readmeFile, SEED_README);
-  const ignoreFile = path13.join(cwd, ".gitignore");
+  const readmeFile = path15.join(cwd, "tinkr/README.md");
+  if (!existsSync6(readmeFile)) await writeIfChanged(readmeFile, SEED_README);
+  const ignoreFile = path15.join(cwd, ".gitignore");
   const ignore = await readText2(ignoreFile);
   if (ignore === null || !ignore.split(/\r?\n/).some((l) => l.trim() === GITIGNORE_LINE || l.trim() === ".tinkr")) {
     const base = ignore === null ? "" : ignore.endsWith("\n") || ignore === "" ? ignore : ignore + "\n";
@@ -2691,7 +3293,7 @@ async function runInit(opts) {
   let tools = opts.tools;
   let detectedNote = "";
   if (!tools || tools.length === 0) {
-    const found = detectTools({ cwd, home: opts.home, which, exists: existsSync5 });
+    const found = detectTools({ cwd, home: opts.home, which, exists: existsSync6 });
     tools = found.length > 0 ? found : [...TOOL_NAMES];
     detectedNote = found.length > 0 ? "" : "no AI tool found, so all four are set up";
   }
@@ -2699,7 +3301,7 @@ async function runInit(opts) {
   for (const name of TOOL_NAMES.filter((n) => tools.includes(n))) {
     const def = TOOL_DEFS[name];
     const label = AGENT_NAME[name];
-    const hookPath = path13.join(cwd, def.hookFile);
+    const hookPath = path15.join(cwd, def.hookFile);
     const parsed = await readJsonFile(hookPath);
     if (!parsed.ok) {
       lines.push(`${label}: left alone, ${def.hookFile} is not valid JSON. Fix it and run init again.`);
@@ -2707,7 +3309,7 @@ async function runInit(opts) {
     }
     const next = def.install(parsed.json ?? {}, hookCommand(name, opts.commandPrefix));
     const hookChanged = await writeIfChanged(hookPath, asJson(next));
-    const skillChanged = await writeIfChanged(path13.join(cwd, def.skillFile), SKILL_MD);
+    const skillChanged = await writeIfChanged(path15.join(cwd, def.skillFile), SKILL_MD);
     const where = `${def.hookFile} and ${def.skillFile}`;
     lines.push(
       hookChanged || skillChanged ? `${label}: added the ${name === "gemini" ? "AfterAgent" : "Stop"} hook and the skill (${where})` : `${label}: already set up (${where})`
@@ -2722,7 +3324,7 @@ async function runUninstall(cwd) {
   const lines = [];
   for (const name of TOOL_NAMES) {
     const def = TOOL_DEFS[name];
-    const hookPath = path13.join(cwd, def.hookFile);
+    const hookPath = path15.join(cwd, def.hookFile);
     const parsed = await readJsonFile(hookPath);
     if (!parsed.ok || parsed.json === null) continue;
     const before = asJson(parsed.json);
@@ -2740,11 +3342,11 @@ async function runUninstall(cwd) {
     const file = TOOL_DEFS[name].skillFile;
     if (seen.has(file)) continue;
     seen.add(file);
-    const full = path13.join(cwd, file);
+    const full = path15.join(cwd, file);
     const text = await readText2(full);
     if (text === null || !/^---\s*\nname:\s*tinkr\s*\n/.test(text)) continue;
     await rm4(full, { force: true });
-    await rmdir(path13.dirname(full)).catch(() => void 0);
+    await rmdir(path15.dirname(full)).catch(() => void 0);
     lines.push(`removed ${file}`);
   }
   if (lines.length === 0) lines.push("Nothing to remove: Tinkr's hooks and skill files were not found.");
@@ -2754,16 +3356,16 @@ async function runUninstall(cwd) {
 
 // packages/cli/src/report-cmd.ts
 import { spawn as spawn2 } from "node:child_process";
-import { existsSync as existsSync6 } from "node:fs";
-import path14 from "node:path";
+import { existsSync as existsSync7 } from "node:fs";
+import path16 from "node:path";
 function openCommand(platform, file) {
   if (platform === "darwin") return { file: "open", args: [file] };
   if (platform === "win32") return { file: "cmd", args: ["/c", "start", "", file] };
   return { file: "xdg-open", args: [file] };
 }
 function runReport(cwd) {
-  const file = path14.resolve(cwd, REPORT_PATH);
-  if (!existsSync6(file)) return { ok: false, line: `No report yet (${REPORT_PATH}). Run: tinkr check` };
+  const file = path16.resolve(cwd, REPORT_PATH);
+  if (!existsSync7(file)) return { ok: false, line: `No report yet (${REPORT_PATH}). Run: tinkr check` };
   const cmd = openCommand(process.platform, file);
   try {
     const child = spawn2(cmd.file, cmd.args, { detached: true, stdio: "ignore" });

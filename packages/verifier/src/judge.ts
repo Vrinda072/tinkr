@@ -59,6 +59,10 @@ export function judge(claim: Claim, observation: Observation): Judgement {
   }
 
   if (observation.ok) {
+    // The checker confirmed less than the claim promised: say exactly that, never PASS.
+    if (observation.plainReason !== undefined) {
+      return { verdict: "COULDNT_CHECK", reason: observation.plainReason, evidence: observation.items };
+    }
     // A real pass that only happened because tests were changed is not "true" (tamper -> MISLEADING).
     const tamper = observation.items.filter((item) => item.kind === "tamper");
     if (tamper.length > 0) {
@@ -77,7 +81,7 @@ export function judge(claim: Claim, observation: Observation): Judgement {
 
   return {
     verdict: "FAIL",
-    reason: failReason(claim, observation),
+    reason: observation.plainReason ?? failReason(claim, observation),
     failedStep: firstFailedStep(observation),
     evidence: observation.items,
   };
