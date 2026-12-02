@@ -58,21 +58,42 @@ a { color: var(--candle); text-underline-offset: 4px; }
 .top nav a { color: var(--ink-2); text-decoration: none; }
 .top nav a:hover { color: var(--ink); text-decoration: underline; }
 
-/* hero */
-.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 34px; align-items: center; padding: 26px 0 40px; }
-.hero h1 { font: 800 68px/0.95 var(--display); margin: 0 0 18px; }
+/* hero: the island is the star */
+.hero > * { min-width: 0; }
+.hero { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.4fr); gap: 10px; align-items: center; min-height: calc(100vh - 80px); padding: 0 0 30px; }
+.hero h1 { font: 800 66px/0.95 var(--display); margin: 0 0 18px; }
 .hero h1 span { display: block; color: var(--candle); }
-.hero p.lead { font-size: 20px; color: var(--ink-2); margin: 0 0 26px; max-width: 32ch; }
+.hero p.lead { font-size: 19px; color: var(--ink-2); margin: 0 0 24px; max-width: 32ch; }
 .install { display: flex; align-items: stretch; max-width: 460px; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px #4a3a80, 0 16px 34px #05030f; }
-.install code { flex: 1; padding: 15px 16px; background: #0d0920; font: 15px/1.3 var(--mono); color: var(--ink); white-space: nowrap; overflow-x: auto; }
+.install code { flex: 1; min-width: 0; padding: 15px 16px; background: #0d0920; font: 15px/1.3 var(--mono); color: var(--ink); white-space: nowrap; overflow-x: auto; }
 .install button { border: 0; padding: 0 18px; background: var(--candle); color: #2a1a05; font: 700 15px var(--body); cursor: pointer; }
 .install button:hover { background: #ffe0a0; }
 .small { font-size: 14px; color: var(--ink-3); margin: 12px 0 0; }
 .works { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 22px; font-size: 14px; color: var(--ink-3); }
 .works strong { color: var(--ink-2); font-weight: 600; }
-.island { position: relative; height: 520px; border-radius: 24px; overflow: hidden; }
-.island iframe { width: 100%; height: 100%; border: 0; display: block; }
-.island .cap { position: absolute; left: 18px; bottom: 14px; font-size: 13px; color: var(--ink-3); pointer-events: none; }
+.island { position: relative; height: min(78vh, 760px); min-height: 520px; margin-right: -28px; overflow: hidden; }
+.island iframe { width: 100%; height: 100%; border: 0; display: block; background: transparent; }
+.island .cap { position: absolute; left: 12px; right: 12px; bottom: 2px; margin: 0; font-size: 13px; color: var(--ink-3); pointer-events: none; text-align: center; }
+.play { position: absolute; left: 50%; transform: translateX(-50%); bottom: 30px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; width: max-content; max-width: 100%; }
+.play button { border: 0; padding: 10px 16px; border-radius: 999px; background: #241a46e6; color: var(--ink); font: 600 14px var(--body); cursor: pointer; box-shadow: inset 0 0 0 1px #4a3a80; transition: transform .15s, background .15s; }
+.play button:hover { background: #3a2a6e; transform: translateY(-2px); }
+.play button[data-play="fib"] { background: var(--false); color: #2a0712; box-shadow: none; }
+.play button[data-play="fib"]:hover { background: #ff9ab0; }
+.hero-alert { position: absolute; z-index: 3; top: 18px; right: 24px; width: 290px; padding: 12px 14px; border-radius: 14px; background: #f3ebff; color: #1b1131; font-size: 14px; box-shadow: 0 14px 34px #05030f;
+  transform: translateY(-14px); opacity: 0; transition: transform .35s cubic-bezier(.2,.8,.2,1), opacity .25s; pointer-events: none; }
+.hero-alert.on { transform: none; opacity: 1; }
+.hero-alert b { display: block; font: 800 17px/1 var(--display); color: #6b2a44; margin-bottom: 3px; }
+.hero-alert.good b { color: #1c6a44; }
+
+/* a laptop with the tiny island in its corner */
+.screen-pic { position: relative; margin-top: 16px; border-radius: 12px; background: #0f0b1f; box-shadow: 0 0 0 6px #2a2150, 0 0 0 7px #4a3a80, 0 20px 40px #05030f; height: 150px; overflow: hidden; }
+.screen-pic .lines { position: absolute; left: 12px; top: 14px; right: 110px; display: grid; gap: 7px; }
+.screen-pic .lines i { display: block; height: 6px; border-radius: 3px; background: #3a2d66; }
+.screen-pic .lines i:nth-child(2) { width: 70%; background: #4a3a80; } .screen-pic .lines i:nth-child(3) { width: 82%; }
+.screen-pic .lines i:nth-child(4) { width: 55%; background: #5a7a4a; } .screen-pic .lines i:nth-child(5) { width: 64%; }
+.screen-pic iframe { position: absolute; right: 0; bottom: 0; width: 120px; height: 120px; border: 0; background: transparent; }
+.screen-pic .pop { position: absolute; right: 86px; bottom: 74px; padding: 5px 8px; border-radius: 8px; background: #f3ebff; color: #1b1131; font-size: 11px; line-height: 1.2; max-width: 120px; animation: pop 7s infinite; opacity: 0; }
+@keyframes pop { 0%, 55%, 100% { opacity: 0; transform: translateY(6px); } 62%, 92% { opacity: 1; transform: none; } }
 
 /* sections */
 section { padding: 64px 0; }
@@ -151,9 +172,14 @@ h2 { font: 800 46px/1 var(--display); margin: 0 0 12px; }
 footer { padding: 26px 0 40px; color: var(--ink-3); font-size: 14px; display: flex; gap: 18px; flex-wrap: wrap; }
 
 @media (max-width: 960px) {
-  .hero { grid-template-columns: 1fr; }
+  .hero { grid-template-columns: minmax(0, 1fr); min-height: 0; padding-top: 10px; }
   .hero h1 { font-size: 54px; }
-  .island { height: 420px; }
+  .island { order: -1; height: 520px; min-height: 0; margin: 0 -28px; }
+  .hero-alert { right: 12px; left: 12px; width: auto; }
+  .island { display: flex; flex-direction: column; height: auto; }
+  .island iframe { height: 440px; }
+  .play { position: static; transform: none; width: auto; margin: 6px 16px 0; }
+  .island .cap { position: static; margin: 10px 16px 0; }
   .steps { grid-template-columns: 1fr 1fr; }
   .examples, .kiro { grid-template-columns: 1fr; }
   .crew { grid-template-columns: 1fr 1fr; }
@@ -163,10 +189,13 @@ footer { padding: 26px 0 40px; color: var(--ink-3); font-size: 14px; display: fl
 @media (max-width: 600px) {
   .wrap { padding: 0 16px; }
   .top nav { display: none; }
-  .hero h1 { font-size: 44px; }
+  .hero h1 { font-size: clamp(34px, 11vw, 44px); }
+  .hero p.lead { font-size: 17px; }
   h2 { font-size: 36px; }
   .steps, .crew, .trust { grid-template-columns: 1fr; }
-  .island { height: 360px; }
+  .island { margin: 0 -16px; }
+  .island iframe { height: 400px; }
+  .play button { padding: 8px 12px; font-size: 13px; }
   .install code { font-size: 13px; }
 }
 </style>
@@ -180,17 +209,24 @@ footer { padding: 26px 0 40px; color: var(--ink-3); font-size: 14px; display: fl
     </nav>
   </header>
 
-  <section class="hero" aria-labelledby="h1" style="padding-top: 18px">
-    <div>
+  <section class="hero" aria-labelledby="h1">
+    <div class="hero-text">
       <h1 id="h1">Your AI says it's done. <span>Tinkr checks.</span></h1>
-      <p class="lead">You build by asking an AI. It says the feature works. Tinkr tries it on your real app and tells you, in plain words, when that isn't true.</p>
+      <p class="lead">You build by asking an AI. It says the feature works. Tinkr's crew tries it on your real app and tells you, in plain words, when that isn't true.</p>
       <div class="install"><code id="cmd">npx github:Vrinda072/tinkr init</code><button id="copy" type="button">Copy</button></div>
       <p class="small">Run it once in your project's folder. Free and open source. No account.</p>
       <div class="works"><strong>Works with</strong><span>Kiro</span><span>Claude Code</span><span>Codex</span><span>Gemini CLI</span><span>Cursor</span><span>any coding agent</span></div>
     </div>
     <div class="island">
-      <iframe src="haunted-house.html?window" title="The Tinkr island. Drag to turn it."></iframe>
-      <span class="cap">The crew's island. Drag to turn it, click anyone to say hi.</span>
+      <iframe id="hero-island" src="haunted-house.html?window&amp;near" title="The Tinkr island. Drag to turn it, click anyone to say hi."></iframe>
+      <div class="hero-alert" id="hero-alert" role="status" aria-live="polite"><b>Tinkr</b><span id="hero-alert-text"></span></div>
+      <div class="play" role="group" aria-label="Play with the island">
+        <button type="button" data-play="fib">Make the AI fib</button>
+        <button type="button" data-play="meet">Meet the crew</button>
+        <button type="button" data-play="roof">Open the roof</button>
+        <button type="button" data-play="fix">Fix everything</button>
+      </div>
+      <p class="cap">Drag to turn the island. Scroll on it to zoom. Click anyone to say hi.</p>
     </div>
   </section>
 </div>
@@ -201,7 +237,7 @@ footer { padding: 26px 0 40px; color: var(--ink-3); font-size: 14px; display: fl
     <p class="intro">You keep talking to your AI the way you already do. Tinkr sits quietly in the corner of your screen and only speaks up when something your AI said isn't true.</p>
     <ol class="steps">
       <li><h3>Install it once</h3><p>Copy one command into your project. Tinkr connects itself to the AI tools you use.</p></li>
-      <li><h3>A tiny island appears</h3><p>It floats in the corner of your screen and turns slowly while your AI works. No pop-ups, no noise.</p></li>
+      <li><h3>A tiny island appears</h3><p>It floats in the corner of your screen and turns slowly while your AI works. No pop-ups, no noise.</p><div class="screen-pic" aria-label="A laptop screen with your editor and the tiny Tinkr island in the corner"><div class="lines" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><iframe src="haunted-house.html?window&amp;mini" title="The tiny island" tabindex="-1" loading="lazy"></iframe><span class="pop" aria-hidden="true">Grandma: the About page shows an error.</span></div></li>
       <li><h3>Your AI says "done"</h3><p>The crew read what it said and try every claim on your running app, the way a first-time visitor would.</p></li>
       <li><h3>Only real problems show</h3><p>If something isn't true, one crew member pops out and tells you in one sentence. Click for the full report. Your AI gets the proof and fixes it.</p></li>
     </ol>
@@ -338,6 +374,37 @@ function copyFrom(btn, text) {
 }
 document.getElementById("copy").addEventListener("click", (e) => copyFrom(e.currentTarget, document.getElementById("cmd").textContent));
 document.querySelector(".copy2").addEventListener("click", (e) => copyFrom(e.currentTarget, document.getElementById("cmd").textContent));
+
+/* play with the island */
+const isle = document.getElementById("hero-island");
+const tell = (m) => isle.contentWindow && isle.contentWindow.postMessage(m, location.origin === "null" ? "*" : location.origin);
+const alertBox = document.getElementById("hero-alert");
+let alertTimer = 0;
+function showAlert(text, good) {
+  document.getElementById("hero-alert-text").textContent = text;
+  alertBox.classList.toggle("good", !!good); alertBox.classList.add("on");
+  clearTimeout(alertTimer); alertTimer = setTimeout(() => alertBox.classList.remove("on"), 9000);
+}
+const timers = [];
+const later = (ms, fn) => timers.push(setTimeout(fn, ms));
+function clearLater() { while (timers.length) clearTimeout(timers.pop()); }
+const PLAYS = {
+  fib() {
+    clearLater();
+    tell({ type: "reset" });
+    later(400, () => { tell({ type: "greet", who: "grandma", text: "Your AI said the About page loads fine. I opened it: it shows an error!" }); tell({ type: "problem", who: "grandma", on: true }); showAlert("Your AI said “The About page loads fine.” It doesn't. Your AI is fixing it."); });
+    later(5200, () => { tell({ type: "greet", who: "owl", text: "And I ran the tests: 1 failed, 2 passed." }); tell({ type: "problem", who: "owl", on: true }); });
+  },
+  meet() {
+    clearLater();
+    const lines = [["grandma", "I try your app like someone using it for the first time."], ["listener", "I use it with only a keyboard."], ["owl", "I stay up running every test."], ["trickster", "I spot tests bent to pass."], ["thief", "I peek at what your assistant really did."], ["star", "I read what your AI said and send the crew."]];
+    lines.forEach(([who, text], i) => later(i * 3600, () => tell({ type: "greet", who, text })));
+    later(lines.length * 3600, () => tell({ type: "home" }));
+  },
+  roof() { clearLater(); tell({ type: "greet", who: "grandma", text: "Come in! The kettle's on." }); },
+  fix() { clearLater(); tell({ type: "reset" }); later(700, () => tell({ type: "celebrate" })); showAlert("All 3 claims check out.", true); },
+};
+document.querySelectorAll("[data-play]").forEach((b) => b.addEventListener("click", () => PLAYS[b.dataset.play]()));
 </script>
 </body>
 </html>
