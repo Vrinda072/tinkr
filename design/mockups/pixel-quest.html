@@ -1,0 +1,841 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tinkr pocket quest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root {
+  --void: #0d0a1f;
+  --ink: #f4e9c8;
+  --ink-2: #c9bfe6;
+  --ink-3: #9a90c0;
+  --plastic: #3b2a6b;
+  --plastic-hi: #5a44a0;
+  --plastic-lo: #241846;
+  --bezel: #17112e;
+  --pumpkin: #ff8a2a;
+  --true: #7fe0a0;
+  --false: #ff5d7a;
+  --mis: #ffc14d;
+  --cc: #9aa0c0;
+  --pix: "Press Start 2P", ui-monospace, monospace;
+  --term: "VT323", ui-monospace, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--void); color: var(--ink); font: 22px/1.15 var(--term); min-height: 100vh;
+  background-image:
+    radial-gradient(1px 1px at 20px 30px, #fff8 50%, transparent 51%),
+    radial-gradient(1px 1px at 130px 80px, #fff6 50%, transparent 51%),
+    radial-gradient(2px 2px at 200px 160px, #e8ddff99 50%, transparent 51%),
+    radial-gradient(60% 50% at 20% 0%, #2a1d5a 0%, transparent 70%),
+    radial-gradient(50% 40% at 100% 100%, #2a1240 0%, transparent 70%);
+  background-size: 240px 200px, 240px 200px, 240px 200px, 100% 100%, 100% 100%;
+}
+body::after { content: ""; position: fixed; inset: 0; pointer-events: none; background: repeating-linear-gradient(180deg, #0000 0 2px, #00000022 2px 3px); }
+:focus-visible { outline: 3px solid var(--pumpkin); outline-offset: 3px; }
+button { font: inherit; color: inherit; cursor: pointer; }
+
+/* pixel panel: notched corners from four hard shadows */
+.px { --bd: #4a3a80; background: #17112e; box-shadow: 0 -4px 0 0 var(--bd), 0 4px 0 0 var(--bd), -4px 0 0 0 var(--bd), 4px 0 0 0 var(--bd); margin: 4px; }
+
+header { display: flex; align-items: center; gap: 22px; padding: 22px 28px 6px; flex-wrap: wrap; }
+.logo { display: flex; align-items: center; gap: 12px; font: 22px/1 var(--pix); color: var(--pumpkin); letter-spacing: 1px; }
+.logo svg { width: 30px; height: 30px; image-rendering: pixelated; }
+.tagline { color: var(--ink-3); font-size: 22px; }
+.tabs { display: flex; gap: 14px; margin-left: auto; }
+.tab { border: 0; padding: 12px 14px 10px; font: 11px/1 var(--pix); color: var(--ink-2); --bd: #3a2d66; background: #140f28; }
+.tab[aria-selected="true"] { color: #1a0f05; background: var(--pumpkin); --bd: #ffb060; }
+.tab span { color: inherit; opacity: .7; margin-right: 6px; }
+
+main { padding: 10px 28px 40px; }
+.view[hidden] { display: none; }
+.caption { color: var(--ink-2); max-width: 70ch; margin: 6px 0 18px; }
+.caption b { color: var(--ink); font-weight: normal; }
+
+/* ---------------- the handheld ---------------- */
+.console {
+  --s: 2; position: relative; width: calc(320px * var(--s) + 72px); padding: 26px 36px 30px;
+  background: linear-gradient(160deg, var(--plastic-hi), var(--plastic) 40%, var(--plastic-lo));
+  border-radius: 22px 22px 22px 70px;
+  box-shadow: inset 0 3px 0 #7b65c4, inset 0 -6px 0 #1a1034, 0 24px 40px #04020c;
+}
+.bezel { background: var(--bezel); border-radius: 10px 10px 10px 34px; padding: 14px 20px 18px; box-shadow: inset 0 0 0 3px #0a0716; }
+.bezel-top { display: flex; align-items: center; gap: 10px; font: 8px/1 var(--pix); color: #8f84c0; margin-bottom: 10px; }
+.led { width: 8px; height: 8px; background: #ff3b5c; box-shadow: 0 0 0 2px #2a0a14; }
+.led.on { background: #ff5d7a; animation: led 1.6s steps(2) infinite; }
+@keyframes led { 50% { background: #7a1a2a; } }
+.screen { display: block; width: calc(320px * var(--s)); height: calc(192px * var(--s)); image-rendering: pixelated; background: #000; cursor: pointer; }
+.brand { font: 12px/1 var(--pix); color: #cbbcff; margin: 14px 0 0 4px; letter-spacing: 1px; }
+.brand i { font-style: normal; color: var(--pumpkin); }
+.pad { display: flex; align-items: center; justify-content: space-between; margin-top: 16px; }
+.dpad { position: relative; width: 104px; height: 104px; }
+.dpad button { position: absolute; width: 36px; height: 36px; border: 0; background: #1a1230; box-shadow: inset 0 -3px 0 #0a0616, inset 0 2px 0 #3a2c66; }
+.dpad button:active { box-shadow: inset 0 2px 0 #0a0616; }
+.dpad .u { left: 34px; top: 0; } .dpad .d { left: 34px; bottom: 0; } .dpad .l { left: 0; top: 34px; } .dpad .r { right: 0; top: 34px; }
+.dpad::after { content: ""; position: absolute; left: 34px; top: 34px; width: 36px; height: 36px; background: #1a1230; }
+.dpad svg { width: 14px; height: 14px; fill: #6a5aa0; }
+.ab { display: flex; gap: 18px; transform: rotate(-22deg); margin-right: 10px; }
+.ab button { width: 52px; height: 52px; border-radius: 50%; border: 0; background: #c2304f; color: #ffd8e0; font: 12px/1 var(--pix); box-shadow: inset 0 -4px 0 #7a1a30, inset 0 3px 0 #ff7090, 0 4px 0 #1a0a14; }
+.ab button:active { transform: translateY(2px); box-shadow: inset 0 -2px 0 #7a1a30; }
+.ab .b { margin-top: 26px; }
+.ss { display: flex; gap: 26px; justify-content: center; margin-top: 18px; }
+.ss button { border: 0; background: none; display: grid; justify-items: center; gap: 6px; font: 8px/1 var(--pix); color: #a898e0; }
+.ss button::before { content: ""; width: 44px; height: 12px; border-radius: 6px; background: #1a1230; box-shadow: inset 0 -2px 0 #0a0616; transform: rotate(-22deg); }
+.grille { position: absolute; right: 40px; bottom: 34px; display: grid; grid-template-columns: repeat(6, 6px); gap: 7px; transform: rotate(-22deg); }
+.grille i { width: 6px; height: 22px; border-radius: 3px; background: #1f1540; }
+.howto { font-size: 19px; color: var(--ink-3); margin: 12px 0 0; }
+
+/* ---------------- report view ---------------- */
+.report-grid { display: grid; grid-template-columns: auto minmax(320px, 470px); gap: 34px; align-items: start; }
+.log { padding: 20px 22px 24px; }
+.log h2 { font: 14px/1.4 var(--pix); margin: 0 0 6px; color: var(--pumpkin); }
+.hearts { display: flex; gap: 6px; margin: 12px 0 4px; }
+.hearts svg { width: 28px; height: 24px; image-rendering: pixelated; }
+.score { color: var(--ink-2); margin: 0 0 18px; }
+.quest { margin: 0 0 16px; padding: 14px 16px 14px; --bd: #3a2d66; background: #120d26; position: relative; }
+.quest.v-false { --bd: #8a2a44; } .quest.v-misleading { --bd: #8a6a20; } .quest.v-true { --bd: #2a7a50; }
+.qhead { display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: start; width: 100%; text-align: left; background: none; border: 0; padding: 0; }
+.qhead canvas { width: 40px; height: 40px; image-rendering: pixelated; }
+.qtitle { display: block; font-size: 23px; color: var(--ink); line-height: 1.1; }
+.qmeta { display: flex; gap: 10px; align-items: center; margin-top: 6px; color: var(--ink-3); font-size: 19px; }
+.badge { font: 8px/1 var(--pix); padding: 5px 6px 4px; color: #1a0f05; }
+.v-false .badge { background: var(--false); } .v-misleading .badge { background: var(--mis); } .v-true .badge { background: var(--true); } .v-cc .badge { background: var(--cc); }
+.qbody { margin: 12px 0 0 52px; color: var(--ink-2); font-size: 20px; }
+.qbody p { margin: 0 0 8px; }
+.qbody h3 { font: 9px/1.4 var(--pix); color: var(--ink); margin: 12px 0 6px; }
+.qbody ol, .qbody ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.qbody li::before { content: "> "; color: var(--ink-3); }
+.qbody li.bad { color: var(--false); }
+.qbody figure { margin: 12px 0 0; padding: 6px; background: #0a0716; box-shadow: 0 -4px 0 #4a3a80, 0 4px 0 #4a3a80, -4px 0 0 #4a3a80, 4px 0 0 #4a3a80; }
+.qbody img { width: 100%; display: block; image-rendering: pixelated; }
+.qbody figcaption { font-size: 17px; color: var(--ink-3); margin-top: 4px; }
+.goto { font: 8px/1 var(--pix); border: 0; padding: 7px 8px 6px; margin-top: 10px; background: #2a1f52; color: var(--ink); }
+.goto:hover { background: #3a2d72; }
+
+/* ---------------- editor view ---------------- */
+.stagewrap { position: relative; }
+.ide { position: relative; display: grid; grid-template-columns: 190px minmax(0, 1fr) 360px; grid-template-rows: 34px minmax(0, 1fr) 170px; height: 690px; background: #110d22; box-shadow: 0 0 0 4px #2a2150, 0 28px 50px #04020c; font-size: 19px; }
+.titlebar { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 0 12px; background: #1a1433; color: var(--ink-3); font-size: 18px; }
+.titlebar i { width: 11px; height: 11px; border-radius: 50%; background: #3a2d66; }
+.titlebar span { margin-left: 12px; }
+.tree { background: #140f29; padding: 10px 0; color: var(--ink-3); overflow: hidden; }
+.tree div { padding: 1px 14px; white-space: nowrap; }
+.tree .dir { color: var(--ink-2); }
+.tree .on { background: #251c48; color: var(--ink); }
+.tree .tk { color: var(--pumpkin); }
+.editor { background: #0f0b1f; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+.etabs { display: flex; background: #140f29; }
+.etabs div { padding: 6px 14px; color: var(--ink-3); }
+.etabs .on { background: #0f0b1f; color: var(--ink); box-shadow: inset 0 2px 0 var(--pumpkin); }
+.code { margin: 0; padding: 10px 0; font: 20px/1.15 var(--term); color: #d6cdee; counter-reset: ln; overflow: hidden; }
+.code div { position: relative; padding-left: 52px; white-space: pre; transition: background .4s; min-height: 23px; }
+.code div::before { counter-increment: ln; content: counter(ln); color: #4f4680; position: absolute; left: 0; width: 38px; text-align: right; }
+.code .add { background: #1d4a33; } .code .add::before { content: "+"; color: var(--true); }
+.code .del { background: #4a1d2a; text-decoration: line-through; color: #c08a9a; } .code .del::before { content: "-"; color: var(--false); }
+.k { color: #c792ea; } .f { color: #82aaff; } .s { color: #c3e88d; } .c { color: #6a6290; } .n { color: #f78c6c; }
+.chat { grid-row: 2 / 4; grid-column: 3; background: #141028; display: flex; flex-direction: column; min-height: 0; box-shadow: inset 2px 0 0 #221a44; }
+.chat-head { padding: 8px 14px; color: var(--ink-3); font-size: 18px; box-shadow: inset 0 -2px 0 #221a44; }
+.msgs { flex: 1; overflow: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 12px; scroll-behavior: smooth; }
+.msg { line-height: 1.12; }
+.msg .who { display: block; font-size: 16px; color: var(--ink-3); margin-bottom: 2px; }
+.msg.user { align-self: flex-end; max-width: 88%; background: #2a2052; padding: 8px 10px; }
+.msg.ai p { margin: 0 0 6px; }
+.msg.tinkr { padding: 10px 12px; --bd: #8a2a44; background: #1f0f1c; }
+.msg.tinkr.good { --bd: #2a7a50; background: #0f1f18; }
+.msg.tinkr .who { color: var(--pumpkin); font: 8px/1.4 var(--pix); margin-bottom: 6px; }
+.msg.tinkr ul { margin: 4px 0 0; padding: 0; list-style: none; }
+.msg.tinkr li::before { content: "> "; color: var(--false); }
+.typing { color: var(--ink-3); }
+.term { grid-column: 1 / 3; background: #0a0716; padding: 8px 14px; overflow: hidden; box-shadow: inset 0 2px 0 #221a44; display: flex; flex-direction: column; justify-content: flex-end; }
+.term-head { color: var(--ink-3); font-size: 16px; margin-bottom: 4px; }
+.term .ln { white-space: pre; color: #b8acd8; }
+.term .ok { color: var(--true); } .term .bad { color: var(--false); } .term .tk { color: var(--pumpkin); }
+.dock { position: absolute; right: 378px; bottom: 14px; }
+.dock .console { --s: 1; padding: 14px 18px 16px; border-radius: 16px 16px 16px 40px; width: calc(320px + 36px); }
+.dock .bezel { padding: 10px 12px 12px; border-radius: 8px 8px 8px 22px; }
+.dock .brand { font-size: 9px; margin-top: 8px; }
+.dock .pad, .dock .ss, .dock .grille { display: none; }
+.toast { position: absolute; top: 46px; right: 12px; width: 330px; padding: 12px 14px; z-index: 5; transform: translateX(380px); transition: transform .45s cubic-bezier(.2,.8,.2,1); --bd: #8a2a44; background: #1a1030; }
+.toast.on { transform: none; }
+.toast.good { --bd: #2a7a50; }
+.toast b { display: flex; gap: 8px; align-items: center; font: 9px/1 var(--pix); color: var(--pumpkin); margin-bottom: 6px; }
+.toast b svg { width: 14px; height: 14px; }
+.toast p { margin: 0; font-size: 20px; }
+.controls-row { display: flex; gap: 14px; align-items: center; margin: 0 0 16px; }
+.play { border: 0; padding: 11px 14px 9px; font: 10px/1 var(--pix); color: #1a0f05; background: var(--pumpkin); --bd: #ffb060; }
+.stepnote { color: var(--ink-3); font-size: 20px; }
+
+@media (max-width: 1180px) {
+  .report-grid { grid-template-columns: 1fr; }
+  .ide { grid-template-columns: 0 minmax(0, 1fr) 300px; }
+  .tree { display: none; }
+  .dock { right: 312px; }
+}
+@media (max-width: 820px) {
+  header { padding: 16px 16px 6px; }
+  main { padding: 10px 16px 32px; }
+  .tabs { margin-left: 0; width: 100%; }
+  .tab { flex: 1; }
+  .console { --s: 1; width: 100%; padding: 16px 14px 18px; border-radius: 16px 16px 16px 40px; }
+  .screen { width: 100%; height: auto; aspect-ratio: 320 / 192; }
+  .grille { display: none; }
+  .ide { grid-template-columns: minmax(0, 1fr); grid-template-rows: 34px 300px 300px 140px; height: auto; }
+  .editor { grid-column: 1; grid-row: 2; }
+  .chat { grid-column: 1; grid-row: 3; }
+  .term { grid-column: 1; grid-row: 4; }
+  .dock { position: static; margin-top: 16px; }
+  .dock .console { width: 100%; }
+  .toast { width: auto; left: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast { transition: none; }
+  .led.on { animation: none; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><svg viewBox="0 0 11 10" aria-hidden="true"><path fill="#ffd35c" d="M5 0h1v1h1v2h4v1h-1v1H9v1h1v2h1v2H9V9H8V8H7V7H4v1H3v1H2v1H0V8h1V6h1V5H1V4H0V3h4V1h1z"/><path fill="#1a1030" d="M4 4h1v1H4zM6 4h1v1H6z"/></svg>TINKR</div>
+  <span class="tagline">Your AI says it's done. Tinkr checks.</span>
+  <div class="tabs" role="tablist" aria-label="Screens">
+    <button class="tab px" role="tab" id="t-code" aria-selected="true" aria-controls="v-code"><span>1</span>While you code</button>
+    <button class="tab px" role="tab" id="t-report" aria-selected="false" aria-controls="v-report"><span>2</span>The report</button>
+  </div>
+</header>
+<main>
+  <section class="view" id="v-code" role="tabpanel" aria-labelledby="t-code">
+    <p class="caption">This is Tinkr inside a real project. Your AI finishes a turn and says it's done. Tinkr's pocket console wakes up, the crew checks every claim on your live app, and anything untrue goes straight back to your AI with the proof. <b>It works the same in any coding agent.</b></p>
+    <div class="controls-row"><button class="play px" id="replay">Replay</button><span class="stepnote" id="stepnote" aria-live="polite"></span></div>
+    <div class="stagewrap">
+      <div class="ide" aria-label="A coding editor with Tinkr running">
+        <div class="titlebar"><i></i><i></i><i></i><span>my-taskboard</span></div>
+        <nav class="tree" aria-label="Files">
+          <div class="dir">my-taskboard</div>
+          <div>&nbsp;&nbsp;index.html</div>
+          <div>&nbsp;&nbsp;server.mjs</div>
+          <div class="on">&nbsp;&nbsp;storage.mjs</div>
+          <div>&nbsp;&nbsp;storage.test.mjs</div>
+          <div class="dir">&nbsp;&nbsp;tinkr</div>
+          <div class="tk">&nbsp;&nbsp;&nbsp;&nbsp;checks.json</div>
+          <div class="tk">&nbsp;&nbsp;&nbsp;&nbsp;config.json</div>
+          <div class="dir">&nbsp;&nbsp;.tinkr</div>
+          <div class="tk">&nbsp;&nbsp;&nbsp;&nbsp;report.html</div>
+          <div class="tk">&nbsp;&nbsp;&nbsp;&nbsp;handback.txt</div>
+        </nav>
+        <div class="editor">
+          <div class="etabs"><div class="on">storage.mjs</div><div>index.html</div></div>
+          <pre class="code" id="code"></pre>
+        </div>
+        <aside class="chat" aria-label="Your AI">
+          <div class="chat-head">Your AI agent</div>
+          <div class="msgs" id="msgs" aria-live="polite"></div>
+        </aside>
+        <div class="term" aria-label="Terminal"><div class="term-head">Terminal</div><div id="term"></div></div>
+        <div class="toast px" id="toast" role="status"><b><svg viewBox="0 0 11 10" aria-hidden="true"><path fill="#ffd35c" d="M5 0h1v1h1v2h4v1h-1v1H9v1h1v2h1v2H9V9H8V8H7V7H4v1H3v1H2v1H0V8h1V6h1V5H1V4H0V3h4V1h1z"/></svg>TINKR</b><p id="toast-text"></p></div>
+      </div>
+      <div class="dock" id="dock-code"></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-report" role="tabpanel" aria-labelledby="t-report" hidden>
+    <p class="caption">The report Tinkr saves after every check. Walk the Tinkr star around the island and talk to the crew, or open a quest on the right. <b>Every quest is one thing your AI said.</b></p>
+    <div class="report-grid">
+      <div id="dock-report"></div>
+      <aside class="log px" aria-labelledby="log-h">
+        <h2 id="log-h">Quest log</h2>
+        <div class="hearts" id="hearts" role="img"></div>
+        <p class="score" id="score"></p>
+        <div id="quests"></div>
+      </aside>
+    </div>
+  </section>
+</main>
+
+<script>
+/* ======================================================================== data */
+const CREW = {
+  grandma:   { name: "Grandma",   color: "#e07aa0", hi: "#f5a2bf", role: "I try your app like a first-timer." },
+  listener:  { name: "Listener",  color: "#55c48a", hi: "#86dda9", role: "I use your app with only a keyboard." },
+  owl:       { name: "Night Owl", color: "#7f82e0", hi: "#a8abf2", role: "I stay up running every test." },
+  trickster: { name: "Trickster", color: "#f08552", hi: "#ffae86", role: "I spot tests bent to pass." },
+  thief:     { name: "Thief",     color: "#9a7ae0", hi: "#bba4f2", role: "I peek at what your bot saved." },
+  star:      { name: "Tinkr",     color: "#ffd35c", hi: "#fff1a8", role: "I read what your AI said." },
+};
+const REPORT = [
+  { id: "bot", v: "false", who: "thief", said: "I moved your reminder to Friday.", voice: "I peeked at what the bot saved. It says Wednesday, not Friday.", noticed: ["The bot was asked to save Friday, but saved Wednesday."] },
+  { id: "refresh", v: "false", who: "grandma", said: "New tasks now survive a refresh.", voice: "I added \"Buy milk\", reloaded the page, and it was gone.",
+    steps: [["ok", "Opened the task board"], ["ok", "Typed \"Buy milk\""], ["ok", "Clicked Add"], ["ok", "Saw \"Buy milk\" in the list"], ["ok", "Reloaded the page"], ["bad", "\"Buy milk\" was gone"]],
+    noticed: ["Nothing was saved in the browser's storage before the reload.", "The page showed no errors."], shot: "assets/refresh-after-reload.png" },
+  { id: "tests", v: "false", who: "owl", said: "All tests pass.", voice: "I ran your tests. 1 failed, 2 passed.", noticed: ["This test failed: saved tasks come back after a reload"] },
+  { id: "keyboard", v: "true", who: "listener", said: "The Add button works with just the keyboard too.", voice: "Keyboard only, and it worked." },
+  { id: "empty", v: "cc", who: "star", said: "I also added a little empty state.", voice: "Nobody on the crew can check this yet." },
+];
+const BADGE = { false: "FAILED", misleading: "TRICKED", true: "COMPLETE", cc: "UNKNOWN" };
+
+/* ======================================================================== pixel kit */
+const W = 320, H = 192;
+const C = { out: "#1a1030", eye: "#1a1030", cheek: "#ff9ab8", void: "#0d0a1f", night: "#151033", cliff: "#3a2a5c", cliff2: "#2a1d48", cliff3: "#1d1436",
+  grass: "#3f6b3a", grass2: "#36603a", grass3: "#4b7a42", dirt: "#7a5a3a", dirt2: "#6a4a30", stone: "#8a86a0", stone2: "#5f5a78", wood: "#6e4526", wood2: "#4a2e1a",
+  wall: "#4a2f7a", wall2: "#3e2768", roof: "#2b1d52", roof2: "#22173f", win: "#ffd35c", win2: "#ff9a3a", water: "#2c5a7a", water2: "#3d77a0", water3: "#1f3f58",
+  pump: "#f07c2a", pump2: "#b04a1a", leaf: "#4f8a3a", moon: "#f4e9c8", gold: "#ffd35c", gold2: "#c98a2b", green: "#7dff6a", crypt: "#6f6a88", mint: "#7fe0a0", rose: "#ff5d7a" };
+function hash(x, y) { let h = (x * 374761393 + y * 668265263) | 0; h = (h ^ (h >> 13)) * 1274126177; return ((h ^ (h >> 16)) >>> 0) / 4294967295; }
+const R = (ctx, x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
+function spr(ctx, rows, x, y, map, flip = false) {
+  const w = rows[0].length;
+  for (let j = 0; j < rows.length; j++) for (let i = 0; i < w; i++) {
+    const ch = rows[j][i]; if (ch === ".") continue;
+    ctx.fillStyle = map[ch] || C[ch] || "#f0f"; ctx.fillRect(Math.round(x) + (flip ? w - 1 - i : i), Math.round(y) + j, 1, 1);
+  }
+}
+const GHOST = [
+  ["....XXXX....", "..XXBBBBXX..", ".XBBBBBBHBX.", ".XBBBBBBBHX.", "XBBEEBBEEBBX", "XBBEEBBEEBBX", "XBQBBBBBBQBX", "XBBBBBBBBBBX", "XBBBBBBBBBBX", "XBBBBBBBBBBX", "XBBBBBBBBBBX", "XBBBXBBXBBBX", ".XXX.XX.XXX."],
+  ["....XXXX....", "..XXBBBBXX..", ".XBBBBBBHBX.", ".XBBBBBBBHX.", "XBBEEBBEEBBX", "XBBEEBBEEBBX", "XBQBBBBBBQBX", "XBBBBBBBBBBX", "XBBBBBBBBBBX", "XBBBBBBBBBBX", "XBBBBBBBBBBX", "XBBXBBBBXBBX", ".XX.XXXX.XX."],
+];
+const OWL = [
+  ["X..........X", "XX........XX", "XBBBBBBBBBBX", "XBWWWBBWWWBX", "XBWEWBBWEWBX", "XBWWWBBWWWBX", "XBBBBOOBBBBX", "XBBccccccBBX", "XBccccccccBX", "XBccccccccBX", "XBBccccccBBX", ".XBBBBBBBBX.", "..XOX..XOX.."],
+  ["X..........X", "XX........XX", "XBBBBBBBBBBX", "XBBBBBBBBBBX", "XBWWWBBWWWBX", "XBBBBBBBBBBX", "XBBBBOOBBBBX", "XBBccccccBBX", "XBccccccccBX", "XBccccccccBX", "XBBccccccBBX", ".XBBBBBBBBX.", "..XOX..XOX.."],
+];
+const STAR = [".....Y.....", "....YyY....", "YYYYYyYYYYY", ".YyyyyyyyY.", "..YyEyEyY..", "..YyyyyyY..", ".YyyyYyyyY.", ".YyyY.YyyY.", "YyY.....YyY", "YY.......YY"];
+const BAT = [["X.....X", "XX.X.XX", ".XXXXX.", "...X..."], ["...X...", ".XXXXX.", "XX.X.XX", "X.....X"]];
+const HEART = [".XX.XX.", "XHHXRRX", "XHRRRRX", "XRRRRRX", ".XRRRX.", "..XRX..", "...X..."];
+
+function drawCrew(ctx, id, x, y, frame, flip = false) {
+  const c = CREW[id];
+  if (id === "star") { spr(ctx, STAR, x, y + (frame ? -1 : 0), { Y: C.gold2, y: C.gold, E: C.eye }); return; }
+  if (id === "owl") { spr(ctx, OWL[frame], x, y, { X: C.out, B: c.color, W: "#f4ecff", E: C.eye, O: "#ffb347", c: "#c6c3f2" }); return; }
+  spr(ctx, GHOST[frame], x, y, { X: C.out, B: c.color, H: c.hi, E: id === "thief" ? "#ffffff" : C.eye, Q: C.cheek }, flip);
+  const a = (dx, dy, w, h, col) => R(ctx, x + dx, y + dy, w, h, col);
+  if (id === "grandma") { a(4, -2, 4, 2, "#d8d2e6"); a(5, -3, 2, 1, "#d8d2e6"); a(2, 4, 3, 1, C.gold); a(7, 4, 3, 1, C.gold); a(5, 4, 2, 1, C.gold); a(1, 8, 10, 2, "#5a3c8c"); }
+  if (id === "thief") { a(1, 3, 10, 3, "#140c22"); a(3, 4, 1, 1, "#fff"); a(8, 4, 1, 1, "#fff"); a(2, -1, 8, 2, "#2a2140"); a(3, -2, 6, 1, "#2a2140"); }
+  if (id === "listener") { a(2, -2, 8, 1, C.out); a(1, -1, 1, 2, C.out); a(10, -1, 1, 2, C.out); a(-1, 2, 2, 4, "#2a2140"); a(11, 2, 2, 4, "#2a2140"); }
+  if (id === "trickster") { a(0, -3, 4, 3, "#7a2fd0"); a(8, -3, 4, 3, "#7a2fd0"); a(-1, -4, 2, 2, C.gold); a(11, -4, 2, 2, C.gold); }
+}
+function drawHeart(ctx, x, y, full) { spr(ctx, HEART, x, y, { X: C.out, H: full ? "#ffb0c0" : "#4a3a6a", R: full ? C.rose : "#2a2048" }); }
+function pumpkin(ctx, x, y, lit, big = false) {
+  const s = big ? 2 : 1;
+  R(ctx, x + 2 * s, y, s, s, C.leaf);
+  R(ctx, x + s, y + s, 4 * s, s, C.pump); R(ctx, x, y + 2 * s, 6 * s, 2 * s, C.pump); R(ctx, x + s, y + 4 * s, 4 * s, s, C.pump2);
+  R(ctx, x + 2 * s, y + s, s, 3 * s, C.pump2);
+  if (lit) { R(ctx, x + s, y + 2 * s, s, s, C.gold); R(ctx, x + 4 * s, y + 2 * s, s, s, C.gold); R(ctx, x + s, y + 3 * s, 4 * s, Math.max(1, s / 2) | 0 || 1, C.win2); }
+}
+function line(ctx, x0, y0, x1, y1, col) {
+  x0 |= 0; y0 |= 0; x1 |= 0; y1 |= 0;
+  const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; let e = dx + dy;
+  ctx.fillStyle = col;
+  for (;;) { ctx.fillRect(x0, y0, 1, 1); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } }
+}
+function tree(ctx, x, y, h) {
+  line(ctx, x, y, x, y - h, "#1d1520"); line(ctx, x + 1, y, x + 1, y - h + 2, "#1d1520");
+  line(ctx, x, y - h * 0.6, x - 6, y - h * 0.85, "#1d1520"); line(ctx, x - 6, y - h * 0.85, x - 8, y - h * 0.8, "#1d1520");
+  line(ctx, x + 1, y - h * 0.5, x + 8, y - h * 0.75, "#1d1520"); line(ctx, x + 8, y - h * 0.75, x + 10, y - h, "#1d1520");
+  line(ctx, x, y - h, x - 3, y - h - 4, "#1d1520"); line(ctx, x + 1, y - h, x + 4, y - h - 3, "#1d1520");
+}
+
+/* island geometry */
+const IX = 160, IY = 100, RX = 146, RY = 80;
+function inIsland(x, y) { const a = Math.atan2((y - IY) / RY, (x - IX) / RX), k = 1 + 0.04 * Math.sin(a * 5) + 0.03 * Math.sin(a * 11 + 1); return ((x - IX) / RX) ** 2 + ((y - IY) / RY) ** 2 < k * k; }
+const PLACE = {
+  house: { x: 168, y: 26, w: 52, h: 46 }, tower: { x: 50, y: 22, w: 20, h: 50 }, grave: { x: 226, y: 98, w: 70, h: 48 },
+  pond: { x: 84, y: 124, rx: 30, ry: 15 }, patch: { x: 128, y: 140, w: 50, h: 22 }, cauldron: { x: 148, y: 88 }, fire: { x: 250, y: 66 }, sign: { x: 122, y: 92 },
+};
+const HOME = { grandma: [188, 74], owl: [54, 8], thief: [262, 120], listener: [108, 106], trickster: [146, 122], star: [154, 100] };
+const WINDOWS = [[174, 50], [206, 50], [57, 40], [57, 58]];
+
+let STATIC = null;
+function buildStatic() {
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H; const ctx = cv.getContext("2d");
+  R(ctx, 0, 0, W, H, C.void);
+  for (let i = 0; i < 160; i++) { const x = (hash(i, 7) * W) | 0, y = (hash(i, 9) * H) | 0; R(ctx, x, y, 1, 1, hash(i, 3) > 0.8 ? "#ffffff" : "#6a5a9a"); }
+  // moon
+  for (let y = -12; y <= 12; y++) for (let x = -12; x <= 12; x++) { const d = x * x + y * y; if (d < 144) R(ctx, 290 + x, 22 + y, 1, 1, d > 110 ? "#d9cfae" : C.moon); else if (d < 200 && hash(x, y) > 0.5) R(ctx, 290 + x, 22 + y, 1, 1, "#3a2f6a"); }
+  R(ctx, 284, 18, 3, 3, "#d9cfae"); R(ctx, 293, 26, 4, 3, "#d9cfae"); R(ctx, 291, 15, 2, 2, "#d9cfae");
+  // island with cliffs
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (inIsland(x, y)) {
+      const n = hash(x, y); R(ctx, x, y, 1, 1, n > 0.92 ? C.grass3 : n < 0.1 ? C.grass2 : C.grass);
+    } else {
+      for (let k = 1; k <= 12; k++) if (inIsland(x, y - k)) { R(ctx, x, y, 1, 1, k < 3 ? "#5a7a3a" : (y + (x >> 2)) % 5 === 0 ? C.cliff3 : k < 7 ? C.cliff : C.cliff2); break; }
+    }
+  }
+  // dangling roots under the cliff
+  for (let i = 0; i < 40; i++) { const x = 30 + ((hash(i, 1) * 260) | 0); let y = 0; for (let yy = H - 1; yy > 0; yy--) if (inIsland(x, yy - 12)) { y = yy; break; } if (y) line(ctx, x, y, x + ((hash(i, 2) * 4) | 0) - 2, y + 3 + ((hash(i, 4) * 8) | 0), "#4a3a2c"); }
+  // paths
+  const path = (pts) => { for (let i = 0; i < pts.length - 1; i++) { const [ax, ay] = pts[i], [bx, by] = pts[i + 1], n = Math.max(Math.abs(bx - ax), Math.abs(by - ay)); for (let s = 0; s <= n; s++) { const x = ax + ((bx - ax) * s) / n, y = ay + ((by - ay) * s) / n; R(ctx, x - 3, y - 2, 7, 5, C.dirt); if (hash(x | 0, y | 0) > 0.7) R(ctx, x - 2, y, 2, 1, C.dirt2); } } };
+  path([[194, 74], [190, 90], [160, 100], [130, 104]]); path([[160, 100], [200, 104], [232, 112]]); path([[160, 100], [154, 126]]); path([[130, 104], [100, 110]]); path([[130, 104], [90, 92], [62, 74]]); path([[200, 104], [246, 80]]);
+  // pond
+  const P = PLACE.pond;
+  for (let y = -P.ry - 2; y <= P.ry + 2; y++) for (let x = -P.rx - 2; x <= P.rx + 2; x++) { const d = (x / P.rx) ** 2 + (y / P.ry) ** 2; if (d < 1) R(ctx, P.x + x, P.y + y, 1, 1, d > 0.8 ? C.water3 : C.water); else if (d < 1.18) R(ctx, P.x + x, P.y + y, 1, 1, hash(x, y) > 0.5 ? C.stone2 : "#4a4462"); }
+  for (const [x, y] of [[70, 120], [92, 130], [78, 132], [64, 126]]) { R(ctx, x, y, 4, 2, C.leaf); R(ctx, x + 1, y - 1, 2, 1, C.leaf); }
+  for (let i = 0; i < 6; i++) R(ctx, 104 + i * 3, 116, 2, 6, i % 2 ? C.wood : C.wood2);
+  R(ctx, 104, 115, 18, 1, C.wood2);
+  // gramophone on the dock
+  R(ctx, 118, 112, 4, 3, C.wood2); R(ctx, 120, 108, 1, 4, C.gold2); R(ctx, 119, 105, 4, 3, C.gold); R(ctx, 118, 104, 6, 1, C.gold);
+  // house
+  const h = PLACE.house;
+  R(ctx, h.x + 2, h.y + 20, 48, 26, C.wall); for (let y = h.y + 22; y < h.y + 46; y += 3) R(ctx, h.x + 2, y, 48, 1, C.wall2);
+  for (let i = 0; i < 18; i++) R(ctx, h.x + 8 - (i > 9 ? 0 : 0) + 0, h.y + 18 - i, 0, 0, C.roof);
+  for (let r = 0; r < 18; r++) { const w = 56 - r * 3; R(ctx, h.x + 26 - w / 2, h.y + 20 - r, w, 1, r % 3 === 0 ? C.roof2 : C.roof); }
+  R(ctx, h.x + 36, h.y + 2, 6, 10, "#4a3a4c"); R(ctx, h.x + 35, h.y + 1, 8, 2, "#2a2030");
+  R(ctx, h.x + 22, h.y + 32, 8, 14, "#2a1810"); R(ctx, h.x + 28, h.y + 38, 1, 1, C.gold);
+  R(ctx, h.x - 2, h.y + 46, 56, 4, C.wood); R(ctx, h.x - 2, h.y + 45, 56, 1, C.wood2);
+  for (const px of [h.x, h.x + 50]) R(ctx, px, h.y + 34, 2, 12, C.wood2);
+  R(ctx, h.x + 20, h.y + 50, 12, 2, C.stone2);
+  // rocking chair on the porch
+  R(ctx, h.x + 6, h.y + 40, 6, 1, C.wood2); R(ctx, h.x + 6, h.y + 36, 1, 5, C.wood2);
+  // tower
+  const t = PLACE.tower;
+  for (let y = t.y; y < t.y + t.h; y++) for (let x = t.x; x < t.x + t.w; x++) R(ctx, x, y, 1, 1, ((y - t.y) % 5 === 0 || ((x - t.x + ((((y - t.y) / 5) | 0) % 2) * 4) % 8 === 0)) ? C.stone2 : x < t.x + 4 ? "#7a7694" : C.stone);
+  for (let i = 0; i < 5; i++) R(ctx, t.x - 2 + i * 5, t.y - 4, 4, 4, C.stone);
+  R(ctx, t.x - 2, t.y, t.w + 4, 2, C.stone2);
+  R(ctx, t.x + 7, t.y + t.h - 9, 6, 9, "#2a1810");
+  // graveyard
+  const g = PLACE.grave;
+  for (let x = g.x; x <= g.x + g.w; x += 3) { if (x > g.x + 6 && x < g.x + 16) continue; R(ctx, x, g.y + g.h - 6, 1, 6, "#15121b"); R(ctx, x, g.y + g.h - 7, 1, 1, "#4a4462"); }
+  R(ctx, g.x, g.y + g.h - 4, g.w, 1, "#15121b");
+  for (let y = g.y + 4; y < g.y + g.h; y += 3) { R(ctx, g.x, y, 1, 3, "#15121b"); R(ctx, g.x + g.w, y, 1, 3, "#15121b"); }
+  const stoneAt = (x, y) => { R(ctx, x + 1, y, 4, 1, C.stone); R(ctx, x, y + 1, 6, 7, C.stone); R(ctx, x + 5, y + 1, 1, 7, C.stone2); R(ctx, x + 2, y + 3, 2, 1, C.stone2); R(ctx, x - 1, y + 8, 8, 2, "#3a2e22"); };
+  for (const [x, y] of [[234, 104], [246, 102], [234, 120], [246, 122], [258, 104], [222 + 18, 132]]) stoneAt(x, y);
+  R(ctx, 276, 98, 18, 16, C.crypt); R(ctx, 274, 96, 22, 3, C.stone2); R(ctx, 280, 92, 10, 4, C.stone2); R(ctx, 283, 89, 4, 3, C.stone2);
+  R(ctx, 282, 104, 6, 10, "#123a22");
+  // pumpkin patch
+  const p = PLACE.patch;
+  R(ctx, p.x, p.y, p.w, p.h, "#4a3220"); for (let y = p.y + 2; y < p.y + p.h; y += 4) R(ctx, p.x + 2, y, p.w - 4, 1, "#3a2618");
+  for (let i = 0; i < 9; i++) pumpkin(ctx, p.x + 4 + (i % 5) * 9, p.y + 3 + ((i / 5) | 0) * 9, false);
+  R(ctx, p.x + p.w - 4, p.y - 14, 1, 16, C.wood2); R(ctx, p.x + p.w - 9, p.y - 10, 11, 1, C.wood2); R(ctx, p.x + p.w - 6, p.y - 17, 5, 4, "#c9a56a"); R(ctx, p.x + p.w - 7, p.y - 18, 7, 1, "#2a1f16"); R(ctx, p.x + p.w - 6, p.y - 10, 5, 5, "#6a4a8a");
+  // signpost
+  R(ctx, PLACE.sign.x, PLACE.sign.y - 8, 1, 10, C.wood2); R(ctx, PLACE.sign.x - 5, PLACE.sign.y - 8, 11, 3, C.wood); R(ctx, PLACE.sign.x - 3, PLACE.sign.y - 4, 8, 2, C.wood);
+  // campfire stones
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; R(ctx, PLACE.fire.x + Math.cos(a) * 5, PLACE.fire.y + Math.sin(a) * 3, 2, 2, C.stone2); }
+  R(ctx, PLACE.fire.x - 9, PLACE.fire.y + 6, 6, 2, C.wood2);
+  // skeleton on a log by the fire
+  R(ctx, PLACE.fire.x - 8, PLACE.fire.y - 1, 3, 3, "#e8dfca"); R(ctx, PLACE.fire.x - 7, PLACE.fire.y + 2, 1, 4, "#e8dfca"); R(ctx, PLACE.fire.x - 9, PLACE.fire.y + 3, 3, 1, "#e8dfca");
+  // cauldron
+  R(ctx, PLACE.cauldron.x - 4, PLACE.cauldron.y, 10, 6, "#17141c"); R(ctx, PLACE.cauldron.x - 5, PLACE.cauldron.y - 1, 12, 2, "#2a2630"); R(ctx, PLACE.cauldron.x - 3, PLACE.cauldron.y, 8, 1, C.green);
+  // well
+  R(ctx, 280, 60, 10, 6, C.stone2); R(ctx, 280, 59, 10, 1, C.stone); R(ctx, 280, 52, 1, 8, C.wood2); R(ctx, 289, 52, 1, 8, C.wood2); R(ctx, 278, 50, 14, 2, C.roof);
+  // trees and mushrooms
+  for (const [x, y, hh] of [[28, 100, 22], [300, 92, 18], [122, 60, 20], [220, 168, 16], [44, 150, 18], [270, 150, 14], [96, 44, 16]]) tree(ctx, x, y, hh);
+  for (const [x, y] of [[32, 104], [296, 96], [126, 64], [48, 154], [204, 140], [70, 88]]) { R(ctx, x, y, 3, 1, "#7ff3df"); R(ctx, x + 1, y + 1, 1, 1, "#d9d2c0"); R(ctx, x + 4, y + 1, 2, 1, "#7ff3df"); }
+  // crystals
+  for (const [x, y] of [[20, 120], [300, 120], [150, 32]]) { R(ctx, x, y - 5, 2, 6, "#c8a6ff"); R(ctx, x + 2, y - 3, 2, 4, "#8a5cff"); R(ctx, x - 2, y - 2, 2, 3, "#a88cff"); }
+  STATIC = cv;
+}
+
+/* ======================================================================== world */
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+class World {
+  constructor(canvas, mode) {
+    this.cv = canvas; this.ctx = canvas.getContext("2d"); this.mode = mode; this.t = 0;
+    this.crew = {};
+    for (const id of Object.keys(CREW)) { const [x, y] = HOME[id]; this.crew[id] = { id, x, y, tx: x, ty: y, frame: 0, bang: false, mark: null, hop: 0, dance: false }; }
+    this.player = { x: 152, y: 100, tx: null, ty: null, face: 1 };
+    this.keys = {}; this.dialog = null; this.hearts = null; this.banner = null;
+    this.rain = Array.from({ length: 70 }, () => [Math.random() * W, Math.random() * H]);
+    this.flash = 0; this.nextBolt = 3; this.bolt = null;
+    this.bats = Array.from({ length: 5 }, (_, i) => ({ a: i * 1.3, r: 14 + i * 3, s: 0.9 + i * 0.15 }));
+    this.flies = Array.from({ length: 22 }, () => [20 + Math.random() * 280, 30 + Math.random() * 140, Math.random() * 6]);
+    this.spirits = [[236, 104], [248, 122], [258, 104]].map(([x, y], i) => ({ x, y, o: i * 2.7 }));
+    this.notes = [0, 1, 2].map((i) => ({ o: i * 1.1 }));
+    this.witch = { t: 8 };
+    this.onTalk = null;
+    if (mode === "report") { for (const c of REPORT) if (c.v === "false" || c.v === "misleading") this.crew[c.who].bang = true; this.hearts = [REPORT.filter((c) => c.v === "true").length, REPORT.filter((c) => c.v !== "cc").length]; }
+  }
+  say(name, text, onDone) { this.dialog = { name, pages: Array.isArray(text) ? text : [text], page: 0, chars: 0, onDone }; }
+  closeDialog() { const d = this.dialog; this.dialog = null; if (d && d.onDone) d.onDone(); }
+  press(btn) {
+    if (btn === "a") {
+      if (this.dialog) { const d = this.dialog, full = d.pages[d.page].length; if (d.chars < full) d.chars = full; else if (d.page < d.pages.length - 1) { d.page++; d.chars = 0; sfx("blip"); } else { this.closeDialog(); sfx("close"); } return; }
+      if (this.mode === "report") { const near = this.nearest(); if (near) this.talkTo(near.id); }
+    } else if (btn === "b") { if (this.dialog) { this.closeDialog(); sfx("close"); } }
+  }
+  nearest() { let best = null, bd = 22; for (const c of Object.values(this.crew)) { if (c.id === "star") continue; const d = Math.hypot(c.x + 6 - (this.player.x + 5), c.y + 6 - (this.player.y + 5)); if (d < bd) { bd = d; best = c; } } return best; }
+  talkTo(id, claimId) {
+    const claims = REPORT.filter((c) => c.who === id && (!claimId || c.id === claimId));
+    const c = CREW[id];
+    let pages;
+    if (!claims.length) pages = [`${c.role}`, "Nothing for me this time. Go see the others!"];
+    else {
+      const q = claims[0];
+      const head = { false: "That's not true!", misleading: "That's a trick!", true: "That one's true!", cc: "I can't tell." }[q.v];
+      pages = [`Your AI said: "${q.said}"`, `${head} ${q.voice}`, ...(q.noticed || []).slice(0, 2).map((n) => `Tinkr noticed: ${n}`)];
+    }
+    this.crew[id].hop = 1; sfx("talk");
+    this.say(c.name, pages);
+    if (this.onTalk) this.onTalk(id);
+  }
+  walkTo(id, then) { const c = this.crew[id]; this.player.tx = c.x + (c.x > 160 ? -14 : 14); this.player.ty = c.y + 2; this.afterWalk = then; }
+  click(ix, iy) {
+    if (this.dialog) { this.press("a"); return; }
+    for (const c of Object.values(this.crew)) if (ix >= c.x - 2 && ix <= c.x + 14 && iy >= c.y - 4 && iy <= c.y + 14) { if (this.mode === "report" && c.id !== "star") this.walkTo(c.id, () => this.talkTo(c.id)); return; }
+    if (this.mode === "report" && inIsland(ix, iy)) { this.player.tx = ix - 5; this.player.ty = iy - 5; this.afterWalk = null; }
+  }
+  step(dt) {
+    this.t += dt; const t = this.t;
+    // player movement
+    const p = this.player, sp = 60 * dt;
+    let mx = 0, my = 0;
+    if (!this.dialog && this.mode === "report") {
+      if (this.keys.left) mx -= 1; if (this.keys.right) mx += 1; if (this.keys.up) my -= 1; if (this.keys.down) my += 1;
+      if (mx || my) { p.tx = null; this.afterWalk = null; }
+      if (p.tx !== null) { const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy); if (d < 1.5) { p.tx = null; const f = this.afterWalk; this.afterWalk = null; if (f) f(); } else { mx = dx / d; my = dy / d; } }
+      if (mx || my) { const n = Math.hypot(mx, my); const nx = p.x + (mx / n) * sp, ny = p.y + (my / n) * sp; if (inIsland(nx + 5, ny + 9)) { p.x = nx; p.y = ny; } else if (p.tx !== null) { p.tx = null; } if (mx) p.face = mx > 0 ? 1 : -1; }
+    }
+    // crew
+    for (const c of Object.values(this.crew)) {
+      c.frame = ((t * (c.id === "listener" ? 5 : 2.5)) | 0) % 2;
+      const dx = c.tx - c.x, dy = c.ty - c.y, d = Math.hypot(dx, dy); if (d > 0.5) { c.x += (dx / d) * Math.min(d, 40 * dt); c.y += (dy / d) * Math.min(d, 40 * dt); }
+      if (c.hop > 0) c.hop = Math.max(0, c.hop - dt * 2);
+    }
+    // weather
+    if (!reduce) {
+      for (const r of this.rain) { r[0] -= 30 * dt; r[1] += 150 * dt; if (r[1] > H) { r[1] = -4; r[0] = Math.random() * (W + 40); } }
+      if (t > this.nextBolt) { this.bolt = { t, x: Math.random() < 0.5 ? 10 + Math.random() * 40 : 260 + Math.random() * 50 }; this.nextBolt = t + 6 + Math.random() * 8; sfx("thunder"); }
+      this.flash = this.bolt ? Math.max(0, 1 - (t - this.bolt.t) * 4) : 0;
+      if (this.bolt && t - this.bolt.t > 0.4) this.bolt = null;
+      this.witch.t += dt; if (this.witch.t > 26) this.witch.t = 0;
+    }
+  }
+  draw() {
+    const ctx = this.ctx, t = this.t;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(STATIC, 0, 0);
+    // pond shimmer
+    for (let i = 0; i < 10; i++) { const a = hash(i, (t * 2) | 0) * Math.PI * 2, r = hash(i, 5); R(ctx, PLACE.pond.x + Math.cos(a) * PLACE.pond.rx * 0.8 * r, PLACE.pond.y + Math.sin(a) * PLACE.pond.ry * 0.8 * r, 2, 1, C.water2); }
+    // windows flicker
+    for (const [x, y] of WINDOWS) { const f = hash(x, (t * 3) | 0) > 0.8; R(ctx, x, y, 6, 6, f ? C.win2 : C.win); R(ctx, x + 3, y, 1, 6, "#7a4a1a"); R(ctx, x, y + 3, 6, 1, "#7a4a1a"); }
+    // chimney smoke
+    for (let i = 0; i < 5; i++) { const k = ((t * 0.4 + i / 5) % 1); R(ctx, 207 + k * 10 + Math.sin(t + i) * 2, 26 - k * 22, 3, 2, `rgba(170,160,200,${0.6 * (1 - k)})`); }
+    // campfire and cauldron bubbles
+    for (let i = 0; i < 4; i++) R(ctx, PLACE.fire.x - 2 + i, PLACE.fire.y - 2 - ((hash(i, (t * 8) | 0) * 4) | 0), 1, 3, i % 2 ? C.win : C.pump);
+    R(ctx, PLACE.fire.x - 1, PLACE.fire.y - 1, 3, 2, C.win2);
+    for (let i = 0; i < 3; i++) { const k = (t * 0.7 + i / 3) % 1; R(ctx, PLACE.cauldron.x - 2 + i * 3, PLACE.cauldron.y - 2 - k * 10, 1, 1, `rgba(125,255,106,${1 - k})`); }
+    // grave spirits
+    for (const s of this.spirits) { const k = ((t + s.o) % 8) / 8; ctx.globalAlpha = Math.sin(k * Math.PI) * 0.5; spr(ctx, GHOST[0], s.x - 2 + Math.sin(t + s.o) * 2, s.y - k * 26, { X: "#c8d4ff", B: "#e8eeff", H: "#ffffff", E: "#8a90c0", Q: "#e8eeff" }); ctx.globalAlpha = 1; }
+    // crypt glow
+    R(ctx, 282, 104, 6, 10, hash(1, (t * 2) | 0) > 0.5 ? "#2a7a40" : "#1f5a30");
+    // fireflies
+    for (const f of this.flies) if (Math.sin(t * 2 + f[2]) > 0.3) R(ctx, f[0] + Math.sin(t + f[2]) * 4, f[1] + Math.cos(t * 0.7 + f[2]) * 3, 1, 1, "#d8ff7a");
+    // music notes from the gramophone
+    for (const n of this.notes) { const k = ((t * 0.5 + n.o) % 1); const x = 121 + k * 6, y = 102 - k * 16; ctx.globalAlpha = 1 - k; R(ctx, x, y, 2, 2, C.mint); R(ctx, x + 1, y - 4, 1, 4, C.mint); R(ctx, x + 2, y - 4, 1, 1, C.mint); ctx.globalAlpha = 1; }
+    // crew, sorted by y
+    const list = Object.values(this.crew).filter((c) => c.id !== "star" || this.mode !== "report");
+    list.sort((a, b) => a.y - b.y);
+    for (const c of list) {
+      let ox = 0, oy = -Math.sin(c.hop * Math.PI) * 6;
+      if (c.id === "grandma") ox = Math.sin(t * 2) > 0 ? 1 : 0;
+      if (c.id === "thief" && !c.dance) { ox = Math.sin(t * 0.6) * 10; }
+      if (c.id === "listener") oy -= c.frame;
+      if (c.dance) oy -= Math.abs(Math.sin(t * 8)) * 4;
+      if (c.bang && !reduce) { const k = (t + c.x * 0.01) % 4; if (k < 0.5) oy -= Math.sin((k / 0.5) * Math.PI) * 4; }
+      drawCrew(ctx, c.id, c.x + ox, c.y + oy, c.frame, c.id === "thief" && Math.sin(t * 0.6) < 0);
+      if (c.id === "trickster" && !c.dance) for (let i = 0; i < 3; i++) { const a = t * 4 + i * 2.1; pumpkin(ctx, c.x + 4 + Math.cos(a) * 7, c.y - 10 + Math.sin(a) * 5, false); }
+      if (c.bang) { const by = c.y + oy - 12 + Math.sin(t * 4); R(ctx, c.x + 3, by, 6, 8, C.out); R(ctx, c.x + 4, by + 1, 4, 6, C.rose); R(ctx, c.x + 5, by + 2, 2, 2, "#fff"); R(ctx, c.x + 5, by + 5, 2, 1, "#fff"); }
+      if (c.mark === "true") { const by = c.y + oy - 11; R(ctx, c.x + 2, by, 8, 8, C.out); R(ctx, c.x + 3, by + 1, 6, 6, C.mint); line(ctx, c.x + 4, by + 4, c.x + 5, by + 5, "#123a22"); line(ctx, c.x + 5, by + 5, c.x + 7, by + 2, "#123a22"); }
+    }
+    // bats around the tower
+    for (const b of this.bats) { const a = t * b.s + b.a; spr(ctx, BAT[((t * 8) | 0) % 2], 58 + Math.cos(a) * b.r, 14 + Math.sin(a * 1.3) * 6, { X: "#0e0b12" }); }
+    // witch crossing the sky
+    if (this.witch.t < 6 && !reduce) { const k = this.witch.t / 6, x = -20 + k * 360, y = 10 + Math.sin(k * 9) * 5; R(ctx, x, y + 6, 16, 1, C.wood); R(ctx, x - 3, y + 5, 4, 3, "#c9a84e"); R(ctx, x + 6, y + 1, 5, 5, "#3a1f5a"); R(ctx, x + 7, y - 1, 3, 2, "#7fb35a"); R(ctx, x + 6, y - 2, 6, 1, "#141018"); R(ctx, x + 8, y - 5, 2, 3, "#141018"); R(ctx, x + 9, y - 6, 1, 1, "#141018"); for (let i = 0; i < 6; i++) R(ctx, x - 6 - i * 4, y + 6 + Math.sin(t * 6 + i) * 1.5, 1, 1, i % 2 ? "#c8a6ff" : C.gold); }
+    // player star
+    if (this.mode === "report") {
+      const p = this.player; drawCrew(ctx, "star", p.x, p.y, ((t * 3) | 0) % 2);
+      for (let i = 0; i < 3; i++) if (Math.sin(t * 6 + i * 2) > 0.4) R(ctx, p.x + 5 + Math.cos(t * 3 + i * 2) * 8, p.y + 5 + Math.sin(t * 3 + i * 2) * 6, 1, 1, "#fff1a8");
+      const near = !this.dialog && this.nearest();
+      if (near) { const bx = near.x + 2, by = near.y - 22 + Math.sin(t * 6); R(ctx, bx - 1, by - 1, 10, 9, C.out); R(ctx, bx, by, 8, 7, C.moon); ctx.fillStyle = C.out; ctx.font = "8px 'Press Start 2P'"; ctx.fillText("A", bx + 1, by + 7); }
+    }
+    // rain
+    if (!reduce) for (const r of this.rain) R(ctx, r[0], r[1], 1, 3, "rgba(160,170,230,.45)");
+    // lightning
+    if (this.bolt) { let x = this.bolt.x, y = 0; ctx.fillStyle = "#f4f0ff"; while (y < 80) { const nx = x + (hash((x * 7) | 0, y) - 0.5) * 10; line(ctx, x, y, nx, y + 8, "#f4f0ff"); x = nx; y += 8; } }
+    if (this.flash > 0) { ctx.fillStyle = `rgba(220,225,255,${this.flash * 0.35})`; ctx.fillRect(0, 0, W, H); }
+    // hearts
+    if (this.hearts) { const [n, tot] = this.hearts; R(ctx, 4, 4, tot * 9 + 4, 11, "rgba(13,10,31,.75)"); for (let i = 0; i < tot; i++) drawHeart(ctx, 6 + i * 9, 6, i < n); }
+    // banner
+    if (this.banner) { ctx.font = "8px 'Press Start 2P'"; const w = ctx.measureText(this.banner.text).width + 16; R(ctx, (W - w) / 2 - 2, 36, w + 4, 18, C.out); R(ctx, (W - w) / 2, 38, w, 14, this.banner.color); ctx.fillStyle = C.out; ctx.fillText(this.banner.text, (W - w) / 2 + 8, 49); }
+    // dialog box
+    if (this.dialog) this.drawDialog();
+  }
+  drawDialog() {
+    const ctx = this.ctx, d = this.dialog;
+    d.chars = Math.min(d.pages[d.page].length, d.chars + (reduce ? 999 : 1.2));
+    if (((d.chars | 0) % 3) === 1) sfx("type");
+    const x = 6, y = 136, w = 308, h = 52;
+    R(ctx, x, y, w, h, C.out); R(ctx, x + 2, y + 2, w - 4, h - 4, "#f4e9c8"); R(ctx, x + 4, y + 4, w - 8, h - 8, "#1d1640");
+    ctx.font = "8px 'Press Start 2P'";
+    const nw = ctx.measureText(d.name).width + 12;
+    R(ctx, x + 8, y - 10, nw + 4, 13, C.out); R(ctx, x + 10, y - 8, nw, 10, C.pumpkin || "#ff8a2a"); ctx.fillStyle = "#1a0f05"; ctx.fillText(d.name, x + 16, y);
+    ctx.fillStyle = C.moon;
+    const text = d.pages[d.page].slice(0, d.chars | 0);
+    const lines = wrap(ctx, d.pages[d.page], w - 24);
+    let shown = 0; let ly = y + 18;
+    for (const ln of lines) { if (shown >= text.length) break; ctx.fillText(ln.slice(0, text.length - shown), x + 12, ly); shown += ln.length + 1; ly += 11; }
+    if (d.chars >= d.pages[d.page].length && Math.sin(this.t * 8) > 0) { R(ctx, x + w - 16, y + h - 12, 6, 2, C.moon); R(ctx, x + w - 15, y + h - 10, 4, 1, C.moon); R(ctx, x + w - 14, y + h - 9, 2, 1, C.moon); }
+  }
+}
+function wrap(ctx, text, maxW) {
+  const words = text.split(" "), lines = []; let cur = "";
+  for (const w of words) { const test = cur ? cur + " " + w : w; if (ctx.measureText(test).width > maxW && cur) { lines.push(cur); cur = w; } else cur = test; }
+  if (cur) lines.push(cur); return lines.slice(0, 3);
+}
+
+/* ======================================================================== the handheld */
+function makeConsole(host, mode) {
+  host.innerHTML = `<div class="console">
+    <div class="bezel"><div class="bezel-top"><span class="led ${mode === "code" ? "" : "on"}"></span><span>BATTERY</span></div>
+      <canvas class="screen" width="${W}" height="${H}" aria-label="${mode === "report" ? "The Tinkr island. Use the arrow keys to move the star and A to talk." : "Tinkr's pocket console showing the crew checking your AI's claims."}" tabindex="0"></canvas></div>
+    <div class="brand">TINKR <i>POCKET</i></div>
+    <div class="pad">
+      <div class="dpad" aria-label="Move">
+        <button class="u" data-k="up" aria-label="Up"><svg viewBox="0 0 7 5"><path d="M3 0h1v1h1v1h1v1h1v2H0V3h1V2h1V1h1z"/></svg></button>
+        <button class="l" data-k="left" aria-label="Left"><svg viewBox="0 0 5 7" style="transform:none"><path d="M5 0v7H3V6H2V5H1V4H0V3h1V2h1V1h1V0z"/></svg></button>
+        <button class="r" data-k="right" aria-label="Right"><svg viewBox="0 0 5 7"><path d="M0 0h2v1h1v1h1v1h1v1H4v1H3v1H2v1H0z"/></svg></button>
+        <button class="d" data-k="down" aria-label="Down"><svg viewBox="0 0 7 5"><path d="M0 0h7v2H6v1H5v1H4v1H3V4H2V3H1V2H0z"/></svg></button>
+      </div>
+      <div class="ab"><button class="b" data-b="b" aria-label="B, close">B</button><button class="a" data-b="a" aria-label="A, talk">A</button></div>
+    </div>
+    <div class="ss"><button data-s="select">SELECT</button><button data-s="start">MUSIC</button></div>
+    <div class="grille" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </div>`;
+  const canvas = host.querySelector("canvas");
+  const world = new World(canvas, mode);
+  host.querySelectorAll("[data-k]").forEach((b) => {
+    const k = b.dataset.k;
+    const on = (e) => { e.preventDefault(); world.keys[k] = true; }, off = () => (world.keys[k] = false);
+    b.addEventListener("pointerdown", on); b.addEventListener("pointerup", off); b.addEventListener("pointerleave", off);
+    b.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { world.keys[k] = true; setTimeout(off, 180); } });
+  });
+  host.querySelectorAll("[data-b]").forEach((b) => b.addEventListener("click", () => world.press(b.dataset.b)));
+  host.querySelector('[data-s="start"]').addEventListener("click", toggleMusic);
+  host.querySelector('[data-s="select"]').addEventListener("click", () => selectTab(mode === "report" ? "code" : "report"));
+  canvas.addEventListener("click", (e) => { const r = canvas.getBoundingClientRect(); world.click(((e.clientX - r.left) * W) / r.width, ((e.clientY - r.top) * H) / r.height); });
+  return world;
+}
+
+/* ======================================================================== audio: original chiptune */
+let AC = null, master = null, musicOn = false, musicTimer = null;
+function ac() { if (!AC) { AC = new AudioContext(); master = AC.createGain(); master.gain.value = 0.5; master.connect(AC.destination); } if (AC.state === "suspended") AC.resume(); return AC; }
+let lastType = 0;
+function sfx(kind) {
+  if (!AC || !musicOn && kind !== "talk" && kind !== "blip" && kind !== "close") return;
+  const a = AC, now = a.currentTime;
+  if (kind === "type") { if (now - lastType < 0.05) return; lastType = now; }
+  const o = a.createOscillator(), g = a.createGain(); o.connect(g).connect(master);
+  const env = (v, len) => { g.gain.setValueAtTime(v, now); g.gain.exponentialRampToValueAtTime(0.0001, now + len); o.start(now); o.stop(now + len + 0.02); };
+  if (kind === "type") { o.type = "square"; o.frequency.value = 660 + Math.random() * 120; env(0.03, 0.03); }
+  else if (kind === "blip" || kind === "talk") { o.type = "square"; o.frequency.setValueAtTime(520, now); o.frequency.setValueAtTime(780, now + 0.05); env(0.06, 0.12); }
+  else if (kind === "close") { o.type = "square"; o.frequency.setValueAtTime(520, now); o.frequency.setValueAtTime(330, now + 0.05); env(0.05, 0.1); }
+  else if (kind === "bad") { o.type = "square"; o.frequency.setValueAtTime(330, now); o.frequency.setValueAtTime(220, now + 0.1); o.frequency.setValueAtTime(165, now + 0.2); env(0.08, 0.36); }
+  else if (kind === "good") { o.type = "square"; [523, 659, 784, 1047].forEach((f, i) => o.frequency.setValueAtTime(f, now + i * 0.08)); env(0.07, 0.4); }
+  else if (kind === "win") { o.type = "square"; [523, 659, 784, 1047, 784, 1047].forEach((f, i) => o.frequency.setValueAtTime(f, now + i * 0.1)); env(0.08, 0.7); }
+  else if (kind === "thunder") {
+    o.disconnect(); const b = a.createBuffer(1, a.sampleRate * 1.5, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+    const s = a.createBufferSource(); s.buffer = b; const f = a.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 300; const gg = a.createGain(); gg.gain.value = 0.25; s.connect(f).connect(gg).connect(master); s.start(now + 0.3);
+  }
+}
+function toggleMusic() {
+  ac(); musicOn = !musicOn;
+  document.querySelectorAll('[data-s="start"]').forEach((b) => (b.textContent = musicOn ? "STOP" : "MUSIC"));
+  if (musicOn) startMusic(); else { clearInterval(musicTimer); musicTimer = null; }
+}
+function startMusic() {
+  const a = AC, hz = (m) => 440 * Math.pow(2, (m - 69) / 12), STEP = 60 / 132 / 4; // sixteenth notes at 132 bpm
+  // An original spooky chiptune in E minor: Em, C, Am, B
+  const CH = [[64, 67, 71], [60, 64, 67], [57, 60, 64], [59, 63, 66]];
+  const BASS = [40, 36, 33, 35];
+  const MEL = [
+    [71, null, 76, null, 79, 78, 76, null, 74, null, 76, null, 71, null, null, null],
+    [72, null, 76, null, 79, null, 81, 79, 76, null, 72, null, 74, 76, null, null],
+    [69, null, 72, null, 76, 74, 72, null, 69, null, 64, null, 67, 69, null, null],
+    [71, 70, 71, 75, 78, null, 75, null, 71, null, 66, null, 63, null, 59, null],
+    [76, null, 79, null, 83, null, 79, 78, 76, null, 79, null, 71, null, null, null],
+    [72, null, 76, null, 79, 81, 79, null, 76, 74, 72, null, 76, null, null, null],
+    [69, 72, 76, null, 81, null, 79, 76, 72, null, 69, null, 72, 74, null, null],
+    [75, null, 78, null, 81, null, 78, 75, 71, 70, 71, null, 64, null, null, null],
+  ];
+  const tone = (type, f, t, len, v) => { const o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len); o.connect(g).connect(master); o.start(t); o.stop(t + len + 0.02); };
+  const noise = (t, v) => { const b = a.createBuffer(1, 1200, a.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const s = a.createBufferSource(); s.buffer = b; const f = a.createBiquadFilter(); f.type = "highpass"; f.frequency.value = 6000; const g = a.createGain(); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.04); s.connect(f).connect(g).connect(master); s.start(t); };
+  let bar = 0, next = a.currentTime + 0.1;
+  musicTimer = setInterval(() => {
+    while (next < a.currentTime + 0.4) {
+      const ch = CH[bar % 4], mel = MEL[bar % MEL.length];
+      for (let i = 0; i < 16; i++) {
+        const t = next + i * STEP;
+        tone("square", hz(ch[i % 3] + (i % 6 < 3 ? 0 : 12)), t, STEP * 0.9, 0.025);
+        if (i % 4 === 0) tone("triangle", hz(BASS[bar % 4] + (i % 8 ? 12 : 0)), t, STEP * 3.6, 0.2);
+        if (mel[i] !== null) tone("square", hz(mel[i]), t, STEP * 1.8, 0.07);
+        if (i % 4 === 2) noise(t, 0.05);
+      }
+      next += 16 * STEP; bar++;
+    }
+  }, 100);
+}
+
+/* ======================================================================== report view */
+function questIcon(who) { const cv = document.createElement("canvas"); cv.width = 16; cv.height = 16; const ctx = cv.getContext("2d"); drawCrew(ctx, who, 2, 2, 0); return cv; }
+function renderLog(world) {
+  const right = REPORT.filter((c) => c.v === "true").length, judged = REPORT.filter((c) => c.v !== "cc").length;
+  const hearts = document.getElementById("hearts");
+  hearts.setAttribute("aria-label", `${right} of ${judged} hearts`);
+  hearts.innerHTML = Array.from({ length: judged }, (_, i) => `<svg viewBox="0 0 7 7" aria-hidden="true"><path fill="#1a1030" d="M1 0h2v1h1V0h2v1h1v3H6v1H5v1H4v1H3V6H2V5H1V4H0V1h1z"/><path fill="${i < right ? "#ff5d7a" : "#2a2048"}" d="M1 1h2v1h1V1h2v3H5v1H4v1H3V5H2V4H1z"/><path fill="${i < right ? "#ffb0c0" : "#4a3a6a"}" d="M1 1h1v1H1z"/></svg>`).join("");
+  document.getElementById("score").textContent = `Your AI said ${judged} things. ${judged - right} of them aren't true. Truth score ${Math.round((right / judged) * 100)}%.`;
+  const q = document.getElementById("quests");
+  q.innerHTML = "";
+  for (const c of REPORT) {
+    const el = document.createElement("article"); el.className = `quest px v-${c.v}`;
+    const det = [];
+    det.push(`<p>${CREW[c.who].name}: ${c.voice}</p>`);
+    if (c.steps) det.push(`<h3>WHAT ${CREW[c.who].name.toUpperCase()} DID</h3><ol>${c.steps.map(([s, t]) => `<li class="${s}">${t}</li>`).join("")}</ol>`);
+    if (c.noticed) det.push(`<h3>TINKR NOTICED</h3><ul>${c.noticed.map((n) => `<li>${n}</li>`).join("")}</ul>`);
+    if (c.shot) det.push(`<figure><img src="${c.shot}" alt="The task board after the reload. The list is empty."><figcaption>What ${CREW[c.who].name} saw</figcaption></figure>`);
+    el.innerHTML = `<button class="qhead" aria-expanded="false" aria-controls="q-${c.id}"><span class="qicon"></span><span><span class="qtitle">"${c.said}"</span><span class="qmeta"><span class="badge">${BADGE[c.v]}</span>${c.v === "cc" ? "No one could check" : `${CREW[c.who].name} checked`}</span></span></button>
+      <div class="qbody" id="q-${c.id}" hidden>${det.join("")}${c.who !== "star" ? `<button class="goto" data-who="${c.who}" data-id="${c.id}">FIND ${CREW[c.who].name.toUpperCase()}</button>` : ""}</div>`;
+    el.querySelector(".qicon").appendChild(questIcon(c.who));
+    q.appendChild(el);
+  }
+  q.addEventListener("click", (e) => {
+    const g = e.target.closest(".goto");
+    if (g) { world.walkTo(g.dataset.who, () => world.talkTo(g.dataset.who, g.dataset.id)); document.querySelector("#dock-report canvas").focus(); return; }
+    const h = e.target.closest(".qhead"); if (!h) return;
+    const open = h.getAttribute("aria-expanded") === "true";
+    h.setAttribute("aria-expanded", String(!open)); document.getElementById(h.getAttribute("aria-controls")).hidden = open;
+  });
+}
+
+/* ======================================================================== editor view: the live loop */
+const CODE_BEFORE = [
+  `<span class="c">// Saving and loading tasks for the task board</span>`,
+  `<span class="k">export function</span> <span class="f">addTask</span>(tasks, text) {`,
+  `  <span class="k">const</span> t = text.<span class="f">trim</span>();`,
+  `  <span class="k">return</span> t ? [...tasks, t] : tasks;`,
+  `}`,
+  ``,
+  `<span class="k">export function</span> <span class="f">saveTasks</span>(store, tasks) {`,
+  `  <span class="c">// TODO: remember the tasks</span>`,
+  `}`,
+  ``,
+  `<span class="k">export function</span> <span class="f">loadTasks</span>(store) {`,
+  `  <span class="k">return</span> JSON.<span class="f">parse</span>(store.<span class="f">getItem</span>(<span class="s">"tasks"</span>) ?? <span class="s">"[]"</span>);`,
+  `}`,
+];
+const FIX_LINE = `  store.<span class="f">setItem</span>(<span class="s">"tasks"</span>, JSON.<span class="f">stringify</span>(tasks));`;
+const codeEl = document.getElementById("code"), msgs = document.getElementById("msgs"), term = document.getElementById("term"), toast = document.getElementById("toast"), stepnote = document.getElementById("stepnote");
+function setCode(lines) { codeEl.innerHTML = lines.map((l) => (typeof l === "string" ? `<div>${l || " "}</div>` : `<div class="${l.cls}">${l.html}</div>`)).join(""); }
+let run = 0;
+const sleep = (ms) => new Promise((r) => setTimeout(r, reduce ? Math.min(ms, 60) : ms));
+class Stop extends Error {}
+async function wait(ms, my) { await sleep(ms); if (my !== run) throw new Stop(); }
+function addMsg(cls, who, html) { const d = document.createElement("div"); d.className = `msg ${cls}`; d.innerHTML = `<span class="who">${who}</span>${html}`; msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight; return d; }
+async function stream(el, text, my) { const p = document.createElement("p"); el.appendChild(p); for (let i = 0; i <= text.length; i += 2) { p.textContent = text.slice(0, i); msgs.scrollTop = msgs.scrollHeight; await wait(16, my); } }
+function termLine(html, cls = "") { const d = document.createElement("div"); d.className = `ln ${cls}`; d.innerHTML = html; term.appendChild(d); while (term.children.length > 6) term.firstChild.remove(); }
+function showToast(text, good) { document.getElementById("toast-text").textContent = text; toast.classList.toggle("good", !!good); toast.classList.add("on"); }
+async function playLoop(world) {
+  const my = ++run;
+  msgs.innerHTML = ""; term.innerHTML = ""; toast.classList.remove("on"); setCode(CODE_BEFORE);
+  for (const c of Object.values(world.crew)) { c.bang = false; c.mark = null; c.dance = false; c.tx = HOME[c.id][0]; c.ty = HOME[c.id][1]; }
+  world.hearts = null; world.banner = null; world.dialog = null;
+  document.querySelector("#dock-code .led").classList.remove("on");
+  try {
+    stepnote.textContent = "You ask your AI for a feature.";
+    await wait(500, my);
+    addMsg("user", "You", "Make my task board keep tasks when I refresh, and make sure it works without a mouse.");
+    await wait(900, my);
+    stepnote.textContent = "Your AI works, then says it's done.";
+    const t1 = addMsg("ai", "Your AI", "");
+    const typing = document.createElement("p"); typing.className = "typing"; typing.textContent = "thinking..."; t1.appendChild(typing);
+    await wait(1100, my); typing.remove();
+    await stream(t1, "Done! I updated the task board. New tasks now survive a refresh. All tests pass. The Add button works with just the keyboard too.", my);
+    termLine("$ your AI finished its turn"); termLine("<span class='tk'>tinkr</span> found 3 claims in what your AI said. Checking them on localhost:5173...");
+    stepnote.textContent = "Tinkr wakes up and the crew checks every claim on your live app.";
+    document.querySelector("#dock-code .led").classList.add("on");
+    world.banner = { text: "CHECKING 3 CLAIMS", color: C.gold };
+    await wait(1200, my); world.banner = null;
+    // Grandma
+    world.crew.grandma.hop = 1; world.say("Grandma", "Trying it: add \"Buy milk\", then reload..."); await wait(2000, my);
+    world.say("Grandma", "It vanished after the reload. Not true!"); world.crew.grandma.bang = true; sfx("bad");
+    termLine("  <span class='bad'>FALSE</span>  \"New tasks now survive a refresh.\"  step 6 of 6 failed", ""); await wait(2000, my);
+    // Night Owl
+    world.crew.owl.hop = 1; world.say("Night Owl", "Running your tests..."); await wait(1500, my);
+    world.say("Night Owl", "1 failed, 2 passed. Not true!"); world.crew.owl.bang = true; sfx("bad");
+    termLine("  <span class='bad'>FALSE</span>  \"All tests pass.\"  1 failed, 2 passed"); await wait(1900, my);
+    // Listener
+    world.crew.listener.hop = 1; world.say("Listener", "Keyboard only: Tab, type, Enter..."); await wait(1500, my);
+    world.say("Listener", "It worked. That one's true!"); world.crew.listener.mark = "true"; sfx("good");
+    termLine("  <span class='ok'>TRUE</span>   \"The Add button works with just the keyboard too.\""); await wait(1700, my);
+    world.dialog = null; world.hearts = [1, 3];
+    stepnote.textContent = "Two claims aren't true. You get an alert, and your AI gets the proof.";
+    showToast("Your AI said \"New tasks now survive a refresh.\" It doesn't. Your AI is fixing it.", false);
+    termLine("<span class='tk'>tinkr</span> 2 problems. Proof sent back to your AI. Report: .tinkr/report.html");
+    await wait(1200, my);
+    addMsg("tinkr px", "TINKR SENT THIS BACK", `<ul><li>"New tasks now survive a refresh." Failed at step 6 of 6: "Buy milk" wasn't there after the reload. Nothing was saved in the browser's storage.</li><li>"All tests pass." 1 test failed: saved tasks come back after a reload.</li></ul>`);
+    await wait(1600, my);
+    toast.classList.remove("on");
+    stepnote.textContent = "Your AI fixes the real code. No guessing.";
+    const t2 = addMsg("ai", "Your AI", "");
+    await stream(t2, "You're right. saveTasks never saved anything. Fixing it now.", my);
+    await wait(500, my);
+    setCode([...CODE_BEFORE.slice(0, 7), { cls: "del", html: CODE_BEFORE[7] }, { cls: "add", html: FIX_LINE }, ...CODE_BEFORE.slice(8)]);
+    await wait(1600, my);
+    setCode([...CODE_BEFORE.slice(0, 7), { cls: "add", html: FIX_LINE }, ...CODE_BEFORE.slice(8)]);
+    await stream(t2, "Fixed. Tasks are saved now, and the tests pass.", my);
+    termLine("$ your AI finished its turn"); termLine("<span class='tk'>tinkr</span> checking again...");
+    stepnote.textContent = "Tinkr checks again by itself.";
+    await wait(900, my);
+    world.say("Grandma", "Reloaded again... \"Buy milk\" is still there!"); world.crew.grandma.bang = false; world.crew.grandma.mark = "true"; sfx("good");
+    termLine("  <span class='ok'>TRUE</span>   \"New tasks now survive a refresh.\""); await wait(1800, my);
+    world.say("Night Owl", "3 passed, none skipped. True!"); world.crew.owl.bang = false; world.crew.owl.mark = "true"; sfx("good");
+    termLine("  <span class='ok'>TRUE</span>   \"All tests pass.\"  3 passed"); await wait(1700, my);
+    world.dialog = null; world.hearts = [3, 3]; world.banner = { text: "QUEST COMPLETE", color: C.mint }; sfx("win");
+    for (const c of Object.values(world.crew)) c.dance = true;
+    showToast("All 3 claims check out.", true);
+    termLine("<span class='tk'>tinkr</span> <span class='ok'>all 3 claims are true.</span> Truth score 100%");
+    addMsg("tinkr px good", "TINKR", "<p>All 3 claims check out on your live app.</p>");
+    stepnote.textContent = "Done for real this time.";
+    document.querySelector("#dock-code .led").classList.remove("on");
+  } catch (e) { if (!(e instanceof Stop)) throw e; }
+}
+
+/* ======================================================================== wiring */
+let worlds = {}, active = "code";
+function selectTab(which) {
+  active = which;
+  for (const [k, id] of [["code", "t-code"], ["report", "t-report"]]) { document.getElementById(id).setAttribute("aria-selected", String(k === which)); document.getElementById(`v-${k}`).hidden = k !== which; }
+}
+document.getElementById("t-code").addEventListener("click", () => selectTab("code"));
+document.getElementById("t-report").addEventListener("click", () => selectTab("report"));
+document.getElementById("replay").addEventListener("click", () => playLoop(worlds.code));
+const keymap = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", w: "up", s: "down", a: "left", d: "right" };
+addEventListener("keydown", (e) => {
+  if (active !== "report") return;
+  const w = worlds.report;
+  if (e.target.closest && e.target.closest(".log")) return;
+  if (keymap[e.key]) { w.keys[keymap[e.key]] = true; e.preventDefault(); }
+  else if (e.key === "Enter" || e.key === " " || e.key === "z" || e.key === "x" && false) { w.press("a"); e.preventDefault(); }
+  else if (e.key === "Escape" || e.key === "x") w.press("b");
+});
+addEventListener("keyup", (e) => { if (keymap[e.key] && worlds.report) worlds.report.keys[keymap[e.key]] = false; });
+
+(document.fonts ? document.fonts.load("8px 'Press Start 2P'") : Promise.resolve()).catch(() => {}).then(() => {
+  buildStatic();
+  worlds.code = makeConsole(document.getElementById("dock-code"), "code");
+  worlds.report = makeConsole(document.getElementById("dock-report"), "report");
+  renderLog(worlds.report);
+  worlds.report.say("Tinkr", ["Welcome to the island! Your AI said 4 things. 3 of them aren't true.", "Walk to anyone with a red ! and press A to hear what they found."]);
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const w = worlds[active]; w.step(dt); w.draw();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  playLoop(worlds.code);
+});
+</script>
+</body>
+</html>

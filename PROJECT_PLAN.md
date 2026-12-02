@@ -239,3 +239,10 @@ Record outside help here for the submission write-up.
   says it is being fixed only when a hook ran, and otherwise where the evidence is saved. Confirmed
   the template carries the mockup's even lawn and easier controls. Claude Code reran tests,
   typecheck and the demo, checked the report has no agent names, and opened the real report.
+- Dec 2, Claude Code: second design direction, `design/mockups/pixel-quest.html` (mockup only, demo
+  data). 8-bit pixel art on an original retro handheld ("Tinkr Pocket"). Screen 1 shows Tinkr inside
+  a coding editor: your AI says it's done, the crew checks each claim on the console, an alert pops,
+  the proof goes back to the AI, the AI fixes storage.mjs (diff shown), Tinkr rechecks, quest
+  complete. Screen 2 is the report as a walkable pixel island (arrow keys, D-pad, click) with crew
+  dialog boxes and a quest log (claims as quests, hearts as the truth score). Original pixel sprites
+  and an original chiptune in E minor, all drawn and synthesized in code.
