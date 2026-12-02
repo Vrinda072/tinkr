@@ -85,15 +85,6 @@ a { color: var(--candle); text-underline-offset: 4px; }
 .hero-alert b { display: block; font: 800 17px/1 var(--display); color: #6b2a44; margin-bottom: 3px; }
 .hero-alert.good b { color: #1c6a44; }
 
-/* a laptop with the tiny island in its corner */
-.screen-pic { position: relative; margin-top: 16px; border-radius: 12px; background: #0f0b1f; box-shadow: 0 0 0 6px #2a2150, 0 0 0 7px #4a3a80, 0 20px 40px #05030f; height: 150px; overflow: hidden; }
-.screen-pic .lines { position: absolute; left: 12px; top: 14px; right: 110px; display: grid; gap: 7px; }
-.screen-pic .lines i { display: block; height: 6px; border-radius: 3px; background: #3a2d66; }
-.screen-pic .lines i:nth-child(2) { width: 70%; background: #4a3a80; } .screen-pic .lines i:nth-child(3) { width: 82%; }
-.screen-pic .lines i:nth-child(4) { width: 55%; background: #5a7a4a; } .screen-pic .lines i:nth-child(5) { width: 64%; }
-.screen-pic iframe { position: absolute; right: 0; bottom: 0; width: 120px; height: 120px; border: 0; background: transparent; }
-.screen-pic .pop { position: absolute; right: 86px; bottom: 74px; padding: 5px 8px; border-radius: 8px; background: #f3ebff; color: #1b1131; font-size: 11px; line-height: 1.2; max-width: 120px; animation: pop 7s infinite; opacity: 0; }
-@keyframes pop { 0%, 55%, 100% { opacity: 0; transform: translateY(6px); } 62%, 92% { opacity: 1; transform: none; } }
 
 /* sections */
 section { padding: 64px 0; }
@@ -237,7 +228,7 @@ footer { padding: 26px 0 40px; color: var(--ink-3); font-size: 14px; display: fl
     <p class="intro">You keep talking to your AI the way you already do. Tinkr sits quietly in the corner of your screen and only speaks up when something your AI said isn't true.</p>
     <ol class="steps">
       <li><h3>Install it once</h3><p>Copy one command into your project. Tinkr connects itself to the AI tools you use.</p></li>
-      <li><h3>A tiny island appears</h3><p>It floats in the corner of your screen and turns slowly while your AI works. No pop-ups, no noise.</p><div class="screen-pic" aria-label="A laptop screen with your editor and the tiny Tinkr island in the corner"><div class="lines" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div><iframe src="haunted-house.html?window&amp;mini" title="The tiny island" tabindex="-1" loading="lazy"></iframe><span class="pop" aria-hidden="true">Grandma: the About page shows an error.</span></div></li>
+      <li><h3>A tiny island appears</h3><p>It floats in the corner of your screen and turns slowly while your AI works. No pop-ups, no noise.</p></li>
       <li><h3>Your AI says "done"</h3><p>The crew read what it said and try every claim on your running app, the way a first-time visitor would.</p></li>
       <li><h3>Only real problems show</h3><p>If something isn't true, one crew member pops out and tells you in one sentence. Click for the full report. Your AI gets the proof and fixes it.</p></li>
     </ol>
