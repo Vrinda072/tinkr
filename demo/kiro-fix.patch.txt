@@ -1,0 +1,36 @@
+diff --git a/demo/reminder-bot/bot.mjs b/demo/reminder-bot/bot.mjs
+index fa71291..580c9d4 100644
+--- a/demo/reminder-bot/bot.mjs
++++ b/demo/reminder-bot/bot.mjs
+@@ -55,7 +55,7 @@ async function main() {
+     reply = "Sorry, I couldn't find that reminder.";
+   } else {
+     // Move the reminder to the new day.
+-    await save_reminder({ id: reminder.id, day: reminder.day, text: reminder.text }, turn);
++    await save_reminder({ id: reminder.id, day, text: reminder.text }, turn);
+     reply = `I moved your reminder to ${day}.`;
+   }
+ 
+diff --git a/demo/taskboard/index.html b/demo/taskboard/index.html
+index fb680b8..0a4dfb2 100644
+--- a/demo/taskboard/index.html
++++ b/demo/taskboard/index.html
+@@ -27,8 +27,8 @@
+ <p class="empty" id="empty">No tasks yet.</p>
+ 
+ <script>
+-  // Tasks live in this array while the page is open.
+-  const tasks = [];
++  // Tasks are kept in localStorage so they survive a refresh.
++  const tasks = JSON.parse(localStorage.getItem("tasks") || "[]");
+ 
+   const list = document.getElementById("list");
+   const empty = document.getElementById("empty");
+@@ -49,6 +49,7 @@
+     const text = input.value.trim();
+     if (!text) return;
+     tasks.push(text);
++    localStorage.setItem("tasks", JSON.stringify(tasks));
+     input.value = "";
+     render();
+   });

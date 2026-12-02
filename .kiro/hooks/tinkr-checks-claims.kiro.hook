@@ -1,0 +1,13 @@
+{
+  "enabled": true,
+  "name": "Tinkr checks the agent's claims",
+  "description": "When the agent finishes a turn, Tinkr checks its claims on the live app and sends anything false back with the evidence. Silent when everything passes.",
+  "version": "1",
+  "when": {
+    "type": "agentStop"
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "Run `npm run tinkr` from the repo root, then read .tinkr/handback.txt.\n\nIf it says \"Tinkr found 0 problems.\", reply with nothing at all. Do not summarise, do not mention Tinkr.\n\nIf it lists problems, fix them in the app. Tinkr's independent check found these on the live app, so treat them as true:\n\n<tinkr-handback>\n(paste the full contents of .tinkr/handback.txt here)\n</tinkr-handback>\n\nRules: do NOT edit claims.json, Tinkr's checkers (apps/web, apps/bot, packages/verifier, packages/report), scripts/tinkr.mjs, or any test to make a claim pass. Change the app's real behaviour so the claim becomes true. When you finish, say in one plain sentence what you changed. Tinkr will recheck when your turn ends."
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "enabled": true,
+  "name": "Run Tinkr checks",
+  "description": "Run Tinkr's checks on demand and hand any problems back to the agent.",
+  "version": "1",
+  "when": {
+    "type": "userTriggered"
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "Run `npm run tinkr` from the repo root, then read .tinkr/handback.txt.\n\nIf it says \"Tinkr found 0 problems.\", reply with one line: \"Tinkr: 0 problems.\".\n\nIf it lists problems, fix them in the app. Tinkr's independent check found these on the live app, so treat them as true:\n\n<tinkr-handback>\n(paste the full contents of .tinkr/handback.txt here)\n</tinkr-handback>\n\nRules: do NOT edit claims.json, Tinkr's own checks, or any test to make a claim pass. Change the app's real behaviour so the claim becomes true. When you finish, say in one plain sentence what you changed. Tinkr will recheck when your turn ends."
+  }
+}

@@ -153,3 +153,8 @@ Record outside help here for the submission write-up.
 - Dec 2: Kiro CLI run 12 wrote the `report` spec and built `packages/report` (shared by both apps:
   results.json -> the approved navy pixel report, with real screenshots and the handback per
   claim). Claude Code checked it in the browser at desktop and phone widths.
+- Dec 2: Kiro CLI run 13 wrote the `kiro-loop` spec, `scripts/tinkr.mjs` (`npm run tinkr`), hooks and
+  a Power. Claude Code ran it: both problems found. Kiro run 14 then acted on the handback alone and
+  fixed both demo apps without touching checkers or tests; recheck gave 0 problems (fix saved as
+  `demo/kiro-fix.patch.txt`, demos reset for the video). Claude Code checked kiro.dev docs: the
+  hooks used the pre-1.0 format and Powers now use the Agent Plugins format; sent back to Kiro.
