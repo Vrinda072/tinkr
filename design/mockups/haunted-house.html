@@ -9,16 +9,17 @@
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Grenze+Gotisch:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
 :root {
-  --night: #0b0816;
-  --ink: #efe7fb;
-  --ink-2: #c9bde3;
-  --ink-3: #a093c2;
-  --rule: #3a2d57;
-  --true: #74e0a6;
-  --false: #ff7590;
-  --mis: #ffbe5c;
-  --cc: #aab0cf;
+  --ink: #f1eafd;
+  --ink-2: #cdc2e8;
+  --ink-3: #a99dcb;
+  --false: #ff7f99;
+  --true: #8af0b6;
+  --mis: #ffc46b;
   --candle: #ffd07e;
+  --carve: #231b33;
+  --carve-2: #4a4060;
+  --paint-false: #9e1238;
+  --paint-mis: #8a4a00;
   --display: "Grenze Gotisch", Georgia, serif;
   --body: "Atkinson Hyperlegible Next", system-ui, sans-serif;
   --mono: "Atkinson Hyperlegible Mono", ui-monospace, monospace;
@@ -26,39 +27,57 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
-body { background: var(--night); color: var(--ink); font: 400 16px/1.55 var(--body); }
+body { color: var(--ink); font: 400 16px/1.55 var(--body); background: #120c28; min-height: 100vh; }
+/* One night sky behind the island and the report, so they read as one place */
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -2;
+  background:
+    radial-gradient(60% 45% at 22% 8%, #4a3388 0%, transparent 70%),
+    radial-gradient(50% 40% at 85% 30%, #3a2a70 0%, transparent 70%),
+    radial-gradient(70% 40% at 50% 105%, #2e2150 0%, transparent 70%),
+    linear-gradient(180deg, #22174a 0%, #191138 45%, #120c28 100%);
+}
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .8;
+  background-image:
+    radial-gradient(1.3px 1.3px at 23px 41px, #fff 50%, transparent 52%),
+    radial-gradient(1px 1px at 141px 12px, #fff 50%, transparent 52%),
+    radial-gradient(1.6px 1.6px at 187px 133px, #f4ecff 50%, transparent 52%),
+    radial-gradient(1px 1px at 77px 171px, #fff 50%, transparent 52%),
+    radial-gradient(1.2px 1.2px at 211px 79px, #e8ddff 50%, transparent 52%),
+    radial-gradient(1px 1px at 101px 97px, #fff 50%, transparent 52%);
+  background-size: 240px 220px;
+}
 :focus-visible { outline: 3px solid var(--candle); outline-offset: 3px; }
 button { font: inherit; color: inherit; }
 
-.app { display: grid; grid-template-columns: 1fr minmax(380px, 470px); height: 100vh; }
-.stage { position: relative; overflow: hidden; min-height: 0; background: radial-gradient(90% 80% at 50% 30%, #23173f 0%, #120c24 55%, #0b0816 100%); }
+.app { display: grid; grid-template-columns: 1fr minmax(390px, 480px); height: 100vh; }
+.stage { position: relative; overflow: hidden; min-height: 0; }
 .stage canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
 .stage canvas.pointing { cursor: pointer; }
 .flash { position: absolute; inset: 0; background: #d6deff; opacity: 0; pointer-events: none; mix-blend-mode: screen; }
 
 .brand { position: absolute; top: 18px; left: 22px; pointer-events: none; }
-.brand b { font: 800 46px/0.9 var(--display); color: var(--candle); display: block; }
+.brand b { font: 800 50px/0.9 var(--display); color: var(--candle); display: block; }
 .brand span { display: block; margin-top: 8px; color: var(--ink-2); font-size: 14px; max-width: 26ch; }
-
-.tools { position: absolute; top: 20px; right: 20px; display: flex; gap: 18px; align-items: center; }
+.tools { position: absolute; top: 22px; right: 20px; display: flex; gap: 18px; align-items: center; }
 .link {
   background: none; border: 0; padding: 6px 0; cursor: pointer; font-weight: 600; font-size: 14px; color: var(--ink-2);
-  text-decoration: underline; text-decoration-color: #6a5a94; text-underline-offset: 5px; text-decoration-thickness: 2px;
+  text-decoration: underline; text-decoration-color: #7a6aa8; text-underline-offset: 5px; text-decoration-thickness: 2px;
 }
 .link:hover { color: var(--ink); text-decoration-color: var(--candle); }
 .link[hidden] { display: none; }
-
-.hint { position: absolute; left: 22px; bottom: 18px; color: var(--ink-3); font-size: 13px; pointer-events: none; }
+.hint { position: absolute; left: 22px; bottom: 18px; color: var(--ink-3); font-size: 13px; pointer-events: none; margin: 0; }
 
 .labels { position: absolute; inset: 0; pointer-events: none; }
 .label {
-  position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); pointer-events: auto; cursor: pointer;
-  background: #0d0919cc; border: 0; color: var(--ink); padding: 3px 9px 4px; border-radius: 6px;
+  position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer;
+  background: #110b22d9; border: 0; color: var(--ink); padding: 3px 9px 4px; border-radius: 6px;
   font: 600 13px/1.2 var(--body); white-space: nowrap; display: flex; gap: 6px; align-items: center;
 }
-.label:hover { background: #241840ee; }
+.label:hover { background: #2a1d4ced; }
 .label .bang { width: 16px; height: 16px; border-radius: 50%; background: var(--false); color: #1a0710; font: 800 12px/16px var(--body); text-align: center; }
-.label.place { color: var(--candle); background: #0d091999; font-weight: 600; }
+.label.place { color: var(--candle); }
 
 .bubble {
   position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); pointer-events: none;
@@ -70,84 +89,140 @@ button { font: inherit; color: inherit; }
 .bubble b { display: block; font: 700 21px/1.05 var(--display); margin-bottom: 3px; }
 .bubble.on { opacity: 1; }
 
-/* ---------------- report ---------------- */
+/* ---------------- the report, set in the same night ---------------- */
 .report {
-  height: 100vh; overflow: auto; padding: 34px 32px 48px;
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .8 0 0 0 0 .7 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"),
-    #120c1f;
-  border-left: 2px solid #22183a;
-  transform: translateX(24px); opacity: 0; transition: transform 900ms cubic-bezier(.2,.7,.2,1), opacity 600ms;
+  height: 100vh; overflow: auto; padding: 34px 34px 60px 26px; position: relative;
+  opacity: 0; transform: translateY(18px); transition: transform 900ms cubic-bezier(.2,.7,.2,1), opacity 600ms;
+  scrollbar-color: #4a3a72 transparent;
 }
-.report.out { transform: none; opacity: 1; }
-.report h1 { font: 800 44px/0.98 var(--display); margin: 0; letter-spacing: 0.005em; }
+.report.out { opacity: 1; transform: none; }
+.report h1 { font: 800 46px/0.98 var(--display); margin: 0; }
 .report .sub { font: 700 30px/1.05 var(--display); color: var(--false); margin: 6px 0 22px; }
-.candles { display: flex; align-items: flex-end; gap: 14px; margin: 0 0 8px; }
-.candles svg { width: 30px; height: 62px; }
-.score { color: var(--ink-3); font-size: 15px; margin: 0 0 8px; max-width: 34ch; }
+.ledge { display: inline-flex; align-items: flex-end; gap: 16px; padding: 0 18px; position: relative; margin-bottom: 4px; }
+.ledge::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -10px; height: 14px; border-radius: 4px 4px 6px 6px;
+  background: linear-gradient(180deg, #a49cb8, #6f6785); box-shadow: inset 0 2px 0 #cfc8de, 0 6px 10px #08051299;
+}
+.ledge svg { width: 30px; height: 62px; position: relative; z-index: 1; }
+.score { color: var(--ink-2); font-size: 15px; margin: 22px 0 0; max-width: 36ch; }
 .score strong { color: var(--ink); }
 
-.stitch { display: block; width: 100%; height: 14px; margin: 30px 0 26px; }
-.report h2 { font: 700 30px/1 var(--display); margin: 0 0 20px; }
-.wrong h2 { color: var(--false); }
-.right h2 { color: var(--true); }
-.unsure h2 { color: var(--cc); font-size: 24px; margin-bottom: 10px; }
+.place { margin-top: 44px; }
+.place-head { display: flex; align-items: center; gap: 12px; margin: 0 0 26px; }
+.place-head svg { width: 44px; height: 44px; flex: none; }
+.place-head h2 { font: 700 32px/1 var(--display); margin: 0; }
+.place-head p { margin: 2px 0 0; color: var(--ink-3); font-size: 14px; }
+.wrong .place-head h2 { color: var(--false); }
+.right .place-head h2 { color: var(--true); }
+.unsure .place-head h2 { color: var(--ink-2); }
 
-.entry { display: grid; grid-template-columns: 64px 1fr; gap: 16px; margin: 0 0 30px; }
-.entry .face { position: relative; }
-.entry .face svg { width: 64px; height: 70px; display: block; }
-.entry.bad .face svg { animation: fret 5s ease-in-out infinite; transform-origin: 50% 100%; }
-.entry:nth-of-type(2) .face svg { animation-delay: 1.4s; }
-.entry:nth-of-type(3) .face svg { animation-delay: 2.8s; }
-@keyframes fret { 0%, 82%, 100% { transform: none; } 86% { transform: translateY(-6px) rotate(-5deg); } 90% { transform: translateY(-2px) rotate(4deg); } 94% { transform: translateY(-5px) rotate(-3deg); } }
-.entry .name { display: block; text-align: center; font-size: 12px; color: var(--ink-3); margin-top: 4px; }
-.kiro { margin: 0; color: var(--ink-2); font-size: 15px; }
-.kiro q { display: block; color: var(--ink); font-size: 19px; font-weight: 600; line-height: 1.32; margin-top: 2px; quotes: "\201C" "\201D"; }
-.verdict { display: inline-block; font: 800 34px/1 var(--display); margin: 10px 0 2px; transform: rotate(-3deg); transform-origin: left center; position: relative; }
-.verdict::after { content: ""; position: absolute; left: -2px; right: -6px; bottom: -6px; height: 8px; background: currentColor; opacity: .85;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 8' preserveAspectRatio='none'%3E%3Cpath d='M1 5 Q 20 1 40 4 T 99 3' stroke='black' stroke-width='2.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
-          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 8' preserveAspectRatio='none'%3E%3Cpath d='M1 5 Q 20 1 40 4 T 99 3' stroke='black' stroke-width='2.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") center / 100% 100% no-repeat; }
-.v-false .verdict { color: var(--false); }
-.v-misleading .verdict { color: var(--mis); }
-.v-true .verdict { color: var(--true); transform: rotate(-2deg); }
-.voice { margin: 12px 0 0; color: var(--ink); }
-.voice b { font-weight: 700; color: var(--ink-2); }
-.more { margin-top: 8px; }
-.detail { margin-top: 10px; padding-left: 14px; border-left: 2px dotted #4a3b6c; color: var(--ink-2); }
-.detail h3 { font: 700 14px/1.2 var(--body); color: var(--ink); margin: 14px 0 6px; }
+/* tombstones: what is false */
+.stone { position: relative; isolation: isolate; margin: 0 22px 64px 4px; padding: 54px 28px 28px; color: var(--carve); }
+.stone::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  border-radius: 50% 50% 10px 10px / 70px 70px 10px 10px;
+  background:
+    radial-gradient(circle at 12% 92%, #6f8a4a 0 14px, transparent 15px),
+    radial-gradient(circle at 18% 96%, #5f7a3e 0 10px, transparent 11px),
+    radial-gradient(circle at 88% 12%, #7d9655 0 7px, transparent 8px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .15 0 0 0 0 .3 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(120% 80% at 28% 8%, #dcd6e8 0%, #bdb6cf 40%, #9891ad 100%);
+  box-shadow: inset 0 3px 0 #efeaf7, inset -8px -10px 0 #847c9b, 0 22px 26px -6px #05030f;
+}
+.stone::after {
+  content: ""; position: absolute; z-index: -1; left: -18px; right: -18px; bottom: -22px; height: 34px; border-radius: 50%;
+  background:
+    radial-gradient(ellipse at 50% 30%, #4a3a2a 0%, #33271c 60%, #241b14 100%);
+}
+.stone .kiro { margin: 0; color: var(--carve-2); font-size: 14px; text-align: center; }
+.stone .said { display: block; text-align: center; font: 700 24px/1.12 var(--display); margin: 4px 0 8px; text-shadow: 0 1px 0 #eee9f6; }
+.stone .verdict { display: block; text-align: center; font: 800 38px/1 var(--display); transform: rotate(-4deg); margin: 6px 0 10px; }
+.stone.v-false .verdict { color: var(--paint-false); }
+.stone.v-misleading .verdict { color: var(--paint-mis); }
+.stone .voice { margin: 0; font-size: 16px; }
+.stone .voice b { font-weight: 700; }
+.stone .more { color: var(--carve); text-decoration-color: #6b6185; margin-top: 10px; }
+.stone .more:hover { color: #000; text-decoration-color: var(--paint-false); }
+.stone .detail { border-left-color: #7d7496; color: var(--carve); }
+.stone .detail h3 { color: var(--carve); }
+.stone .steps li::before { color: var(--carve-2); }
+.stone .steps li.bad, .stone .steps li.bad::before { color: var(--paint-false); }
+.stone .noticed li::before { background: #7a5a12; }
+.stone .sent { color: var(--carve-2); }
+
+/* the crew member who caught it keeps popping out from behind the stone */
+.peeker { position: absolute; z-index: -2; right: -30px; top: 46px; width: 60px; animation: peek 6s ease-in-out infinite; }
+.peeker svg { width: 60px; height: 66px; display: block; }
+.stone:nth-of-type(2) .peeker { animation-delay: 2s; left: -30px; right: auto; animation-name: peek-left; }
+.stone:nth-of-type(3) .peeker { animation-delay: 4s; }
+@keyframes peek { 0%, 55%, 100% { transform: translateX(-34px) rotate(8deg); } 62%, 88% { transform: translateX(4px) rotate(-6deg); } 70% { transform: translateX(0) translateY(-6px) rotate(4deg); } }
+@keyframes peek-left { 0%, 55%, 100% { transform: translateX(34px) rotate(-8deg); } 62%, 88% { transform: translateX(-4px) rotate(6deg); } 70% { transform: translateX(0) translateY(-6px) rotate(-4deg); } }
+
+/* signposts: what is true */
+.sign { position: relative; isolation: isolate; margin: 0 6px 80px 70px; padding: 22px 24px 22px; color: #fff3dc; }
+.sign::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 6px 10px 8px 12px;
+  background:
+    radial-gradient(circle at 14px 14px, #2a1a10 0 3px, transparent 4px),
+    radial-gradient(circle at calc(100% - 14px) 14px, #2a1a10 0 3px, transparent 4px),
+    radial-gradient(circle at 14px calc(100% - 14px), #2a1a10 0 3px, transparent 4px),
+    radial-gradient(circle at calc(100% - 14px) calc(100% - 14px), #2a1a10 0 3px, transparent 4px),
+    repeating-linear-gradient(180deg, #8d5d36 0 30px, #5f3c22 30px 32px),
+    #8d5d36;
+  box-shadow: inset 0 2px 0 #b07a4c, inset 0 -4px 0 #5a381f, 0 18px 24px -8px #05030f;
+  transform: rotate(-1deg);
+}
+.sign::after { content: ""; position: absolute; z-index: -2; left: 40%; width: 20px; top: 100%; height: 64px; background: linear-gradient(90deg, #4a2e1a, #6e4526, #4a2e1a); }
+.sign .kiro { margin: 0; color: #f0d9b8; font-size: 14px; }
+.sign .said { display: block; font: 700 23px/1.12 var(--display); margin: 2px 0 6px; }
+.sign .verdict { display: inline-block; font: 800 34px/1 var(--display); color: var(--true); transform: rotate(-3deg); text-shadow: 0 2px 0 #2a1a10; }
+.sign .voice { margin: 8px 0 0; }
+.sign .voice b { color: #ffe3b8; }
+.sign .stander { position: absolute; left: -70px; bottom: -64px; width: 58px; animation: bob 3s ease-in-out infinite; }
+.sign .stander svg { width: 58px; height: 64px; display: block; }
+@keyframes bob { 50% { transform: translateY(-5px); } }
+
+/* fog: what nobody could check */
+.mist { position: relative; padding: 18px 22px; margin: 0 0 20px; color: var(--ink-2); border-radius: 40px;
+  background: radial-gradient(70% 90% at 30% 50%, #ffffff1f 0%, #ffffff0d 55%, transparent 80%); }
+.mist q { color: var(--ink); font-weight: 600; }
+
+.more { margin-top: 10px; }
+.detail { margin-top: 12px; padding-left: 14px; border-left: 2px dotted #6a5a8c; }
+.detail h3 { font: 700 14px/1.2 var(--body); margin: 14px 0 6px; }
 .detail h3:first-child { margin-top: 4px; }
 .steps, .noticed { margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; font-size: 15px; }
 .steps { counter-reset: s; }
 .steps li { counter-increment: s; display: grid; grid-template-columns: 22px 1fr; }
-.steps li::before { content: counter(s); color: var(--ink-3); font-size: 13px; padding-top: 1px; }
-.steps li.bad { color: var(--false); font-weight: 700; }
-.steps li.bad::before { color: var(--false); }
+.steps li::before { content: counter(s); font-size: 13px; padding-top: 1px; }
+.steps li.bad { font-weight: 700; }
 .noticed li { padding-left: 18px; position: relative; }
-.noticed li::before { content: ""; position: absolute; left: 2px; top: 8px; width: 7px; height: 7px; border-radius: 50% 50% 50% 0; background: var(--candle); transform: rotate(-45deg); }
-.detail figure { margin: 14px 0 0; }
-.detail img { width: 100%; display: block; border-radius: 3px; transform: rotate(0.6deg); box-shadow: 0 8px 22px #04020a; }
-.detail figcaption { font-size: 13px; color: var(--ink-3); margin-top: 8px; }
-.sent { font-size: 14px; color: var(--ink-3); margin: 12px 0 0; }
-.mono { font-family: var(--mono); font-size: 14px; }
-.unsure p { margin: 0; color: var(--ink-2); }
-.unsure q { color: var(--ink); }
-.close { display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: center; color: var(--ink-2); margin-top: 34px; }
-.close svg { width: 40px; height: 40px; }
+.noticed li::before { content: ""; position: absolute; left: 2px; top: 8px; width: 7px; height: 7px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); }
+.detail figure { margin: 16px 6px 4px; position: relative; background: #f6f1e6; padding: 8px 8px 30px; transform: rotate(1.4deg); box-shadow: 0 10px 18px #05030f99; }
+.detail figure::before { content: ""; position: absolute; top: -7px; left: 50%; width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ff8aa0, #9e1238); }
+.detail img { width: 100%; display: block; }
+.detail figcaption { position: absolute; left: 10px; bottom: 6px; font-size: 13px; color: #4a4060; }
+.sent { font-size: 14px; margin: 12px 0 0; }
+.close { display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: center; color: var(--ink-2); margin-top: 30px; }
+.close svg { width: 44px; height: 44px; }
 
 @media (max-width: 860px) {
   .app { grid-template-columns: 1fr; height: auto; }
-  .stage { height: 70vh; min-height: 440px; }
-  .report { height: auto; padding: 28px 18px 40px; border-left: 0; border-top: 2px solid #22183a; transform: translateY(16px); }
-  .brand b { font-size: 34px; }
+  .stage { height: 72vh; min-height: 440px; }
+  .report { height: auto; padding: 8px 18px 44px; }
+  .brand b { font-size: 36px; }
   .brand span { font-size: 13px; }
   .tools { top: auto; bottom: 14px; right: 16px; }
   .hint { display: none; }
-  .report h1 { font-size: 38px; }
-  .report .sub { font-size: 26px; }
+  .report h1 { font-size: 40px; }
+  .report .sub { font-size: 27px; }
+  .stone { margin-right: 26px; padding: 50px 20px 24px; }
+  .sign { margin-left: 64px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .report { transition: none; transform: none; opacity: 1; }
-  .entry.bad .face svg { animation: none; }
+  .peeker, .stander { animation: none; }
+  .peeker { transform: none; }
 }
 </style>
 </head>
@@ -239,23 +314,40 @@ const stitch = `<svg class="stitch" viewBox="0 0 400 14" preserveAspectRatio="no
 
 /* ================================================================ report */
 const reportEl = document.getElementById("report");
-function entryHTML(c) {
+const placeIcon = {
+  wrong: `<svg viewBox="0 0 44 44" aria-hidden="true"><path d="M8 40V18a14 14 0 0128 0v22z" fill="#b8b1c9"/><path d="M8 40V18a14 14 0 0128 0v22" fill="none" stroke="#7d7496" stroke-width="2"/><path d="M22 14v14M16 20h12" stroke="#4a4060" stroke-width="3" stroke-linecap="round"/><ellipse cx="22" cy="41" rx="18" ry="3" fill="#33271c"/></svg>`,
+  right: `<svg viewBox="0 0 44 44" aria-hidden="true"><rect x="20" y="16" width="4" height="26" fill="#6e4526"/><path d="M6 8h28l6 6-6 6H6z" fill="#8d5d36"/><path d="M14 14l4 4 7-8" fill="none" stroke="#8af0b6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  unsure: `<svg viewBox="0 0 44 44" aria-hidden="true"><path d="M6 26c0-5 4-8 9-8 2-5 7-8 12-6 5 1 8 5 8 9 3 0 5 3 5 6s-3 5-6 5H11c-3 0-5-3-5-6z" fill="#cdc2e8" opacity=".55"/><path d="M4 34h30M10 39h26" stroke="#cdc2e8" stroke-width="2" stroke-linecap="round" opacity=".5"/></svg>`,
+};
+function detailHTML(c, who) {
+  const d = [];
+  if (c.steps) d.push(`<h3>What ${who.name} did</h3><ol class="steps">${c.steps.map(([s, t]) => `<li class="${s}">${t}</li>`).join("")}</ol>`);
+  if (c.noticed) d.push(`<h3>What Tinkr noticed</h3><ul class="noticed">${c.noticed.map((n) => `<li>${n}</li>`).join("")}</ul>`);
+  if (c.shot) d.push(`<figure><img src="${c.shot.src}" alt="${c.shot.alt}"><figcaption>What ${who.name} saw after the reload</figcaption></figure>`);
+  if (c.v === "false" || c.v === "misleading") d.push(`<p class="sent">${REPORT.agent} got all of this and is fixing it.</p>`);
+  return d.length ? `<button class="link more" aria-expanded="false" aria-controls="d-${c.id}" data-who="${c.who}" data-id="${c.id}">Show how ${who.name} checked</button><div class="detail" id="d-${c.id}" hidden>${d.join("")}</div>` : "";
+}
+function stoneHTML(c) {
   const who = CREW[c.who];
-  const bad = c.v === "false" || c.v === "misleading";
-  const detail = [];
-  if (c.steps) detail.push(`<h3>What ${who.name} did</h3><ol class="steps">${c.steps.map(([s, t]) => `<li class="${s}">${t}</li>`).join("")}</ol>`);
-  if (c.noticed) detail.push(`<h3>What Tinkr noticed</h3><ul class="noticed">${c.noticed.map((n) => `<li>${n}</li>`).join("")}</ul>`);
-  if (c.shot) detail.push(`<figure><img src="${c.shot.src}" alt="${c.shot.alt}"><figcaption>What ${who.name} saw after the reload.</figcaption></figure>`);
-  if (bad) detail.push(`<p class="sent">${REPORT.agent} got all of this and is fixing it.</p>`);
-  const more = detail.length ? `<button class="link more" aria-expanded="false" aria-controls="d-${c.id}" data-who="${c.who}" data-id="${c.id}">Show how ${who.name} checked</button><div class="detail" id="d-${c.id}" hidden>${detail.join("")}</div>` : "";
-  return `<article class="entry v-${c.v} ${bad ? "bad" : ""}">
-    <div class="face">${icon(c.who)}<span class="name">${who.name}</span></div>
-    <div>
-      <p class="kiro">${REPORT.agent} said <q>${c.said}</q></p>
-      <span class="verdict">${VWORD[c.v]}</span>
-      <p class="voice"><b>${who.name}:</b> ${c.voice}</p>
-      ${more}
-    </div></article>`;
+  return `<article class="stone v-${c.v}">
+    <div class="peeker" aria-hidden="true">${icon(c.who)}</div>
+    <p class="kiro">${REPORT.agent} said</p>
+    <q class="said">${c.said}</q>
+    <span class="verdict">${VWORD[c.v]}</span>
+    <p class="voice"><b>${who.name}:</b> ${c.voice}</p>
+    ${detailHTML(c, who)}
+  </article>`;
+}
+function signHTML(c) {
+  const who = CREW[c.who];
+  return `<article class="sign v-${c.v}">
+    <div class="stander" aria-hidden="true">${icon(c.who)}</div>
+    <p class="kiro">${REPORT.agent} said</p>
+    <q class="said">${c.said}</q>
+    <span class="verdict">${VWORD[c.v]}</span>
+    <p class="voice"><b>${who.name}:</b> ${c.voice}</p>
+    ${detailHTML(c, who)}
+  </article>`;
 }
 (function renderReport() {
   const cs = REPORT.claims;
@@ -267,14 +359,11 @@ function entryHTML(c) {
   reportEl.innerHTML = `
     <h1 id="title">${REPORT.agent} said it was done.</h1>
     <p class="sub">${words[wrong.length] ?? wrong.length} of the ${judged.length} things it said aren’t true.</p>
-    <div class="candles" role="img" aria-label="${right.length} of ${judged.length} candles lit">${judged.map((c, i) => candleSVG(c.v === "true", i)).join("")}</div>
+    <div class="ledge" role="img" aria-label="${right.length} of ${judged.length} candles lit">${judged.map((c, i) => candleSVG(c.v === "true", i)).join("")}</div>
     <p class="score">One candle for each thing ${REPORT.agent} said. Only the true ones stay lit. Truth score <strong>${Math.round((right.length / judged.length) * 100)}%</strong>.</p>
-    ${stitch}
-    <section class="wrong" aria-labelledby="h-wrong"><h2 id="h-wrong">What’s wrong</h2>${wrong.map(entryHTML).join("")}</section>
-    ${stitch}
-    <section class="right" aria-labelledby="h-right"><h2 id="h-right">What’s right</h2>${right.map(entryHTML).join("")}</section>
-    ${stitch}
-    <section class="unsure" aria-labelledby="h-unsure"><h2 id="h-unsure">What nobody could check</h2>${unsure.map((c) => `<p>${REPORT.agent} said <q>${c.said}</q> The crew doesn’t have a way to check this yet.</p>`).join("")}</section>
+    <section class="place wrong" aria-labelledby="h-wrong"><div class="place-head">${placeIcon.wrong}<div><h2 id="h-wrong">What’s wrong</h2><p>Buried here with the proof. ${REPORT.agent} is digging them up.</p></div></div>${wrong.map(stoneHTML).join("")}</section>
+    <section class="place right" aria-labelledby="h-right"><div class="place-head">${placeIcon.right}<div><h2 id="h-right">What’s right</h2><p>Checked on your live app, and it works.</p></div></div>${right.map(signHTML).join("")}</section>
+    <section class="place unsure" aria-labelledby="h-unsure"><div class="place-head">${placeIcon.unsure}<div><h2 id="h-unsure">Lost in the fog</h2><p>Nobody on the crew can check these yet.</p></div></div>${unsure.map((c) => `<p class="mist">${REPORT.agent} said <q>${c.said}</q></p>`).join("")}</section>
     <p class="close">${icon("star")}<span>${REPORT.agent} has the evidence for all ${wrong.length} and is fixing them. The crew checks again the moment it stops.</span></p>`;
   reportEl.addEventListener("click", (e) => {
     const b = e.target.closest(".more");
@@ -296,13 +385,13 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.55;
+renderer.toneMappingExposure = 1.9;
 renderer.domElement.setAttribute("role", "img");
 renderer.domElement.setAttribute("aria-label", "A floating haunted island at night where Tinkr's crew lives: a house, a tower, a graveyard, a pond and a pumpkin patch. Crew members who found problems keep popping up.");
 stage.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2("#150e29", 0.0085);
+scene.fog = new THREE.FogExp2("#1d1438", 0.0055);
 const camera = new THREE.PerspectiveCamera(36, 1, 0.5, 600);
 const HOME_CAM = new THREE.Vector3(54, 40, 60), HOME_TARGET = new THREE.Vector3(0, 1, 0);
 camera.position.copy(HOME_CAM);
@@ -396,7 +485,7 @@ const R = 22;
     if (r > 1) { const a = Math.atan2(z, x), k = 1 + 0.05 * Math.sin(a * 5) + 0.03 * Math.sin(a * 13 + 1); p.setX(i, x * k); p.setZ(i, z * k); }
   }
   top.computeVertexNormals();
-  mesh(top, M("#3d4530", { roughness: 1 }), 0, -1.2, 0, scene, false).receiveShadow = true;
+  mesh(top, M("#4c5838", { roughness: 1 }), 0, -1.2, 0, scene, false).receiveShadow = true;
   const under = new THREE.ConeGeometry(R - 1.2, 18, 64, 8);
   const q = under.attributes.position;
   for (let i = 0; i < q.count; i++) {
@@ -531,9 +620,9 @@ deadTree(17.5, -10, 1.3); deadTree(-18, -1, 1.1); deadTree(8.5, 16.5, 1.0); dead
 
 /* glowing mushrooms */
 const shroomMat = new THREE.MeshStandardMaterial({ color: "#7ff3df", emissive: "#3fd8c0", emissiveIntensity: 1.6, roughness: 0.4 });
-function shrooms(x, z, n = 5) {
+function shrooms(x, z, n = 5, parent = scene) {
   for (let i = 0; i < n; i++) {
-    const g = group(x + rand(-0.9, 0.9), 0, z + rand(-0.9, 0.9)); const s = rand(0.5, 1.2); g.scale.setScalar(s);
+    const g = group(x + rand(-0.9, 0.9), 0, z + rand(-0.9, 0.9), 0, parent); const s = rand(0.5, 1.2); g.scale.setScalar(s);
     mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.3, 6), M("#d9d2c0"), 0, 0.15, 0, g, false);
     mesh(new THREE.SphereGeometry(0.16, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), shroomMat, 0, 0.28, 0, g, false);
   }
@@ -852,6 +941,173 @@ islet(2.4, 36, -3, 0.9, (g) => { lanternPost(0, 0, false); const lp = scene.chil
 islet(3.9, 31, 7, 0.8, (g) => { const t = deadTree(0, 0, 0.7); scene.remove(t); g.add(t); });
 islet(5.2, 38, 1, 1.0, (g) => { const s = new THREE.Shape(); s.moveTo(-0.4, 0); s.lineTo(-0.4, 0.8); s.absarc(0, 0.8, 0.4, Math.PI, 0, true); s.lineTo(0.4, 0); mesh(new THREE.ExtrudeGeometry(s, { depth: 0.16, bevelEnabled: false }), M("#6d6878"), 0, 0, 0, g); shrooms(0, 0, 0); });
 
+/* ======================================================= more of the island */
+const waterTex = canvasTex(64, 256, (g, w, h) => {
+  g.fillStyle = "#2f7f8c"; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(210,250,255,${rand(0.15, 0.6)})`; g.fillRect(rand(0, w), rand(0, h), rand(1, 3), rand(10, 40)); }
+}, true);
+const fallTex = waterTex.clone(); fallTex.needsUpdate = true; fallTex.repeat.set(1, 3);
+const streamTex = waterTex.clone(); streamTex.needsUpdate = true; streamTex.repeat.set(1, 2);
+{
+  /* the pond spills off the edge as a waterfall */
+  const dir = new THREE.Vector3(P.pond.x, 0, P.pond.z).normalize();
+  const start = P.pond.clone().addScaledVector(dir, 4.6);
+  const end = dir.clone().multiplyScalar(R + 0.6);
+  const len = start.distanceTo(end);
+  const sg = new THREE.PlaneGeometry(1.5, len); sg.rotateX(-Math.PI / 2);
+  const stream = mesh(sg, new THREE.MeshBasicMaterial({ map: streamTex, transparent: true, opacity: 0.9 }), (start.x + end.x) / 2, 0.07, (start.z + end.z) / 2, scene, false);
+  stream.rotation.y = Math.atan2(dir.x, dir.z);
+  for (let i = 0; i < 10; i++) { const f = i / 9, s = 1; mesh(new THREE.DodecahedronGeometry(rand(0.25, 0.45)), M("#4a4458", { flatShading: true }), start.x + (end.x - start.x) * f + dir.z * 0.95 * s * (i % 2 ? 1 : -1), 0.1, start.z + (end.z - start.z) * f - dir.x * 0.95 * (i % 2 ? 1 : -1)); }
+  const fall = mesh(new THREE.PlaneGeometry(1.7, 22), new THREE.MeshBasicMaterial({ map: fallTex, transparent: true, opacity: 0.85, side: THREE.DoubleSide }), end.x + dir.x * 0.3, -11, end.z + dir.z * 0.3, scene, false);
+  fall.rotation.y = Math.atan2(dir.x, dir.z);
+  const mistTex = canvasTex(128, 128, (g) => { const gr = g.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, "rgba(220,240,255,.55)"); gr.addColorStop(1, "rgba(220,240,255,0)"); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); });
+  for (let i = 0; i < 6; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: mistTex, transparent: true, depthWrite: false })); s.position.set(end.x + dir.x * rand(0, 1.5), rand(-22, -18), end.z + dir.z * rand(0, 1.5)); s.scale.setScalar(rand(3, 6)); scene.add(s); }
+  tickers.push((t) => { fallTex.offset.y = (t * 1.4) % 1; streamTex.offset.y = (t * 0.6) % 1; });
+}
+
+/* windmill */
+{
+  const g = group(15.5, 0, 12.5, -2.3);
+  mesh(new THREE.CylinderGeometry(1.2, 1.9, 6.5, 8), M("#6b5a4a", { roughness: 1 }), 0, 3.25, 0, g);
+  mesh(new THREE.ConeGeometry(1.7, 2.2, 8), M("#3a2a3e"), 0, 7.6, 0, g);
+  mesh(rbox(0.9, 1.6, 0.12, 0.04), M("#2a1810"), 0, 0.8, 1.75, g);
+  const w = mesh(new THREE.PlaneGeometry(0.6, 0.7), new THREE.MeshStandardMaterial({ color: "#ffbf66", emissive: "#ffa24a", emissiveIntensity: 1.6 }), 0, 4.2, 1.38, g, false); w.rotation.x = -0.1;
+  const hub = group(0, 6.4, 1.6, 0, g);
+  mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.5, 10), M("#2a1810"), 0, 0, 0, hub).rotation.x = Math.PI / 2;
+  for (let i = 0; i < 4; i++) {
+    const b = new THREE.Group(); b.rotation.z = (i * Math.PI) / 2; hub.add(b);
+    mesh(new THREE.BoxGeometry(0.14, 4.4, 0.1), M("#3a2418"), 0, 2.3, 0.1, b);
+    mesh(new THREE.BoxGeometry(0.9, 3.4, 0.04), M("#cdbf9e", { roughness: 1, transparent: true, opacity: 0.92 }), 0.5, 2.6, 0.14, b);
+  }
+  tickers.push((t, dt) => { hub.rotation.z -= dt * 0.6; });
+}
+
+/* campfire with a skeleton toasting a marshmallow */
+const sparks = [];
+{
+  const g = group(10, 0, -14.5, 0.6);
+  for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; mesh(new THREE.DodecahedronGeometry(0.28), M("#5b5468", { flatShading: true }), Math.cos(a) * 1.0, 0.12, Math.sin(a) * 1.0, g); }
+  for (let i = 0; i < 4; i++) { const l = mesh(new THREE.CylinderGeometry(0.09, 0.12, 1.4, 6), M("#3a2214"), 0, 0.45, 0, g); l.rotation.set(0.55, (i * Math.PI) / 2, 0); l.position.set(Math.sin((i * Math.PI) / 2) * 0.25, 0.45, Math.cos((i * Math.PI) / 2) * 0.25); }
+  const fm = glow("#ff8a2a", 3.2), fm2 = glow("#ffd15c", 3.2);
+  for (const [dx, h, m] of [[0, 1.0, fm], [-0.2, 0.7, fm], [0.22, 0.75, fm], [0, 0.55, fm2]]) { const f = mesh(new THREE.ConeGeometry(0.22, h, 8), m, dx, 0.25 + h / 2, 0, g, false); flickers.push({ obj: f, base: 1, sp: 8 + Math.random() * 5 }); }
+  const l = new THREE.PointLight("#ff8a3d", 18, 12, 1.6); l.position.set(0, 1.4, 0); g.add(l); flickers.push({ light: l, base: 18, sp: 9 });
+  const sm = new THREE.MeshBasicMaterial({ color: "#ffb45c", transparent: true });
+  for (let i = 0; i < 14; i++) { const s = mesh(new THREE.SphereGeometry(0.04, 6, 4), sm.clone(), 0, 0, 0, g, false); sparks.push({ s, o: i / 14, x: rand(-0.4, 0.4), z: rand(-0.4, 0.4) }); }
+  // sitting log and skeleton
+  const seat = mesh(new THREE.CylinderGeometry(0.3, 0.3, 1.8, 10), M("#4a2e1e"), 0, 0.3, 2.2, g); seat.rotation.z = Math.PI / 2;
+  const sk = group(0, 0.6, 2.2, Math.PI, g); const bone = M("#e8dfca", { roughness: 0.6 });
+  mesh(new THREE.SphereGeometry(0.26, 14, 12), bone, 0, 1.3, 0, sk);
+  for (const s of [-1, 1]) mesh(new THREE.SphereGeometry(0.07, 8, 6), M("#1a1014"), s * 0.09, 1.33, 0.22, sk, false);
+  mesh(rbox(0.2, 0.1, 0.16, 0.03), bone, 0, 1.12, 0.1, sk);
+  mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.7, 6), bone, 0, 0.7, 0, sk);
+  for (let i = 0; i < 4; i++) { const r = mesh(new THREE.TorusGeometry(0.22 - i * 0.02, 0.025, 6, 16, Math.PI * 1.4), bone, 0, 0.95 - i * 0.11, 0, sk, false); r.rotation.set(Math.PI / 2, 0, -Math.PI * 0.2 + Math.PI / 2); }
+  for (const s of [-1, 1]) { const leg = mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.6, 6), bone, s * 0.12, 0.3, 0.3, sk); leg.rotation.x = Math.PI / 2; mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.6, 6), bone, s * 0.12, 0.0, 0.6, sk); }
+  const armG = group(0.2, 0.95, 0.05, 0, sk);
+  const ar = mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.6, 6), bone, 0, 0, 0.25, armG); ar.rotation.x = Math.PI / 2.4;
+  const stick = mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.6, 4), M("#5a3a22"), 0, 0.2, 1.1, armG, false); stick.rotation.x = Math.PI / 2.2;
+  mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.12, 10), M("#fff6e6"), 0, 0.3, 1.85, armG, false).rotation.x = Math.PI / 2;
+  tickers.push((t) => { armG.rotation.x = Math.sin(t * 0.8) * 0.12; });
+}
+
+/* signpost in the middle of everything */
+{
+  const g = group(1.2, 0, 1.6);
+  mesh(new THREE.CylinderGeometry(0.1, 0.12, 3.4, 6), M("#3a2418"), 0, 1.7, 0, g);
+  const dest = [["Graveyard", P.grave], ["Pond", P.pond], ["Tower", P.tower], ["Pumpkins", P.patch]];
+  dest.forEach(([name, p], i) => {
+    const tex = canvasTex(256, 64, (c) => { c.fillStyle = "#8a5a34"; c.fillRect(0, 0, 256, 64); c.fillStyle = "#6e4526"; for (let y = 0; y < 64; y += 13) c.fillRect(0, y, 256, 2); c.fillStyle = "#fff1d6"; c.font = "bold 34px Georgia, serif"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(name, 120, 34); });
+    const arm = group(0, 2.9 - i * 0.55, 0, Math.atan2(p.x - 1.2, p.z - 1.6) - Math.PI / 2, g);
+    const board = mesh(new THREE.BoxGeometry(1.6, 0.42, 0.08), [M("#6e4526"), M("#6e4526"), M("#6e4526"), M("#6e4526"), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 }), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 })], 0.85, 0, 0, arm);
+    const tip = new THREE.Shape(); tip.moveTo(0, -0.21); tip.lineTo(0.3, 0); tip.lineTo(0, 0.21);
+    mesh(new THREE.ExtrudeGeometry(tip, { depth: 0.08, bevelEnabled: false }), M("#8a5a34"), 1.65, 0, -0.04, arm);
+    void board;
+  });
+  mesh(new THREE.ConeGeometry(0.18, 0.3, 6), M("#3a2418"), 0, 3.55, 0, g);
+}
+
+/* hay cart full of pumpkins, hay bales */
+{
+  const g = group(5.6, 0, 15.2, 0.9);
+  mesh(rbox(2.4, 0.7, 1.4, 0.05), M("#6e4526"), 0, 0.95, 0, g);
+  for (const [x, z] of [[-0.8, 0.75], [0.8, 0.75], [-0.8, -0.75], [0.8, -0.75]]) { const w = mesh(new THREE.TorusGeometry(0.42, 0.07, 6, 16), M("#3a2418"), x, 0.45, z, g); mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.1, 6), M("#3a2418"), x, 0.45, z, g).rotation.x = Math.PI / 2; void w; }
+  mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.8, 5), M("#3a2418"), -1.9, 0.9, 0.3, g).rotation.z = Math.PI / 2.4;
+  pumpkin(-0.5, 1.2, 0.2, 0.7, false, false, g); pumpkin(0.4, 1.2, -0.2, 0.8, true, true, g); pumpkin(0.2, 1.65, 0.3, 0.5, false, false, g);
+  const hay = M("#c9a84e", { roughness: 1 });
+  for (const [x, z, r] of [[-2.6, 2.0, 0], [-1.4, 2.4, 0.4], [-2.0, 2.2, 0.2]]) { const b = mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.9, 16), hay, x, 0.55, z, g); b.rotation.set(0, r, Math.PI / 2); }
+  mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.9, 16), hay, -2.0, 1.45, 2.2, g).rotation.z = Math.PI / 2;
+}
+
+/* glowing crystals */
+const crystalMat = new THREE.MeshStandardMaterial({ color: "#c8a6ff", emissive: "#8a5cff", emissiveIntensity: 1.6, roughness: 0.2, metalness: 0.1, flatShading: true });
+function crystals(x, z, s = 1, parent = scene) {
+  const g = group(x, 0, z, rand(0, 6), parent); g.scale.setScalar(s);
+  for (let i = 0; i < 6; i++) { const c = mesh(new THREE.OctahedronGeometry(0.35), crystalMat, rand(-0.5, 0.5), 0.5, rand(-0.5, 0.5), g, false); c.scale.set(0.6, rand(1.6, 3.2), 0.6); c.rotation.set(rand(-0.4, 0.4), rand(0, 3), rand(-0.4, 0.4)); }
+  return g;
+}
+crystals(-15.5, -12.5, 1.1); crystals(13.5, -12.8, 0.9); crystals(-19.2, 7.5, 0.8); crystals(-6, -18.6, 0.8);
+{ const l = new THREE.PointLight("#a87cff", 8, 9, 1.6); l.position.set(-15.5, 1.5, -12.5); scene.add(l); }
+
+/* string lights from the porch */
+{
+  const a = house.localToWorld(new THREE.Vector3(2.3, 3.3, HD / 2 + 2.4));
+  const pole = group(9.5, 0, 0.8); mesh(new THREE.CylinderGeometry(0.06, 0.08, 3.4, 6), M("#2a1a14"), 0, 1.7, 0, pole);
+  const b = new THREE.Vector3(9.5, 3.3, 0.8);
+  const cols = ["#ffb347", "#c48cff", "#7dff9a", "#ff7a9a"];
+  const pts = [];
+  for (let i = 0; i <= 16; i++) { const f = i / 16; const p = a.clone().lerp(b, f); p.y -= Math.sin(f * Math.PI) * 0.9; pts.push(p); if (i % 2) mesh(new THREE.SphereGeometry(0.09, 8, 6), glow(cols[(i >> 1) % 4], 2.5), p.x, p.y - 0.08, p.z, scene, false); }
+  scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: "#1a1220" })));
+}
+
+/* paper sky lanterns drifting up around the island */
+const skyLanterns = [];
+{
+  const lm = new THREE.MeshStandardMaterial({ color: "#ffb35c", emissive: "#ff8f3a", emissiveIntensity: 1.8, roughness: 0.8 });
+  const geo = new THREE.CylinderGeometry(0.32, 0.22, 0.6, 8);
+  for (let i = 0; i < 26; i++) {
+    const m = mesh(geo, lm, 0, 0, 0, scene, false);
+    skyLanterns.push({ m, a: rand(0, 6.3), r: rand(14, 42), y: rand(-14, 36), sp: rand(0.5, 1.1) });
+  }
+  tickers.push((t, dt) => {
+    for (const s of skyLanterns) {
+      s.y += dt * s.sp; if (s.y > 40) s.y = -16;
+      s.a += dt * 0.01;
+      s.m.position.set(Math.cos(s.a) * s.r + Math.sin(t + s.r) * 0.4, s.y, Math.sin(s.a) * s.r);
+      s.m.rotation.y = t * 0.3 + s.r;
+    }
+  });
+}
+
+/* crows flying round the island */
+{
+  const wingShape = new THREE.Shape(); wingShape.moveTo(0, 0); wingShape.lineTo(0.8, 0.12); wingShape.lineTo(0.7, -0.08); wingShape.lineTo(0.1, -0.12); wingShape.closePath();
+  const wg = new THREE.ShapeGeometry(wingShape); wg.rotateX(-Math.PI / 2);
+  const bm = new THREE.MeshStandardMaterial({ color: "#0e0b12", side: THREE.DoubleSide, roughness: 1 });
+  for (let i = 0; i < 7; i++) {
+    const b = group();
+    mesh(new THREE.SphereGeometry(0.16, 8, 6), bm, 0, 0, 0, b, false).scale.set(0.8, 0.8, 1.6);
+    const l = new THREE.Mesh(wg, bm), r = new THREE.Mesh(wg, bm); r.scale.x = -1; b.add(l, r);
+    bats.push({ b, l, r, rad: 27 + i * 0.8, h: 9 + (i % 3) * 1.2, sp: 0.16 + i * 0.004, ph: i * 0.22, cx: 0, cz: 0 });
+  }
+}
+
+/* more floating islets */
+islet(1.3, 44, 12, 0.9, (g) => crystals(0, 0, 1.2, g));
+islet(3.1, 46, -8, 1.2, (g) => { for (const [x, z] of [[-0.6, 0], [0.6, 0.3]]) { mesh(new THREE.BoxGeometry(0.16, 1.3, 0.16), M("#6d6878"), x, 0.65, z, g); mesh(new THREE.BoxGeometry(0.7, 0.16, 0.16), M("#6d6878"), x, 0.95, z, g); } });
+islet(4.5, 42, 14, 0.8, (g) => { const c = mesh(new THREE.SphereGeometry(0.6, 16, 10, 0, Math.PI * 2, Math.PI * 0.3, Math.PI * 0.7), M("#17141c", { metalness: 0.5, side: THREE.DoubleSide }), 0, 0.55, 0, g); void c; mesh(new THREE.CircleGeometry(0.45, 20), glow("#7dff6a", 2), 0, 0.95, 0, g, false).rotation.x = -Math.PI / 2; });
+islet(5.8, 47, 5, 1.0, (g) => { for (let i = 0; i < 5; i++) { const s = group(rand(-0.8, 0.8), 0, rand(-0.8, 0.8), 0, g); mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.4, 6), M("#d9d2c0"), 0, 0.2, 0, s, false); mesh(new THREE.SphereGeometry(0.24, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), shroomMat, 0, 0.38, 0, s, false); } });
+islet(0.1, 50, -4, 0.7, (g) => pumpkin(0, 0, 0, 1.6, true, false, g));
+
+/* drifting ground fog */
+{
+  const fogTex = canvasTex(256, 256, (g) => { const gr = g.createRadialGradient(128, 128, 10, 128, 128, 128); gr.addColorStop(0, "rgba(200,190,240,.35)"); gr.addColorStop(1, "rgba(200,190,240,0)"); g.fillStyle = gr; g.fillRect(0, 0, 256, 256); });
+  const fogs = [];
+  for (let i = 0; i < 10; i++) {
+    const m = mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshBasicMaterial({ map: fogTex, transparent: true, depthWrite: false, opacity: 0.55 }), 0, rand(0.3, 1.0), 0, scene, false);
+    m.rotation.x = -Math.PI / 2; fogs.push({ m, a: rand(0, 6.3), r: rand(4, 18), sp: rand(-0.03, 0.03) });
+  }
+  tickers.push((t, dt) => { for (const f of fogs) { f.a += f.sp * dt * 3; f.m.position.x = Math.cos(f.a) * f.r; f.m.position.z = Math.sin(f.a) * f.r; } });
+}
+
 /* ======================================================= weather */
 const RAIN = 1300, rainPos = new Float32Array(RAIN * 6);
 function dropAt(i, y) { const a = rand(0, 6.3), r = Math.sqrt(Math.random()) * 60; const x = Math.cos(a) * r, z = Math.sin(a) * r; rainPos.set([x, y, z, x - 0.2, y - 1.4, z - 0.05], i * 6); }
@@ -880,15 +1136,15 @@ function makeBolt() {
 }
 
 /* ======================================================= lights */
-const ambient = new THREE.AmbientLight("#6a58a0", 0.95); scene.add(ambient);
-scene.add(new THREE.HemisphereLight("#8a78d0", "#1f1418", 0.85));
-const moonLight = new THREE.DirectionalLight("#a8b6ff", 1.7);
+const ambient = new THREE.AmbientLight("#6a58a0", 1.35); scene.add(ambient);
+scene.add(new THREE.HemisphereLight("#9a88e0", "#2a1c20", 1.2));
+const moonLight = new THREE.DirectionalLight("#b0bcff", 2.3);
 moonLight.position.set(-30, 45, -35);
 moonLight.castShadow = true; moonLight.shadow.mapSize.set(2048, 2048);
 Object.assign(moonLight.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 140 });
 moonLight.shadow.bias = -0.0006;
 scene.add(moonLight);
-const fill = new THREE.DirectionalLight("#c4b0ff", 0.6); fill.position.set(30, 25, 30); scene.add(fill);
+const fill = new THREE.DirectionalLight("#c4b0ff", 0.95); fill.position.set(30, 25, 30); scene.add(fill);
 
 /* ======================================================= the crew */
 function ghostBody(color) {
@@ -1230,8 +1486,8 @@ function frame() {
       if (k > 0.7) bolt = null;
     }
   }
-  moonLight.intensity = 1.7 + f * 8;
-  ambient.intensity = 0.95 + f * 1.3;
+  moonLight.intensity = 2.3 + f * 8;
+  ambient.intensity = 1.35 + f * 1.3;
   for (const m of flashMats) { m.userData.base ??= m.color.clone(); m.color.copy(m.userData.base).multiplyScalar(1 + f * 1.5); }
   flashEl.style.opacity = (f * 0.2).toFixed(3);
 
