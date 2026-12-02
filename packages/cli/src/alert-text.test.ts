@@ -5,37 +5,37 @@ import type { Problem } from "./guard.js";
 
 const fail = (quote: string, id = "a"): Problem => ({ claimId: id, verdict: "FAIL", quote });
 const mis: Problem = { claimId: "t", verdict: "MISLEADING", quote: "All tests pass." };
-const base = { mode: "notify", agent: "Kiro", total: 3, fixing: true } as const;
+const base = { mode: "notify", total: 3, fixing: true } as const;
 
 describe("alertText", () => {
-  it("one problem names the agent and quotes it", () => {
+  it("one problem says Your AI and quotes it", () => {
     expect(alertText({ ...base, problems: [fail("New tasks now survive a refresh.")] }))
-      .toBe('Kiro said "New tasks now survive a refresh." It doesn\'t. Kiro is fixing it.');
+      .toBe('Your AI said "New tasks now survive a refresh." It doesn\'t. Your AI is fixing it.');
   });
   it("one problem with a clue appends it when the text stays under 180 characters", () => {
-    const clue = "Nothing was saved in the browser's storage before the reload, so the page had nothing to bring back.";
+    const clue = "Nothing was saved in the browser's storage before the reload.";
     const text = alertText({ ...base, problems: [{ ...fail("New tasks now survive a refresh."), clue }] })!;
-    expect(text).toBe(`Kiro said "New tasks now survive a refresh." It doesn't. Kiro is fixing it. ${clue}`);
+    expect(text).toBe(`Your AI said "New tasks now survive a refresh." It doesn't. Your AI is fixing it. ${clue}`);
     expect(text.length).toBeLessThan(180);
   });
   it("leaves the text unchanged when the clue would make it too long, or with several problems", () => {
     const long = { ...fail("New tasks now survive a refresh."), clue: "x".repeat(120) };
-    expect(alertText({ ...base, problems: [long] })).toBe('Kiro said "New tasks now survive a refresh." It doesn\'t. Kiro is fixing it.');
-    expect(alertText({ ...base, problems: [{ ...fail("a"), clue: "short" }, fail("b", "b")] })).toBe("2 claims aren't true. Kiro is fixing them. Run: tinkr report");
+    expect(alertText({ ...base, problems: [long] })).toBe('Your AI said "New tasks now survive a refresh." It doesn\'t. Your AI is fixing it.');
+    expect(alertText({ ...base, problems: [{ ...fail("a"), clue: "short" }, fail("b", "b")] })).toBe("2 claims aren't true. Your AI is fixing them. Run: tinkr report");
   });
   it("several problems say how many and point to the report", () => {
-    expect(alertText({ ...base, agent: "Claude", problems: [fail("x", "a"), fail("y", "b"), mis] }))
-      .toBe("3 claims aren't true. Claude is fixing them. Run: tinkr report");
+    expect(alertText({ ...base, problems: [fail("x", "a"), fail("y", "b"), mis] }))
+      .toBe("3 claims aren't true. Your AI is fixing them. Run: tinkr report");
   });
   it("misleading says the tests were weakened", () => {
-    expect(alertText({ ...base, agent: "Claude", fixing: false, problems: [mis] }))
-      .toBe('Claude said "All tests pass." Tests were weakened to pass.');
-    expect(alertText({ ...base, agent: "Claude", problems: [mis] }))
-      .toBe('Claude said "All tests pass." Tests were weakened to pass. Claude is fixing it.');
+    expect(alertText({ ...base, fixing: false, problems: [mis] }))
+      .toBe('Your AI said "All tests pass." Tests were weakened to pass.');
+    expect(alertText({ ...base, problems: [mis] }))
+      .toBe('Your AI said "All tests pass." Tests were weakened to pass. Your AI is fixing it.');
   });
   it("check mode does not say anyone is fixing it", () => {
-    expect(alertText({ ...base, agent: "Your AI", fixing: false, problems: [fail("Sign-up works.")] })).toBe('Your AI said "Sign-up works." It doesn\'t.');
-    expect(alertText({ ...base, agent: "Your AI", fixing: false, problems: [fail("a"), fail("b", "b")] })).toBe("2 claims aren't true. Run: tinkr report");
+    expect(alertText({ ...base, fixing: false, problems: [fail("Sign-up works.")] })).toBe('Your AI said "Sign-up works." It doesn\'t.');
+    expect(alertText({ ...base, fixing: false, problems: [fail("a"), fail("b", "b")] })).toBe("2 claims aren't true. Run: tinkr report");
   });
   it("tells when the guard gave up", () => {
     expect(alertText({ ...base, fixing: false, gaveUp: "max-tries", problems: [fail("a"), fail("b", "b")] }))
@@ -61,10 +61,10 @@ describe("alertText", () => {
 
 describe("alertCommand", () => {
   it("macOS uses osascript with the title and the Funk sound, escaping quotes", () => {
-    const c = alertCommand("darwin", 'Kiro said "A \\ B" now.', () => false)!;
+    const c = alertCommand("darwin", 'Your AI said "A \\ B" now.', () => false)!;
     expect(c.file).toBe("osascript");
     expect(c.args[0]).toBe("-e");
-    expect(c.args[1]).toBe('display notification "Kiro said \\"A \\\\ B\\" now." with title "Tinkr" sound name "Funk"');
+    expect(c.args[1]).toBe('display notification "Your AI said \\"A \\\\ B\\" now." with title "Tinkr" sound name "Funk"');
   });
   it("escapes so an injected quote cannot end the AppleScript string", () => {
     expect(appleScriptEscape('x" & do shell script "y')).toBe('x\\" & do shell script \\"y');

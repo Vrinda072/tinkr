@@ -7,8 +7,6 @@ export type AlertMode = "notify" | "all" | "off";
 
 export interface AlertInput {
   mode: AlertMode;
-  /** "Kiro", "Claude", "Codex", "Gemini", or "Your AI". */
-  agent: string;
   problems: readonly Problem[];
   /** How many claims were checked (for the "all" mode message). */
   total: number;
@@ -43,10 +41,10 @@ export function alertText(i: AlertInput): string | null {
   if (n === 1) {
     const p = i.problems[0]!;
     const what = p.verdict === "MISLEADING" ? "Tests were weakened to pass." : "It doesn't.";
-    const text = `${i.agent} said "${shorten(p.quote)}" ${what}${i.fixing ? ` ${i.agent} is fixing it.` : ""}`;
+    const text = `Your AI said "${shorten(p.quote)}" ${what}${i.fixing ? ` Your AI is fixing it.` : ""}`;
     // The first clue is added only when the whole alert stays short enough to read at a glance.
     const withClue = p.clue ? `${text} ${p.clue}` : text;
     return withClue.length < MAX_ALERT ? withClue : text;
   }
-  return `${n} claims aren't true.${i.fixing ? ` ${i.agent} is fixing them.` : ""} Run: tinkr report`;
+  return `${n} claims aren't true.${i.fixing ? ` Your AI is fixing them.` : ""} Run: tinkr report`;
 }

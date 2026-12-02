@@ -271,7 +271,8 @@ button { font: inherit; color: inherit; }
 /* =================================================================== data */
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const DATA = JSON.parse(document.getElementById("tinkr-data").textContent);
-const REPORT = { agent: DATA.agent, fixing: DATA.fixing, claims: DATA.claims };
+const AI = "Your AI";
+const REPORT = { fixing: DATA.fixing, claims: DATA.claims };
 const CREW = {
   star:      { name: "Tinkr",     color: "#f4c542", place: "over the island", idle: DATA.starIdle },
   grandma:   { name: "Grandma",   color: "#e07aa0", place: "in the house",    idle: "I try your app like someone using it for the first time." },
@@ -319,14 +320,14 @@ function detailHTML(c, who, n) {
   if (c.steps.length) d.push(`<h3>What ${esc(who.name)} did</h3><ol class="steps">${c.steps.map(([s, t]) => `<li class="${s === "bad" ? "bad" : "ok"}">${esc(t)}</li>`).join("")}</ol>`);
   if (c.noticed.length) d.push(`<h3>What Tinkr noticed</h3><ul class="noticed">${c.noticed.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>`);
   if (c.shot) d.push(`<figure><img src="${esc(c.shot.src)}" alt="${esc(c.shot.alt)}"><figcaption>What ${esc(who.name)} saw</figcaption></figure>`);
-  if (c.verdict === "false" || c.verdict === "misleading") d.push(`<p class="sent">${REPORT.fixing ? `${esc(REPORT.agent)} got all of this and is fixing it.` : "All of this is saved in .tinkr/handback.txt."}</p>`);
+  if (c.verdict === "false" || c.verdict === "misleading") d.push(`<p class="sent">${REPORT.fixing ? `${AI} got all of this and is fixing it.` : "All of this is saved in .tinkr/handback.txt."}</p>`);
   return d.length ? `<button class="link more" aria-expanded="false" aria-controls="d-${n}" data-who="${esc(c.who)}" data-id="${esc(c.id)}">Show how ${esc(who.name)} checked</button><div class="detail" id="d-${n}" hidden>${d.join("")}</div>` : "";
 }
 function stoneHTML(c, n) {
   const who = CREW[c.who];
   return `<article class="stone v-${esc(c.verdict)}">
     <div class="peeker" aria-hidden="true">${icon(c.who)}</div>
-    <p class="kiro">${esc(REPORT.agent)} said</p>
+    <p class="kiro">${AI} said</p>
     <q class="said">${esc(c.said)}</q>
     <span class="verdict">${VWORD[c.verdict]}</span>
     <p class="voice"><b>${esc(who.name)}:</b> ${esc(c.voice)}</p>
@@ -337,7 +338,7 @@ function signHTML(c, n) {
   const who = CREW[c.who];
   return `<article class="sign v-${esc(c.verdict)}">
     <div class="stander" aria-hidden="true">${icon(c.who)}</div>
-    <p class="kiro">${esc(REPORT.agent)} said</p>
+    <p class="kiro">${AI} said</p>
     <q class="said">${esc(c.said)}</q>
     <span class="verdict">${VWORD[c.verdict]}</span>
     <p class="voice"><b>${esc(who.name)}:</b> ${esc(c.voice)}</p>
@@ -345,7 +346,6 @@ function signHTML(c, n) {
   </article>`;
 }
 (function renderReport() {
-  const A = esc(REPORT.agent);
   const cs = REPORT.claims.map((c, n) => ({ ...c, n }));
   const wrong = cs.filter((c) => c.verdict === "false" || c.verdict === "misleading");
   const right = cs.filter((c) => c.verdict === "true");
@@ -360,19 +360,19 @@ function signHTML(c, n) {
   else if (judged.length === 1) sub = "The one thing it said isn’t true.";
   else if (wrong.length === judged.length) sub = `None of the ${judged.length} things it said are true.`;
   else sub = `${words[wrong.length] ?? wrong.length} of the ${judged.length} things it said aren’t true.`;
-  let html = `<h1 id="title">${A} said it was done.</h1><p class="sub${subClass}">${esc(sub)}</p>`;
+  let html = `<h1 id="title">${AI} said it was done.</h1><p class="sub${subClass}">${esc(sub)}</p>`;
   if (judged.length > 0) {
     html += `<div class="ledge" role="img" aria-label="${right.length} of ${judged.length} candles lit">${judged.map((c, i) => candleSVG(c.verdict === "true", i)).join("")}</div>
-    <p class="score">One candle for each thing ${A} said. Only the true ones stay lit. Truth score <strong>${Math.round((right.length / judged.length) * 100)}%</strong>.</p>`;
+    <p class="score">One candle for each thing it said. Only the true ones stay lit. Truth score <strong>${Math.round((right.length / judged.length) * 100)}%</strong>.</p>`;
   }
-  if (wrong.length) html += `<section class="place wrong" aria-labelledby="h-wrong"><div class="place-head">${placeIcon.wrong}<div><h2 id="h-wrong">What’s wrong</h2><p>Buried here with the proof.${REPORT.fixing ? ` ${A} is digging ${wrong.length === 1 ? "it" : "them"} up.` : ""}</p></div></div>${wrong.map((c) => stoneHTML(c, c.n)).join("")}</section>`;
+  if (wrong.length) html += `<section class="place wrong" aria-labelledby="h-wrong"><div class="place-head">${placeIcon.wrong}<div><h2 id="h-wrong">What’s wrong</h2><p>Buried here with the proof.${REPORT.fixing ? ` ${AI} is digging ${wrong.length === 1 ? "it" : "them"} up.` : ""}</p></div></div>${wrong.map((c) => stoneHTML(c, c.n)).join("")}</section>`;
   if (right.length) html += `<section class="place right" aria-labelledby="h-right"><div class="place-head">${placeIcon.right}<div><h2 id="h-right">What’s right</h2><p>Checked on your live app, and it works.</p></div></div>${right.map((c) => signHTML(c, c.n)).join("")}</section>`;
-  if (unsure.length) html += `<section class="place unsure" aria-labelledby="h-unsure"><div class="place-head">${placeIcon.unsure}<div><h2 id="h-unsure">Lost in the fog</h2><p>Nobody on the crew can check these yet.</p></div></div>${unsure.map((c) => `<p class="mist">${A} said <q>${esc(c.said)}</q></p>`).join("")}</section>`;
+  if (unsure.length) html += `<section class="place unsure" aria-labelledby="h-unsure"><div class="place-head">${placeIcon.unsure}<div><h2 id="h-unsure">Lost in the fog</h2><p>Nobody on the crew can check these yet.</p></div></div>${unsure.map((c) => `<p class="mist">${AI} said <q>${esc(c.said)}</q></p>`).join("")}</section>`;
   if (cs.length) {
     const closing = wrong.length === 0
-      ? `Nothing needs fixing. The crew checks again the next time ${A} stops.`
+      ? `Nothing needs fixing. The crew checks again the next time it stops.`
       : REPORT.fixing
-        ? `${A} has the evidence for ${wrong.length === 1 ? "it" : `all ${wrong.length}`} and is fixing ${wrong.length === 1 ? "it" : "them"}. The crew checks again the moment it stops.`
+        ? `${AI} has the evidence for ${wrong.length === 1 ? "it" : `all ${wrong.length}`} and is fixing ${wrong.length === 1 ? "it" : "them"}. The crew checks again the moment it stops.`
         : `The evidence is in .tinkr/handback.txt. Run the check again after the fix.`;
     html += `<p class="close">${icon("star")}<span>${closing}</span></p>`;
   }

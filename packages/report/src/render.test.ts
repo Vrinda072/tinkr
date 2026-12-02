@@ -18,11 +18,11 @@ const DEMO = ["my-taskboard", "Buy milk", "Call mum", "refresh-after-reload", "I
   "4 things checked. Only 1 is true", "I ran your tests: 2 passed, 1 was skipped", "I also added a little empty state"];
 
 describe("renderReport", () => {
-  it("injects the real data, agent, project and app URL", () => {
+  it("injects the real data, project and app URL", () => {
     const html = renderReport([file(entry({ plain: "Sign-up works." }), entry({ claimId: "b", plain: "Search works.", verdict: "FAIL" }))],
-      { project: "shop", appUrl: "localhost:3000", agent: "Claude" });
+      { project: "shop", appUrl: "localhost:3000", fixing: true });
     const d = data(html);
-    expect(d.agent).toBe("Claude");
+    expect(d).not.toHaveProperty("agent");
     expect(d.fixing).toBe(true);
     expect(d.project).toBe("shop");
     expect(d.claims.map((c: { said: string }) => c.said)).toEqual(["Sign-up works.", "Search works."]);
@@ -31,16 +31,20 @@ describe("renderReport", () => {
     expect(html).toContain("The crew checked shop on localhost:3000");
   });
 
-  it("uses Your AI by default and does not claim it is fixing", () => {
+  it("does not claim it is fixing by default", () => {
     const d = data(renderReport([file(entry({}))]));
-    expect(d.agent).toBe("Your AI");
     expect(d.fixing).toBe(false);
   });
 
   it("has none of the mockup's demo data when rendering other data", () => {
-    const html = renderReport([file(entry({ plain: "Search works.", verdict: "FAIL" }))], { project: "shop", agent: "Codex" });
+    const html = renderReport([file(entry({ plain: "Search works.", verdict: "FAIL" }))], { project: "shop", fixing: true });
     for (const s of DEMO) expect(html, s).not.toContain(s);
-    expect(html).not.toContain("Kiro");
+    for (const name of ["Kiro", "Claude", "Codex", "Gemini"]) expect(html, name).not.toContain(name);
+    expect(html).toContain("One candle for each thing it said.");
+    expect(html).toContain("${AI} got all of this and is fixing it.");
+    expect(html).toContain("${AI} has the evidence for");
+    expect(html).toContain('const AI = "Your AI"');
+    expect(html).toContain("Drag or swipe sideways to turn. Pinch or scroll to zoom. Click anyone to say hi.");
   });
 
   it("escapes names in the page text", () => {
@@ -51,7 +55,7 @@ describe("renderReport", () => {
 
   it("cannot be broken out of by a claim with </script> and quotes", () => {
     const evil = `</script><script>alert("x")</script> 'q' "d" & <b>`;
-    const html = renderReport([file(entry({ plain: evil, evidence: [{ kind: "clue", source: "page", text: evil }] }))], { project: evil, agent: "Kiro" });
+    const html = renderReport([file(entry({ plain: evil, evidence: [{ kind: "clue", source: "page", text: evil }] }))], { project: evil });
     expect(html).not.toContain("<script>alert");
     // the template's own scripts: data, imports, import-map picker, classic, module
     expect(html.match(/<script/g)!.length).toBe(5);

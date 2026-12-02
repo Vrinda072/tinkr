@@ -28,8 +28,8 @@ export interface EngineInput {
   text: string | null;
   /** Plain words: where the text came from. */
   source: string;
-  /** "Kiro", "Claude", "Codex", "Gemini" or "Your AI" (default). Shown in the report. */
-  agent?: string;
+  /** True for hooks: the report says the AI is fixing the problems. Default false. */
+  fixing?: boolean;
   /** Hooks: return null instead of running when there is no message and no saved check. */
   skipWhenNothing?: boolean;
 }
@@ -114,7 +114,7 @@ export async function runChecks(input: EngineInput): Promise<RunSummary | null> 
     const names = (await readdir(".tinkr")).filter((n) => /^results-.+\.json$/.test(n)).sort();
     const files = await Promise.all(names.map((n) => readResults(path.join(".tinkr", n))));
     const url = input.appUrl ?? input.config.appUrl;
-    await writeReport(files, { project: path.basename(process.cwd()), appUrl: url.replace(/^https?:\/\//, ""), agent: input.agent }, ".tinkr");
+    await writeReport(files, { project: path.basename(process.cwd()), appUrl: url.replace(/^https?:\/\//, ""), fixing: input.fixing }, ".tinkr");
     reportWritten = true;
   } catch {
     // The report is a bonus; the verdicts are already in the handback.
