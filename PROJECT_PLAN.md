@@ -158,3 +158,9 @@ Record outside help here for the submission write-up.
   fixed both demo apps without touching checkers or tests; recheck gave 0 problems (fix saved as
   `demo/kiro-fix.patch.txt`, demos reset for the video). Claude Code checked kiro.dev docs: the
   hooks used the pre-1.0 format and Powers now use the Agent Plugins format; sent back to Kiro.
+- Dec 2: Live hook test (Kiro CLI v3, `--trust-workspace`, run 17). Asked Kiro only to add a
+  sentence to demo/README.md. When it said "Done.", the Stop hook ran Tinkr, found both problems
+  and handed back the evidence; Kiro then fixed both demo apps by itself. A recheck gave 0
+  problems. Headless mode ran the hook once; the IDE runs it at every stop. The fix is saved in
+  `demo/kiro-fix.patch.txt`; demos reset. Disk was full (115 MB); the entrant approved clearing
+  the Hugging Face and npm caches.

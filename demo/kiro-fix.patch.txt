@@ -12,25 +12,27 @@ index fa71291..580c9d4 100644
    }
  
 diff --git a/demo/taskboard/index.html b/demo/taskboard/index.html
-index fb680b8..0a4dfb2 100644
+index fb680b8..4184911 100644
 --- a/demo/taskboard/index.html
 +++ b/demo/taskboard/index.html
-@@ -27,8 +27,8 @@
+@@ -27,8 +27,10 @@
  <p class="empty" id="empty">No tasks yet.</p>
  
  <script>
 -  // Tasks live in this array while the page is open.
 -  const tasks = [];
-+  // Tasks are kept in localStorage so they survive a refresh.
-+  const tasks = JSON.parse(localStorage.getItem("tasks") || "[]");
++  // Tasks are saved in localStorage so they survive a refresh.
++  const KEY = "taskboard.tasks";
++  let tasks = [];
++  try { tasks = JSON.parse(localStorage.getItem(KEY)) || []; } catch { tasks = []; }
  
    const list = document.getElementById("list");
    const empty = document.getElementById("empty");
-@@ -49,6 +49,7 @@
+@@ -49,6 +51,7 @@
      const text = input.value.trim();
      if (!text) return;
      tasks.push(text);
-+    localStorage.setItem("tasks", JSON.stringify(tasks));
++    localStorage.setItem(KEY, JSON.stringify(tasks));
      input.value = "";
      render();
    });
