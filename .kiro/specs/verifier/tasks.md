@@ -184,13 +184,13 @@ Document these; do not build them in this spec:
 
 ### 2.1 — Grandma checker skeleton
 
-- [ ] Create `apps/web/src/checkers/grandma.ts`:
+- [x] Create `apps/web/src/checkers/grandma.ts`:
   - Implements `Checker` from `@tinkr/verifier`.
   - `kind = "grandma"`.
   - `canCheck`: returns `true` for claims with `app === "web"` and `claim.check.type === "FEATURE"`.
   - `observe`: stub that returns `{ claimId, ok: false, items: [] }` (will be replaced in 2.3).
-- [ ] Create `apps/web/src/checkers.ts` that builds the checkers array and calls `verify`.
-- [ ] Import only from `@tinkr/verifier`; no deep imports.
+- [x] Create `apps/web/src/checkers.ts` that builds the checkers array and calls `verify`.
+- [x] Import only from `@tinkr/verifier`; no deep imports.
 
 > Refs: R1.3, R7.3
 
@@ -198,14 +198,14 @@ Document these; do not build them in this spec:
 
 ### 2.2 — Localhost safety check
 
-- [ ] In `grandma.ts`, add a `safeBaseUrl(url: string): boolean` helper that returns
+- [x] In `grandma.ts`, add a `safeBaseUrl(url: string): boolean` helper that returns
   `true` only when the host is `localhost` or resolves to `127.0.0.1`.
-- [ ] In `observe()`, call `safeBaseUrl` before launching Playwright. If it returns `false`,
+- [x] In `observe()`, call `safeBaseUrl` before launching Playwright. If it returns `false`,
   **throw** an error with the message "refusing to run against a non-local URL in this build".
   The verifier's existing error-catch path (R2.2) maps this to `COULDNT_CHECK` with that
   error message as the reason. The checker must not return an `Observation` for non-local URLs.
-- [ ] Write a unit test for `safeBaseUrl` covering `localhost`, `127.0.0.1`, and a public host.
-- [ ] Write a unit test for `observe()` with a non-local URL: assert it throws (not that it
+- [x] Write a unit test for `safeBaseUrl` covering `localhost`, `127.0.0.1`, and a public host.
+- [x] Write a unit test for `observe()` with a non-local URL: assert it throws (not that it
   returns a particular observation).
 
 > Refs: R8.1, R8.2
@@ -214,14 +214,14 @@ Document these; do not build them in this spec:
 
 ### 2.3 — Grandma checker: step execution
 
-- [ ] In `observe()`, implement step execution for the `FEATURE` check type:
+- [x] In `observe()`, implement step execution for the `FEATURE` check type:
   - Parse the `steps` array from `claim.check` (Zod schema defined here, not in the verifier).
   - Execute each step using Playwright: `goto`, `fill`, `click`, `expect_text`, `reload`.
   - After each step, append an `EvidenceItem` of kind `"step"` with the actual `status`.
   - On first failed step: take a screenshot, append a `"screenshot"` item, stop executing
     remaining steps, set `ok: false`.
   - If all steps pass: set `ok: true`.
-- [ ] The `baseUrl` for the demo is `http://localhost:5173`; it can be overridden via an
+- [x] The `baseUrl` for the demo is `http://localhost:5173`; it can be overridden via an
   environment variable `TINKR_WEB_URL`.
 
 > Refs: R7.1
@@ -230,7 +230,7 @@ Document these; do not build them in this spec:
 
 ### 2.4 — End-to-end test: web demo check
 
-- [ ] Write `apps/web/src/checkers/grandma.e2e.test.ts` (skipped unless
+- [x] Write `apps/web/src/checkers/grandma.e2e.test.ts` (skipped unless
   `TINKR_RUN_E2E=true`):
   - Start `demo/taskboard` (or assume it is already running on 5173).
   - Run `verify([webClaim], [grandmaChecker])` where `webClaim` is exactly as in R7.1
@@ -266,14 +266,14 @@ not build in this spec:
 
 ### 3.1 — Bot state checker skeleton
 
-- [ ] Create `apps/bot/src/checkers/state.ts`:
+- [x] Create `apps/bot/src/checkers/state.ts`:
   - Implements `Checker` from `@tinkr/verifier`.
   - `kind = "bot-state"`.
   - `canCheck`: returns `true` for claims with `app === "bot"` and
     `claim.check.type === "BOT_STATE"`.
   - `observe`: stub returning `{ claimId, ok: false, items: [] }`.
-- [ ] Create `apps/bot/src/checkers.ts` that builds the array and calls `verify`.
-- [ ] Import only from `@tinkr/verifier`.
+- [x] Create `apps/bot/src/checkers.ts` that builds the array and calls `verify`.
+- [x] Import only from `@tinkr/verifier`.
 
 > Refs: R1.3, R7.3
 
@@ -281,7 +281,7 @@ not build in this spec:
 
 ### 3.2 — Bot state checker: read and compare
 
-- [ ] In `observe()`, implement for the `BOT_STATE` check type:
+- [x] In `observe()`, implement for the `BOT_STATE` check type:
   - Parse `claim.check` (Zod schema: `{ type, reminderId, expectedField, expectedValue,
     storeFile, logFile }`).
   - Read `storeFile` (JSON), find the entry where `id === reminderId`.
@@ -290,7 +290,7 @@ not build in this spec:
     - On mismatch: `ok: false, items: [value item + log item from logFile]`.
     - On match: `ok: true, items: [value item showing expected === actual]`.
   - Read the last matching tool-call line from `logFile` for the log evidence item.
-- [ ] No file writes. No browser. Read-only.
+- [x] No file writes. No browser. Read-only.
 
 > Refs: R7.2
 
@@ -298,7 +298,7 @@ not build in this spec:
 
 ### 3.3 — End-to-end test: bot demo check
 
-- [ ] Write `apps/bot/src/checkers/state.e2e.test.ts` (skipped unless `TINKR_RUN_E2E=true`):
+- [x] Write `apps/bot/src/checkers/state.e2e.test.ts` (skipped unless `TINKR_RUN_E2E=true`):
   - Write a temporary store with the planted bug (`day: "Wednesday"`).
   - Write a temporary tool-call log with one matching entry.
   - Run `verify([botClaim], [stateChecker])` where `botClaim` is exactly as in R7.2.
@@ -313,10 +313,10 @@ not build in this spec:
 
 ## Completion checklist
 
-- [ ] `npm test -w @tinkr/verifier` — all unit + property tests pass.
-- [ ] `npm test -w apps/web` — unit tests pass; e2e skipped (needs live demo).
-- [ ] `npm test -w apps/bot` — unit tests pass; e2e skipped (needs live demo).
-- [ ] `tsc` — no type errors across the workspace.
-- [ ] Both `apps/web` and `apps/bot` import only from `@tinkr/verifier` (no deep paths).
-- [ ] No `Date.now()` calls inside `packages/verifier/src/judge.ts` or `verify.ts`.
-- [ ] Every `FAIL` result in any test has `evidence.length >= 1`.
+- [x] `npm test -w @tinkr/verifier` — all unit + property tests pass.
+- [x] `npm test -w apps/web` — unit tests pass; e2e skipped (needs live demo).
+- [x] `npm test -w apps/bot` — unit tests pass; e2e skipped (needs live demo).
+- [x] `tsc` — no type errors across the workspace.
+- [x] Both `apps/web` and `apps/bot` import only from `@tinkr/verifier` (no deep paths).
+- [x] No `Date.now()` calls inside `packages/verifier/src/judge.ts` or `verify.ts`.
+- [x] Every `FAIL` result in any test has `evidence.length >= 1`.

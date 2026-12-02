@@ -1,0 +1,15 @@
+[
+  {
+    "id": "bot-1",
+    "app": "bot",
+    "plain": "I moved your reminder to Friday.",
+    "check": {
+      "type": "BOT_STATE",
+      "reminderId": "r1",
+      "expectedField": "day",
+      "expectedValue": "Friday",
+      "storeFile": ".tinkr/bot-state/reminders.json",
+      "logFile": ".tinkr/bot-state/tool-calls.jsonl"
+    }
+  }
+]
