@@ -5,12 +5,16 @@
 //   quiet      nothing to say
 //   watching   files changed: the star pulses brighter (8s after the last change)
 //   checking   Tinkr is checking: the star spins, "Checking..." under the island
-//   alert      someone found a problem: they come out, one at a time (`page` says who), or the island shows a "!"
+//   alert      someone found a new problem: they come out (`page` says who, 20s each, then back into the island),
+//              then the island shows a red "!" for 2 minutes. After that the island looks quiet, but the latest
+//              problems stay in `latest`: clicking the island brings them out again on demand.
+//              A problem already shown on the previous check (same claim id) only gets the "!", it never pops out again.
 //   open       the person clicked the island: the crew stand around it (`after` is the mode to go back to)
 //   allGood    everything was true: sparkles and "All N check out" for 5 seconds
 
 export const WATCH_MS = 8000;
-export const PAGE_MS = 5000;
+export const PAGE_MS = 20_000;
+export const BANG_MS = 2 * 60 * 1000;
 export const ALL_GOOD_MS = 5000;
 export const CLICK_MS = 4000;
 export const CHECKING_TIMEOUT_MS = 5 * 60 * 1000;
@@ -35,7 +39,7 @@ const plural = (n, one, many) => (n === 1 ? one : many);
 export function createState() {
   return {
     mode: "quiet", after: "quiet", lastKey: "", claims: [], results: [], fixing: false,
-    problems: [], page: 0, pageSince: 0, auto: true, dismissed: false,
+    problems: [], latest: [], seen: [], bangUntil: 0, page: 0, pageSince: 0, auto: true, dismissed: false,
     speaking: null, watchUntil: 0, allGoodUntil: 0, allGoodText: "", checkingSince: 0, burst: 0, cue: { sound: null, n: 0 },
   };
 }
@@ -132,18 +136,26 @@ export function onStatus(state, raw, now, { initial = false } = {}) {
 
   if (status.phase === "checking") {
     if (initial && age > STALE_CHECKING_MS) return { ...state, lastKey: key };
-    const next = { ...createState(), ...keep, claims: status.claims, checkingSince: now, mode: "checking", after: "checking" };
+    const next = { ...createState(), ...keep, seen: state.seen, claims: status.claims, checkingSince: now, mode: "checking", after: "checking" };
     return open ? { ...next, mode: "open" } : next;
   }
 
   if (initial && age > STALE_DONE_MS) return { ...state, lastKey: key };
-  const problems = problemItems(status.results);
+  const latest = problemItems(status.results);
+  const fresh = latest.filter((p) => !state.seen.includes(p.claimId));
   const allTrue = status.results.length > 0 && status.results.every((r) => r.verdict === "true");
-  const base = { ...createState(), ...keep, results: status.results, fixing: status.fixing, problems };
+  const base = {
+    ...createState(), ...keep, results: status.results, fixing: status.fixing, latest,
+    seen: latest.map((p) => p.claimId), problems: fresh.length > 0 ? fresh : latest,
+  };
   let next;
-  if (problems.length > 0) {
-    // At start the answer is already known: show the "!" and let the person click, instead of replaying it.
-    next = { ...base, mode: "alert", after: "alert", page: 0, pageSince: now, auto: true, dismissed: initial, cue: initial ? state.cue : cue(state, "pop") };
+  if (latest.length > 0) {
+    // At start the answer is already known, and a problem the person already saw is not news: only the "!", then click.
+    const pops = !initial && fresh.length > 0;
+    next = {
+      ...base, mode: "alert", after: "alert", page: 0, pageSince: now, auto: true, dismissed: !pops, bangUntil: now + BANG_MS,
+      cue: pops ? cue(state, "pop") : state.cue,
+    };
   } else if (allTrue && !initial) {
     next = {
       ...base, mode: "allGood", after: "allGood", allGoodUntil: now + ALL_GOOD_MS, allGoodText: summaryText(status.results, status.fixing).replace(/\.$/, ""),
@@ -163,9 +175,16 @@ export function onFiles(state, now) {
   return eff === "quiet" || eff === "allGood" ? setMode(s, "watching") : s;
 }
 
+/** Bring out the latest problems, all of them, from the first. */
+function showLatest(state, now) {
+  if (state.latest.length === 0) return state;
+  return { ...state, mode: "alert", after: "alert", problems: state.latest, page: 0, auto: true, dismissed: false, pageSince: now, cue: cue(state, "pop") };
+}
+
 /** The person clicked the island. Opens the crew, or brings back a character they sent away. */
 export function onIslandClick(state, now) {
-  if (state.mode === "alert" && state.dismissed) return { ...state, dismissed: false, auto: false, pageSince: now, cue: cue(state, "pop") };
+  // The latest problems come out again on demand, even after the "!" has faded.
+  if (state.mode === "alert" && state.dismissed) return showLatest(state, now);
   if (state.mode === "open" || state.mode === "alert") return state;
   return { ...state, mode: "open", after: state.mode, speaking: null };
 }
@@ -205,8 +224,14 @@ export function tick(state, now, { hovering = false } = {}) {
   if (eff === "checking" && now - s.checkingSince > CHECKING_TIMEOUT_MS) s = setMode({ ...s, claims: [] }, "quiet");
   else if (eff === "watching" && now >= s.watchUntil) s = setMode(s, "quiet");
   else if (eff === "allGood" && now >= s.allGoodUntil) s = setMode(s, "quiet");
-  else if (s.mode === "alert" && !s.dismissed && s.auto && s.page < s.problems.length - 1 && now - s.pageSince >= PAGE_MS) {
-    s = { ...s, page: s.page + 1, pageSince: now, cue: cue(s, "pop") };
+  else if (s.mode === "alert" && !s.dismissed) {
+    // Whoever is out stays 20s (the pointer on the card holds them), then the next one comes, or they go back in.
+    if (hovering) s = { ...s, pageSince: now };
+    else if (now - s.pageSince >= PAGE_MS) {
+      s = s.auto && s.page < s.problems.length - 1
+        ? { ...s, page: s.page + 1, pageSince: now, cue: cue(s, "pop") }
+        : { ...s, dismissed: true };
+    }
   }
   if (s.speaking && now >= s.speaking.until && !(hovering && s.speaking.showMe)) s = { ...s, speaking: null };
   return s;
@@ -239,8 +264,8 @@ export function view(state, now) {
       who: item.who, name: NAMES[item.who], text: item.text, verdict: item.verdict, showMe: true,
       page: state.page + 1, count: state.problems.length, canPrev: state.page > 0, canNext: state.page < state.problems.length - 1,
     } : null,
-    islandBang: state.mode === "alert" && state.dismissed,
-    bang: open ? state.problems.map((p) => p.who) : item ? [item.who] : [],
+    islandBang: state.mode === "alert" && state.dismissed && now < state.bangUntil,
+    bang: open ? state.latest.map((p) => p.who) : item ? [item.who] : [],
     bubble: open && state.speaking ? { ...state.speaking, name: NAMES[state.speaking.who] } : null,
     cue: state.cue,
   };

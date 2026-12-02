@@ -35,6 +35,8 @@ export interface ValueCheck {
   type: "VALUE_MATCHES";
   phrase: string;
   call: CallSummary;
+  /** What the action check would have said (the call that did it); kept as a step so the evidence is not lost. */
+  action?: string;
   values: { text: string; kind: string; result: "equal" | "different" | "absent"; actual?: string }[];
 }
 
@@ -80,7 +82,9 @@ export function buildGenericClaims(
       const call = ran[ran.length - 1]!;
       const values = stated.map((v) => ({ text: v.text, kind: v.kind, ...compareValue(v, call) }));
       if (values.every((v) => v.result === "absent") && !VALUE_ACTIONS.has(parsed.action.name)) continue;
-      const vcheck: ValueCheck = { type: "VALUE_MATCHES", phrase: parsed.phrase, call: summarize(call), values };
+      // One claim, one verdict: the value decides, and the action check's evidence rides along as a step.
+      claims.pop();
+      const vcheck: ValueCheck = { type: "VALUE_MATCHES", phrase: parsed.phrase, call: summarize(call), action: `Your assistant ${parsed.phrase}: it called ${call.tool}`, values };
       claims.push({ id: `bot-value-matches-${n}`, app: "bot", plain, check: vcheck, source: "agent" });
     }
     if (claims.length > before) covered.push(s.text);

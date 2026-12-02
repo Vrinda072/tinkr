@@ -2,6 +2,7 @@
 // template.ts (the build inlines it). Files on disk (the vendored three.js) are the writer's job.
 
 import type { ResultsFile } from "@tinkr/verifier";
+import { problemsSoFar, type HistoryLine } from "./history.js";
 import { mapEntries, starIdle, subLine } from "./map.js";
 import { TEMPLATE } from "./template.js";
 
@@ -19,6 +20,8 @@ export interface ReportOptions {
    * from file://, so ./vendor alone would leave the island blank when the report is double-clicked.
    */
   inline?: Record<string, string>;
+  /** Every check so far (.tinkr/history.jsonl), for "Everything Tinkr has caught". Default none. */
+  history?: readonly HistoryLine[];
 }
 
 export const escapeHtml = (s: string): string =>
@@ -50,7 +53,7 @@ export function renderReport(files: ResultsFile[], opts: ReportOptions = {}): st
   const appUrl = opts.appUrl ?? "localhost:5173";
   // Tinkr's own checks that passed have nothing to say, so the report does not list them.
   const claims = mapEntries(files.flatMap((f) => f.results)).filter((c) => !c.quiet);
-  const data = { fixing: opts.fixing === true, project, appUrl, starIdle: starIdle(claims), sub: subLine(claims), claims };
+  const data = { fixing: opts.fixing === true, project, appUrl, starIdle: starIdle(claims), sub: subLine(claims), claims, caught: problemsSoFar(opts.history ?? []) };
 
   const fills: Record<string, string> = {
     __PROJECT__: escapeHtml(project),

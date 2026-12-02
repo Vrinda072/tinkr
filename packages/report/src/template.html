@@ -156,6 +156,23 @@ button { font: inherit; color: inherit; }
 .stone .noticed li::before { background: #7a5a12; }
 .stone .sent { color: var(--carve-2); }
 
+/* everything Tinkr has caught: smaller tombstones for what is still open, lit candles for what was fixed */
+.caught .place-head h2 { color: var(--ink); }
+.stone.small { margin-bottom: 52px; padding: 40px 22px 20px; }
+.stone.small .said { font-size: 17px; }
+.stone.small .verdict { font-size: 24px; margin: 4px 0 6px; }
+.stone.small .voice { font-size: 14px; }
+.stone.small .when, .lit .when { margin: 6px 0 0; font-size: 13px; text-align: center; color: var(--carve-2); }
+.lit { display: grid; grid-template-columns: 30px 1fr; gap: 6px 16px; align-items: start; margin: 0 4px 26px; padding: 14px 18px; border-radius: 22px;
+  background: radial-gradient(70% 90% at 20% 40%, #ffd07e1c 0%, #ffffff0a 60%, transparent 85%); }
+.lit svg.candle { width: 30px; height: 62px; grid-row: 1 / span 3; }
+.lit .kiro { margin: 0; color: var(--ink-3); font-size: 13px; }
+.lit .said { display: block; font: 700 17px/1.15 var(--display); color: var(--ink); }
+.lit .voice { margin: 4px 0 0; font-size: 14px; color: var(--ink-2); }
+.lit .voice b { color: var(--ink); font-weight: 700; }
+.lit .when { text-align: left; color: var(--true); font-weight: 700; margin: 4px 0 0; }
+.lit > *:not(svg) { grid-column: 2; }
+
 /* the crew member who caught it keeps popping out from behind the stone */
 .peeker { position: absolute; z-index: -2; right: -26px; top: 50px; width: 44px; animation: peek 6s ease-in-out infinite; }
 .peeker svg { width: 44px; height: 48px; display: block; }
@@ -272,7 +289,7 @@ button { font: inherit; color: inherit; }
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const DATA = JSON.parse(document.getElementById("tinkr-data").textContent);
 const AI = "Your AI";
-const REPORT = { fixing: DATA.fixing, claims: DATA.claims };
+const REPORT = { fixing: DATA.fixing, claims: DATA.claims, caught: DATA.caught || [] };
 const CREW = {
   star:      { name: "Tinkr",     color: "#f4c542", place: "over the island", idle: DATA.starIdle },
   grandma:   { name: "Grandma",   color: "#e07aa0", place: "in the house",    idle: "I try your app like someone using it for the first time." },
@@ -345,6 +362,19 @@ function signHTML(c, n) {
     ${detailHTML(c, who, n)}
   </article>`;
 }
+function caughtHTML(p) {
+  const who = CREW[p.who];
+  const said = `<p class="kiro">${AI} said</p><q class="said">${esc(p.said)}</q>`;
+  const voice = `<p class="voice"><b>${esc(who.name)}:</b> ${esc(p.voice)}</p>`;
+  if (p.fixed) return `<article class="lit">${candleSVG(true, p.firstSeen.turn).replace("<svg ", '<svg class="candle" ')}${said}${voice}<p class="when">Fixed on turn ${p.fixed.turn}</p></article>`;
+  return `<article class="stone small v-${esc(p.verdict)}">${said}<span class="verdict">${VWORD[p.verdict]}</span>${voice}<p class="when">First caught on turn ${p.firstSeen.turn}${p.lastSeen.turn !== p.firstSeen.turn ? `, still there on turn ${p.lastSeen.turn}` : ""}.</p></article>`;
+}
+function caughtSection() {
+  const open = REPORT.caught.filter((p) => !p.fixed), fixed = REPORT.caught.filter((p) => p.fixed);
+  if (!REPORT.caught.length) return "";
+  const count = `${open.length} still open, ${fixed.length} fixed.`;
+  return `<section class="place caught" aria-labelledby="h-caught"><div class="place-head">${placeIcon.wrong}<div><h2 id="h-caught">Everything Tinkr has caught</h2><p>Every problem flagged in this project. ${count}</p></div></div>${open.concat(fixed).map(caughtHTML).join("")}</section>`;
+}
 (function renderReport() {
   const cs = REPORT.claims.map((c, n) => ({ ...c, n }));
   const wrong = cs.filter((c) => c.verdict === "false" || c.verdict === "misleading");
@@ -370,6 +400,7 @@ function signHTML(c, n) {
         : `The evidence is in .tinkr/handback.txt. Run the check again after the fix.`;
     html += `<p class="close">${icon("star")}<span>${closing}</span></p>`;
   }
+  html += caughtSection();
   reportEl.innerHTML = html;
   reportEl.addEventListener("click", (e) => {
     const b = e.target.closest(".more");

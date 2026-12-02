@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  ALL_GOOD_MS, CHECKING_TIMEOUT_MS, CLICK_MS, IDLE_LINES, PAGE_MS, STALE_CHECKING_MS, STALE_DONE_MS, WATCH_MS,
+  ALL_GOOD_MS, BANG_MS, CHECKING_TIMEOUT_MS, CLICK_MS, IDLE_LINES, PAGE_MS, STALE_CHECKING_MS, STALE_DONE_MS, WATCH_MS,
   createState, lineFor, onClick, onClose, onFiles, onIslandClick, onPage, onStatus, parseStatus, problemsOf, starIdleLine, summaryText, tick, view,
 } from "./state.js";
 
@@ -160,7 +160,7 @@ describe("alert: who is out", () => {
 
 describe("alert: several problems come out one after another", () => {
   const at = T0 + 1000;
-  it("each for 5 seconds, in the order found, and the last one stays out", () => {
+  it("each for 20 seconds, in the order found, then the last one goes back in", () => {
     let s = doneState(THREE, at);
     expect(view(s, at).card).toMatchObject({ who: "grandma", page: 1, count: 3, canPrev: false, canNext: true });
     expect(tick(s, at + PAGE_MS - 1).page).toBe(0);
@@ -170,8 +170,9 @@ describe("alert: several problems come out one after another", () => {
     expect(tick(s, at + 2 * PAGE_MS - 1).page).toBe(1);
     s = tick(s, at + 2 * PAGE_MS);
     expect(view(s, at + 2 * PAGE_MS)).toMatchObject({ out: ["trickster"], card: expect.objectContaining({ page: 3, canNext: false, canPrev: true }) });
-    s = tick(s, at + 10 * PAGE_MS);
-    expect(view(s, at + 10 * PAGE_MS).out).toEqual(["trickster"]);
+    expect(tick(s, at + 3 * PAGE_MS - 1).dismissed).toBe(false);
+    s = tick(s, at + 3 * PAGE_MS);
+    expect(view(s, at + 3 * PAGE_MS)).toMatchObject({ out: [], card: null, size: "tiny", islandBang: true });
     expect(s.page).toBe(2);
   });
   it("each coming out pops (sound cue)", () => {
@@ -208,13 +209,13 @@ describe("alert: sending the character back", () => {
     expect(s.mode).toBe("alert");
     expect(view(s, at + 100)).toMatchObject({ size: "tiny", out: [], card: null, islandBang: true, bang: [] });
   });
-  it("the island '!' stays until the next check, however long and through watching", () => {
+  it("the island '!' fades 2 minutes after the check, and the next check clears it", () => {
     let s = onClose(doneState(THREE, at), at + 100);
-    s = tick(s, at + 60 * 60_000);
-    expect(view(s, at + 60 * 60_000).islandBang).toBe(true);
+    expect(view(s, at + BANG_MS - 1).islandBang).toBe(true);
+    s = tick(s, at + BANG_MS);
+    expect(view(s, at + BANG_MS)).toMatchObject({ islandBang: false, size: "tiny", out: [], label: null });
     s = onFiles(s, at + 60 * 60_000);
-    s = tick(s, at + 60 * 60_000 + WATCH_MS + 1);
-    expect(view(s, at + 60 * 60_000 + WATCH_MS + 1)).toMatchObject({ islandBang: true, out: [] });
+    expect(view(s, at + 60 * 60_000).pulse).toBe(true); // the star still reacts to edits
     s = onStatus(s, checking(at + 3_700_000), at + 3_700_000);
     expect(view(s, at + 3_700_000)).toMatchObject({ islandBang: false, label: "Checking..." });
     s = onStatus(s, done(ALL_TRUE, { at: at + 3_800_000 }), at + 3_800_000);
@@ -225,13 +226,23 @@ describe("alert: sending the character back", () => {
     expect(s.page).toBe(0);
     expect(view(s, at + 10 * PAGE_MS).out).toEqual([]);
   });
-  it("clicking the island brings the character back out, on the page they were on", () => {
-    let s = onPage(doneState(THREE, at), 1, at + 100);
-    s = onClose(s, at + 200);
-    s = onIslandClick(s, at + 300);
-    expect(view(s, at + 300)).toMatchObject({ size: "alert", out: ["owl"], islandBang: false });
+  it("clicking the island brings the latest problems back on demand, even after the '!' faded", () => {
+    let s = onClose(doneState(THREE, at), at + 100);
+    s = tick(s, at + BANG_MS + 1);
+    s = onIslandClick(s, at + BANG_MS + 2);
+    expect(view(s, at + BANG_MS + 2)).toMatchObject({ size: "alert", out: ["grandma"], islandBang: false });
     expect(s.cue.sound).toBe("pop");
-    expect(tick(s, at + 300 + 5 * PAGE_MS).page).toBe(1); // you are in charge now
+    s = tick(s, at + BANG_MS + 2 + PAGE_MS);
+    expect(view(s, at + BANG_MS + 2 + PAGE_MS).card).toMatchObject({ who: "owl", page: 2, count: 3 });
+    s = tick(tick(s, at + BANG_MS + 2 + 2 * PAGE_MS), at + BANG_MS + 2 + 3 * PAGE_MS);
+    expect(view(s, at + BANG_MS + 2 + 3 * PAGE_MS)).toMatchObject({ out: [], islandBang: false }); // gets out of the way again
+  });
+  it("the pointer on the card holds the character out", () => {
+    let s = doneState([res("a", "owl", "false")], at);
+    s = tick(s, at + PAGE_MS - 1, { hovering: true });
+    s = tick(s, at + PAGE_MS + 5000, { hovering: true });
+    expect(view(s, at + PAGE_MS + 5000).out).toEqual(["owl"]);
+    expect(view(tick(s, at + 2 * PAGE_MS + 5000), at + 2 * PAGE_MS + 5000).out).toEqual([]);
   });
   it("clicking the island while someone is out does nothing", () => {
     const s = doneState(THREE, at);
@@ -377,5 +388,39 @@ describe("only a false or misleading result ever brings anyone out", () => {
       const s = doneState([res("a", "grandma", verdict)]);
       expect(view(s, T0 + 1000).out).toEqual(["grandma"]);
     }
+  });
+});
+
+describe("already-seen problems", () => {
+  const at = T0 + 1000;
+  const second = (results, now) => onStatus(doneState(THREE, at), done(results, { at: now }), now);
+  it("the same claim id failing again does not pop out: only the '!' for 2 minutes", () => {
+    const now = at + 30_000;
+    const s = second(THREE, now);
+    expect(s.cue.n).toBe(doneState(THREE, at).cue.n);
+    expect(view(s, now)).toMatchObject({ size: "tiny", out: [], card: null, islandBang: true });
+    expect(view(tick(s, now + BANG_MS - 1), now + BANG_MS - 1).islandBang).toBe(true);
+    expect(view(tick(s, now + BANG_MS), now + BANG_MS).islandBang).toBe(false);
+    expect(view(onIslandClick(s, now + 5), now + 5).card).toMatchObject({ count: 3 }); // on demand: all of them
+  });
+  it("survives the 'checking' status in between", () => {
+    const s = onStatus(onStatus(doneState(THREE, at), checking(at + 1000), at + 1000), done(THREE, { at: at + 5000 }), at + 5000);
+    expect(view(s, at + 5000)).toMatchObject({ out: [], islandBang: true });
+  });
+  it("only the new problems pop out, one after another", () => {
+    const now = at + 30_000;
+    const s = second([res("a", "grandma", "false"), res("z", "thief", "false"), res("y", "listener", "misleading")], now);
+    expect(view(s, now)).toMatchObject({ size: "alert", out: ["thief"], card: expect.objectContaining({ page: 1, count: 2 }) });
+    expect(s.cue.sound).toBe("pop");
+    expect(view(tick(s, now + PAGE_MS), now + PAGE_MS).out).toEqual(["listener"]);
+  });
+  it("a problem that was fixed and then broke again is new", () => {
+    let s = second(ALL_TRUE, at + 10_000);
+    s = onStatus(s, done(THREE, { at: at + 20_000 }), at + 20_000);
+    expect(view(s, at + 20_000)).toMatchObject({ size: "alert", out: ["grandma"] });
+  });
+  it("a problem someone else's fix replaced is new even when the same crew member reports it", () => {
+    const s = second([res("q", "grandma", "false")], at + 10_000);
+    expect(view(s, at + 10_000).out).toEqual(["grandma"]);
   });
 });
