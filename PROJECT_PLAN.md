@@ -185,3 +185,8 @@ Record outside help here for the submission write-up.
   live Kiro sessions both claimed "New tasks now survive a refresh"; Tinkr's hook caught it, raised
   the desktop alert, and each agent fixed the app; recheck PASS. Gemini and Codex adapters checked
   with their documented stdin.
+- Dec 2, Claude Code: pushed to GitHub and tested the real one-line install in a fresh project:
+  `npx --yes github:Vrinda072/tinkr init` (about 9 seconds) found the app port from package.json and
+  added hooks and the skill for Kiro, Claude Code and Codex. `tinkr check` on the demo reply gave
+  50% (refresh claim False with a screenshot, keyboard claim True), and `tinkr hook claude` sent
+  Claude back with exit 2. Temp project deleted afterwards.
