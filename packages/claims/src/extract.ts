@@ -30,6 +30,15 @@ export function looksLikeCompletionClaim(clean: string): boolean {
   return DONE_VERB.test(clean) && !POINTS_AT_CODE.test(clean) && hasAppSubject(clean);
 }
 
+// "I refreshed the About page": the work in the first person, in the past tense.
+const I_DID = /^(?:(?:done|ok|okay|all set)[!,.]?\s+)?(?:i|we)(?:'ve| have)?\s+(?:just\s+|also\s+|now\s+)?(?:[a-z]{2,}ed|made|built|ran|wrote|sent|kept|rebuilt|rewrote|reran|wired)\b/i;
+
+/** One clause that states something about the work: assertive, about the app, not about a file. */
+function isWorkStatement(clean: string): boolean {
+  if (!isAssertive(clean) || POINTS_AT_CODE.test(clean) || !hasAppSubject(clean)) return false;
+  return looksLikeCompletionClaim(clean) || I_DID.test(clean);
+}
+
 /** "Save button" -> "save-button": the part of a claim id that tells two claims from one entry apart. */
 function slug(name: string | undefined): string {
   const s = (name ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 24).replace(/-+$/, "");
@@ -53,15 +62,17 @@ export function extractClaims(text: string, app: App, library: Library): Extract
 
   for (const s of sentences(text)) {
     if (!isAssertive(s.clean)) continue;
-    // "I added a Save button and the Settings page works": when two or more parts each match, they are separate claims.
+    // "I added a Save button and the Settings page works", "I added a toggle and refreshed the About page":
+    // each part is its own claim, so a check's verdict only ever covers the clause it matched.
     const parts = clauses(s.clean);
     if (parts.length > 1) {
       const hits = parts.map((p) => matchEntry(p, library, acceptFor(p)));
-      if (hits.filter(Boolean).length >= 2) {
+      const work = parts.map((p) => isWorkStatement(p));
+      if (hits.some(Boolean) || work.every(Boolean)) {
         parts.forEach((p, i) => {
           const hit = hits[i];
           if (hit) add(p, hit);
-          else if (isAssertive(p) && looksLikeCompletionClaim(p)) unmatched.push(p);
+          else if (work[i]) unmatched.push(p);
         });
         continue;
       }

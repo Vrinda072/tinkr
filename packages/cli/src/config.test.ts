@@ -59,3 +59,11 @@ describe("builtins switch", () => {
     expect(ConfigSchema.parse({ builtins: false }).builtins).toBe(false);
   });
 });
+
+describe("config: bot.log", () => {
+  it("is optional and keeps the path or glob", () => {
+    expect(ConfigSchema.parse({}).bot).toBeUndefined();
+    expect(ConfigSchema.parse({ bot: { log: "logs/*.jsonl" } }).bot).toEqual({ log: "logs/*.jsonl" });
+    expect(() => ConfigSchema.parse({ bot: { log: "" } })).toThrow();
+  });
+});

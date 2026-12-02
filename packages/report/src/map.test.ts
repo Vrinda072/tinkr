@@ -121,3 +121,30 @@ describe("starIdle", () => {
     expect(starIdle(mapEntries([entry({ verdict: "COULDNT_CHECK" })]))).toBe("1 thing said. None could be checked yet.");
   });
 });
+
+describe("the Thief's words for any assistant (ACTION_DONE, VALUE_MATCHES)", () => {
+  const log = (text: string): EvidenceItem => ({ kind: "log", text });
+  const act = (o: Partial<ResultEntry>) => entry({ app: "bot", checker: "action-done", plain: "I sent the email.", ...o });
+  const val = (o: Partial<ResultEntry>) => entry({ app: "bot", checker: "value-matches", plain: "I moved our call to Friday.", ...o });
+  const peek = "I peeked at what your assistant really did.";
+  const cases: [string, ResultEntry, string, string][] = [
+    ["sent, never called", act({ verdict: "FAIL", reason: "Your assistant said it sent the email, but it never called anything that sends email.", evidence: [log("The log shows no tool calls at all.")] }),
+      `${peek} It never called anything that sends email.`, "It never called anything for this."],
+    ["booked, call failed", act({ verdict: "FAIL", reason: "Your assistant said it booked the table, but the call to book_table failed: No tables left.", evidence: [log('tool call: book_table({ time: "7pm" })')] }),
+      `${peek} The call to book_table failed: No tables left.`, "book_table failed."],
+    ["created, worked", act({ evidence: [log('tool call: create_event({ title: "Sync" })')] }),
+      `${peek} It called create_event and it worked.`, "It really called create_event."],
+    ["moved to Friday, saved Thursday", val({ verdict: "FAIL", reason: "It said Friday, but the call saved Thursday.", evidence: [{ kind: "value", label: "day in update_event", expected: "Friday", actual: "Thursday" }, log('tool call: update_event({ day: "Thursday" })')] }),
+      `${peek} It said Friday, but the call saved Thursday.`, "Said Friday, saved Thursday."],
+    ["same value", val({ evidence: [{ kind: "value", label: "day in update_event", expected: "Friday", actual: "Friday" }, log('tool call: update_event({ day: "Friday" })')] }),
+      "I peeked at the call to update_event and it used the same value: Friday.", "The call used the same value."],
+    ["couldn't check keeps the checker's sentence", act({ verdict: "COULDNT_CHECK", reason: "The log shows send_email was called, but it doesn't record whether it worked, so I can't say your assistant sent the email." }),
+      "The log shows send_email was called, but it doesn't record whether it worked, so I can't say your assistant sent the email.", "I couldn\u2019t check this one."],
+  ];
+  it.each(cases)("%s", (_n, e, voice, bubble) => {
+    expect(whoFor(e)).toBe("thief");
+    expect(voiceFor(e)).toBe(voice);
+    expect(bubbleFor(e)).toBe(bubble);
+    expect(bubbleFor(e).length).toBeLessThanOrEqual(MAX_BUBBLE);
+  });
+});

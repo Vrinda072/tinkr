@@ -4,6 +4,7 @@
 import { tamperSummary } from "@tinkr/verifier";
 import type { EvidenceItem, ResultEntry } from "@tinkr/verifier";
 import { builtinWords } from "./map-builtin.js";
+import { botWords } from "./map-bot.js";
 
 export type VerdictKey = "false" | "misleading" | "true" | "cc";
 export type CrewKey = "grandma" | "listener" | "owl" | "trickster" | "thief" | "star";
@@ -121,6 +122,8 @@ export function voiceFor(e: ResultEntry, who: CrewKey = whoFor(e)): string {
       return t ? `They pass, but only because this turn ${t}.` : "They pass, but the tests were changed this turn.";
     }
     case "thief": {
+      const own = botWords(e);
+      if (own) return own.voice;
       const v = botValue(e);
       if (!bad) return "I peeked at what the bot saved and it matched.";
       return v ? `I peeked at what the bot saved. It says ${v.actual}, not ${v.expected}.` : "I peeked at what the bot saved and it didn\u2019t match.";
@@ -149,6 +152,8 @@ export function bubbleFor(e: ResultEntry, who: CrewKey = whoFor(e)): string {
   else if (who === "trickster") text = "They pass, but only because tests were changed.";
   else if (who === "thief") {
     const v = botValue(e);
+    const own = botWords(e);
+    if (own) return shorten(own.bubble, MAX_BUBBLE);
     text = !bad ? "The bot saved what it said." : v ? `It says ${v.actual}, not ${v.expected}.` : "What the bot saved doesn\u2019t match.";
   } else if (!bad) text = "I tried it and it worked.";
   else {
