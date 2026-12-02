@@ -151,6 +151,9 @@ components:
     padding: "12px 24px"
 ---
 
+> **Superseded on Dec 2, 2026.** This file describes the earlier navy pixel report. The approved design is now the soft 3D haunted island in `design/mockups/haunted-house.html` (see `.kiro/steering/design.md`). Kept for history.
+
+
 # Design System: Tinkr
 
 ## Overview
