@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "tinkr",
+  "version": "0.1.0",
+  "description": "Checks what your AI agent says it did against your live app, and sends anything false back with evidence.",
+  "author": { "name": "Tinkr" },
+  "keywords": ["tinkr", "verify", "check claims", "done", "does it work", "live app", "regression"],
+  "repository": "https://github.com/Vrinda072/tinkr",
+  "license": "MIT"
+}

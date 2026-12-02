@@ -1,0 +1,12 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Tinkr checks the agent's claims",
+      "description": "When the agent finishes a turn, Tinkr checks its claims on the live app and sends anything false back with the evidence. Silent when everything passes.",
+      "trigger": "Stop",
+      "timeout": 180,
+      "action": { "type": "command", "command": "node scripts/tinkr.mjs --hook" }
+    }
+  ]
+}

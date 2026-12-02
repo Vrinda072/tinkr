@@ -47,10 +47,12 @@ Tinkr only runs against apps you own (local, preview, or verified sites).
 
 ## Use Tinkr in Kiro
 
-1. Install the Power: **Powers → Add Custom Power**, then paste this repo's GitHub URL (path `integrations/kiro-power`). In this repo the hooks are already in `.kiro/hooks/`.
-2. Run the task board: `node demo/taskboard/server.mjs` (http://localhost:5173).
-3. Ask Kiro for a feature, for example "Add a task, and make sure it survives a refresh".
-4. When Kiro finishes, the hook **Tinkr checks the agent's claims** runs `npm run tinkr`. Anything false goes back to Kiro with the evidence, Kiro fixes it, and Tinkr checks again. Open `.tinkr/report.html` to see the report. The **Run Tinkr checks** hook does the same on demand.
+1. Install the Power: **Powers** panel → **Add Custom Power** → **Import power from GitHub**, then paste `https://github.com/Vrinda072/tinkr` (the power lives in the `integrations/kiro-power` folder). For local testing choose **Import power from a folder** and pick `integrations/kiro-power`.
+2. Add the hook. Powers can't install hooks, so ask Kiro to run the `setup-tinkr` skill, or copy `integrations/kiro-power/skills/setup-tinkr/references/tinkr.json` to `.kiro/hooks/tinkr.json`. In this repo it is already there.
+3. Run the task board: `node demo/taskboard/server.mjs` (http://localhost:5173).
+4. Ask Kiro for a feature, for example "Add a task, and make sure it survives a refresh".
+5. When Kiro stops, the **Stop** hook runs `node scripts/tinkr.mjs --hook`. If anything is false it exits 1 with the evidence on stderr, so Kiro keeps working, fixes it, and Tinkr checks again. After 3 failing tries in a row it stops asking and points to the report. Open `.tinkr/report.html` to see the report.
+6. To check on demand, ask Kiro to use the `check-claims` skill, or run `npm run tinkr`.
 
 ## License
 
