@@ -7,6 +7,7 @@ inclusion: always
 ```
 packages/
   claims/         # Reads the agent's own words: sentences, assertive filter, check library, saved checks.
+  integrity/      # Pure tamper scanner: skipped, weakened or deleted tests (MISLEADING evidence).
   verifier/       # THE SKELETON. Claim, Checker, Observation, Verdict, Evidence, verify().
                   # Pure TypeScript, no browser, no network. Apps plug checkers into it.
 apps/

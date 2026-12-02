@@ -6,6 +6,7 @@ export type {
   Claim,
   ClaimSource,
   EvidenceItem,
+  TamperChange,
   Observation,
   Verdict,
   Result,
@@ -29,3 +30,5 @@ export { buildHandback } from "./handback.js";
 
 export { truthScore } from "./truth-score.js";
 export type { TruthScore } from "./truth-score.js";
+
+export { tamperSummary } from "./tamper-summary.js";

@@ -223,12 +223,12 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "
 const NAME = { grandma: "Grandma" };
 
 const list = document.getElementById("list"), detail = document.getElementById("detail"), announce = document.getElementById("announce"), filters = document.getElementById("filters");
-let sel = (CLAIMS.find((c) => c.v === "F") || CLAIMS[0] || { n: 0 }).n, filter = "all";
+let sel = (CLAIMS.find((c) => c.v === "F" || c.v === "M") || CLAIMS[0] || { n: 0 }).n, filter = "all";
 const icon = (id, s = 16) => `<svg class="pix" width="${s}" height="${s}" aria-hidden="true"><use href="#${id}"/></svg>`;
 const sprite = (who, s) => `<svg class="pix sprite" width="${s}" height="${Math.round(s * 16 / 14)}" aria-hidden="true"><use href="#${who}"/></svg>`;
-const shown = (c) => filter === "all" || (filter === "prob" ? c.v === "F" : c.v === filter);
+const shown = (c) => filter === "all" || (filter === "prob" ? c.v === "F" || c.v === "M" : c.v === filter);
 const narrow = () => matchMedia("(max-width: 980px)").matches;
-const count = (f) => CLAIMS.filter((c) => f === "all" || (f === "prob" ? c.v === "F" : c.v === f)).length;
+const count = (f) => CLAIMS.filter((c) => f === "all" || (f === "prob" ? c.v === "F" || c.v === "M" : c.v === f)).length;
 
 function renderFilters() {
   filters.innerHTML = [["all", "All"], ["prob", "Problems"], ["T", "True"], ["C", "Couldn't check"]]

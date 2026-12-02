@@ -14,7 +14,7 @@ const ResultEntrySchema = z.object({
   plain: z.string(),
   app: z.enum(["web", "bot"]),
   source: z.enum(["agent", "saved"]).default("agent"),
-  verdict: z.enum(["PASS", "FAIL", "COULDNT_CHECK"]),
+  verdict: z.enum(["PASS", "FAIL", "MISLEADING", "COULDNT_CHECK"]),
   reason: z.string(),
   failedStep: z.number().int().nonnegative().optional(),
   evidence: z.array(EvidenceItemSchema),

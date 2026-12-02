@@ -44,6 +44,19 @@ describe("renderReport", () => {
     expect(c.panel[1].value).toBe("Wednesday");
   });
 
+  it("shows MISLEADING in the amber Misleading style, counts it as a problem and includes the handback", () => {
+    const evidence = [
+      { kind: "step" as const, index: 0, description: "Ran node --test: 2 passed", status: "ok" as const },
+      { kind: "tamper" as const, file: "a.test.mjs", change: "test skipped" as const, detail: '"x" was skipped' },
+    ];
+    const html = renderReport([file(entry({ plain: "All tests pass.", verdict: "MISLEADING", reason: "Tests passed, but this turn 1 test was skipped", evidence }))]);
+    const c = data(html).claims[0];
+    expect(c.v).toBe("M");
+    expect(c.steps).toEqual([["ok", "Ran node --test: 2 passed"], ["bad", 'a.test.mjs: test skipped ("x" was skipped)']]);
+    expect(c.sent).toContain("restore the weakened tests");
+    expect(html).toContain("1 of 1 claims have problems");
+  });
+
   it("says all claims check out when nothing fails", () => {
     const html = renderReport([file(entry({ claimId: "a" }), entry({ claimId: "b" }))]);
     expect(html).toContain("All 2 claims check out");

@@ -36,3 +36,7 @@ test("singular wording and negative attempts are handled", () => {
   assert.match(decideHook({ problems: 1, attempts: 2 }).message, /1 problem after/);
   assert.equal(decideHook({ problems: 1, attempts: -5, handback: "x" }).nextAttempts, 1);
 });
+
+test("instructions tell the agent to restore skipped or weakened tests first", () => {
+  assert.match(INSTRUCTIONS, /restore those tests first, then fix the code until they pass for real/);
+});

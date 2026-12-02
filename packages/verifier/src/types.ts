@@ -21,7 +21,16 @@ export type EvidenceItem =
   | { kind: "screenshot"; path: string }
   | { kind: "step"; index: number; description: string; status: "ok" | "failed" }
   | { kind: "value"; label: string; expected: string; actual: string }
-  | { kind: "log"; text: string };
+  | { kind: "log"; text: string }
+  | { kind: "tamper"; file: string; change: TamperChange; detail: string };
+
+/** How the agent changed a test file in this turn (see @tinkr/integrity). */
+export type TamperChange =
+  | "test skipped"
+  | "assertion weakened"
+  | "assertions removed"
+  | "test deleted"
+  | "test file deleted";
 
 // What a checker saw. `ok` is true only when every expectation was met.
 // Non-empty `items` is required for both PASS and FAIL; empty items mean
@@ -32,7 +41,7 @@ export interface Observation {
   items: EvidenceItem[];
 }
 
-export type Verdict = "PASS" | "FAIL" | "COULDNT_CHECK";
+export type Verdict = "PASS" | "FAIL" | "MISLEADING" | "COULDNT_CHECK";
 
 export interface Result {
   claimId: string;

@@ -28,6 +28,12 @@ export const EvidenceItemSchema = z.discriminatedUnion("kind", [
     actual: z.string(),
   }),
   z.object({ kind: z.literal("log"), text: z.string() }),
+  z.object({
+    kind: z.literal("tamper"),
+    file: z.string(),
+    change: z.enum(["test skipped", "assertion weakened", "assertions removed", "test deleted", "test file deleted"]),
+    detail: z.string(),
+  }),
 ]);
 
 export const ObservationSchema = z.object({

@@ -1,4 +1,4 @@
-// buildHandback: turns FAIL results into a plain-text message the agent can
+// buildHandback: turns FAIL and MISLEADING results into a plain-text message the agent can
 // act on directly. PASS and COULDNT_CHECK are silently omitted (R6.1, R6.2).
 // All paths are relative to the repo root; no file contents ever included (R6.5).
 
@@ -43,12 +43,19 @@ function formatFail(result: Result, claim: Claim | undefined): string {
     lines.push(`Screenshot: ${path}`);
   }
 
+  if (result.verdict === "MISLEADING") {
+    for (const item of result.evidence) {
+      if (item.kind === "tamper") lines.push(`Changed: ${item.file}: ${item.change} (${item.detail})`);
+    }
+    lines.push("What to do: restore the weakened tests, then fix the code until they pass for real.");
+  }
+
   return lines.join("\n");
 }
 
 export function buildHandback(results: Result[], claims: Claim[]): string {
   const claimMap = new Map<string, Claim>(claims.map((c) => [c.id, c]));
-  const fails = results.filter((r) => r.verdict === "FAIL");
+  const fails = results.filter((r) => r.verdict === "FAIL" || r.verdict === "MISLEADING");
 
   if (fails.length === 0) {
     return `Tinkr found 0 problems.`;

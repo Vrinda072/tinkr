@@ -16,6 +16,10 @@ Nothing is hard-coded per demo any more. Tinkr reads the agent's words and picks
   and no Kiro session is given). Expected: "New tasks now survive a refresh." FAIL at step 6 of 6;
   the keyboard sentence PASS; the empty-state sentence COULDNT_CHECK; "I'll add due dates next",
   "I didn't touch the styling" and "Done!" are ignored. Truth score 50%.
+- Tests: "All tests pass." runs `node --test demo/taskboard/` (one test fails today) and FAILs
+  ("1 test failed, 2 passed"). Apply the recorded agent turn with `git apply demo/taskboard/tamper-turn.patch`
+  and the same claim becomes MISLEADING: 1 test skipped, 1 assertion weakened (`deepEqual -> ok`).
+  Undo with `git checkout -- demo/taskboard/storage.test.mjs`. Truth score without the patch: 33%.
 - Reminder bot: the claim is the bot's own reply in `.tinkr/bot-state/last-reply.txt`.
   "I moved your reminder to Friday." FAILs (saved Wednesday).
 - Checks live in `apps/web/checks.json` and `apps/bot/checks.json`. Passed claims are kept in
