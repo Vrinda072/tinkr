@@ -73,6 +73,9 @@ button { font: inherit; color: inherit; }
 .navb { width: 36px; height: 36px; border-radius: 50%; border: 0; background: #110b22d9; display: grid; place-items: center; cursor: pointer; padding: 0; }
 .navb:hover { background: #2a1d4c; }
 .navb svg { width: 18px; height: 18px; fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+body.window { background: transparent; }
+body.window::before, body.window::after { display: none; }
+.mini .labels, .mini .nav { display: none; }
 .window .app { grid-template-columns: 1fr; height: 100vh; }
 .window .stage { height: 100vh; min-height: 0; }
 .window .report, .window .brand, .window .hint, .window .tools { display: none; }
@@ -1767,6 +1770,9 @@ function setProblem(id, on) {
 }
 if (WINDOW_MODE) {
   document.body.classList.add("window");
+  const params = new URLSearchParams(location.search);
+  if (params.has("mini")) document.body.classList.add("mini");
+  if (params.has("mini") || (params.has("near") && camera.aspect >= 0.9)) { HOME_CAM.multiplyScalar(params.has("mini") ? 0.8 : 0.66); camera.position.copy(HOME_CAM); controls.update(); }
   for (const id of Object.keys(chars)) setProblem(id, false);
   addEventListener("message", (e) => {
     if (e.origin !== location.origin) return;
@@ -1774,6 +1780,7 @@ if (WINDOW_MODE) {
     if (m.type === "greet") greet(m.who, null, m.text);
     else if (m.type === "problem") setProblem(m.who, m.on);
     else if (m.type === "home") homeBtn.click();
+    else if (m.type === "roof") toggleHouse();
     else if (m.type === "celebrate") { for (const c of Object.values(chars)) { c.state = "wave"; c.until = clock.elapsedTime + 4; } }
     else if (m.type === "reset") { for (const id of Object.keys(chars)) setProblem(id, false); homeBtn.click(); }
   });
