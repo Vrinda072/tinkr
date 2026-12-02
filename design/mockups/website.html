@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tinkr</title>
+<meta name="description" content="Your AI says it's done. Tinkr checks. A free, open-source helper that checks what your AI coding agent claims on your live app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Grenze+Gotisch:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #f1eafd;
+  --ink-2: #cdc2e8;
+  --ink-3: #a99dcb;
+  --false: #ff7f99;
+  --true: #8af0b6;
+  --mis: #ffc46b;
+  --candle: #ffd07e;
+  --carve: #231b33;
+  --carve-2: #362c4c;
+  --paint: #9e1238;
+  --display: "Grenze Gotisch", Georgia, serif;
+  --body: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  --mono: "Atkinson Hyperlegible Mono", ui-monospace, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+html { scroll-behavior: smooth; }
+body { color: var(--ink); font: 400 17px/1.6 var(--body); background: #120c28; }
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -2;
+  background:
+    radial-gradient(60% 45% at 22% 8%, #4a3388 0%, transparent 70%),
+    radial-gradient(50% 40% at 85% 30%, #3a2a70 0%, transparent 70%),
+    radial-gradient(70% 40% at 50% 105%, #2e2150 0%, transparent 70%),
+    linear-gradient(180deg, #22174a 0%, #191138 45%, #120c28 100%);
+}
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .75;
+  background-image:
+    radial-gradient(1.3px 1.3px at 23px 41px, #fff 50%, transparent 52%),
+    radial-gradient(1px 1px at 141px 12px, #fff 50%, transparent 52%),
+    radial-gradient(1.6px 1.6px at 187px 133px, #f4ecff 50%, transparent 52%),
+    radial-gradient(1px 1px at 77px 171px, #fff 50%, transparent 52%),
+    radial-gradient(1.2px 1.2px at 211px 79px, #e8ddff 50%, transparent 52%);
+  background-size: 240px 220px;
+}
+:focus-visible { outline: 3px solid var(--candle); outline-offset: 3px; }
+a { color: var(--candle); text-underline-offset: 4px; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 28px; }
+
+/* top */
+.top { display: flex; align-items: center; gap: 22px; padding: 20px 0; }
+.top b { font: 800 34px/1 var(--display); color: var(--candle); }
+.top nav { margin-left: auto; display: flex; gap: 22px; font-size: 15px; flex-wrap: wrap; }
+.top nav a { color: var(--ink-2); text-decoration: none; }
+.top nav a:hover { color: var(--ink); text-decoration: underline; }
+
+/* hero */
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 34px; align-items: center; padding: 26px 0 40px; }
+.hero h1 { font: 800 68px/0.95 var(--display); margin: 0 0 18px; }
+.hero h1 span { display: block; color: var(--candle); }
+.hero p.lead { font-size: 20px; color: var(--ink-2); margin: 0 0 26px; max-width: 32ch; }
+.install { display: flex; align-items: stretch; max-width: 460px; border-radius: 12px; overflow: hidden; box-shadow: 0 0 0 1px #4a3a80, 0 16px 34px #05030f; }
+.install code { flex: 1; padding: 15px 16px; background: #0d0920; font: 15px/1.3 var(--mono); color: var(--ink); white-space: nowrap; overflow-x: auto; }
+.install button { border: 0; padding: 0 18px; background: var(--candle); color: #2a1a05; font: 700 15px var(--body); cursor: pointer; }
+.install button:hover { background: #ffe0a0; }
+.small { font-size: 14px; color: var(--ink-3); margin: 12px 0 0; }
+.works { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 22px; font-size: 14px; color: var(--ink-3); }
+.works strong { color: var(--ink-2); font-weight: 600; }
+.island { position: relative; height: 520px; border-radius: 24px; overflow: hidden; }
+.island iframe { width: 100%; height: 100%; border: 0; display: block; }
+.island .cap { position: absolute; left: 18px; bottom: 14px; font-size: 13px; color: var(--ink-3); pointer-events: none; }
+
+/* sections */
+section { padding: 64px 0; }
+h2 { font: 800 46px/1 var(--display); margin: 0 0 12px; }
+.intro { color: var(--ink-2); max-width: 60ch; margin: 0 0 34px; font-size: 18px; }
+.stitch { display: block; width: 100%; height: 14px; }
+
+/* how it works: a real sequence, so numbered */
+.steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 26px; counter-reset: s; }
+.steps li { counter-increment: s; position: relative; padding-top: 58px; }
+.steps li::before { content: counter(s); position: absolute; top: 0; left: 0; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font: 800 24px/1 var(--display); color: #2a1a05; background: var(--candle); box-shadow: 0 0 0 6px #ffd07e22; }
+.steps h3 { font: 700 26px/1.05 var(--display); margin: 0 0 8px; }
+.steps p { margin: 0; color: var(--ink-2); font-size: 16px; }
+
+/* the tombstone and signpost, same as the report */
+.examples { display: grid; grid-template-columns: 1fr 1fr; gap: 40px 56px; align-items: start; }
+.stone { position: relative; isolation: isolate; padding: 52px 28px 28px; color: var(--carve); margin-bottom: 26px; }
+.stone::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 50% 50% 10px 10px / 70px 70px 10px 10px;
+  background: radial-gradient(circle at 14% 92%, #6f8a4a 0 13px, transparent 14px), radial-gradient(120% 80% at 28% 8%, #dcd6e8 0%, #bdb6cf 40%, #9891ad 100%);
+  box-shadow: inset 0 3px 0 #efeaf7, inset -8px -10px 0 #847c9b, 0 22px 26px -6px #05030f; }
+.stone::after { content: ""; position: absolute; z-index: -1; left: -16px; right: -16px; bottom: -20px; height: 32px; border-radius: 50%; background: radial-gradient(ellipse at 50% 30%, #4a3a2a 0%, #241b14 100%); }
+.stone .k { margin: 0; text-align: center; color: var(--carve-2); font-size: 14px; }
+.stone .said { display: block; text-align: center; font: 700 21px/1.15 var(--display); margin: 4px 0 6px; }
+.stone .v { display: block; text-align: center; font: 800 32px/1 var(--display); color: var(--paint); transform: rotate(-4deg); margin: 6px 0 10px; }
+.stone p.voice { margin: 0; font-size: 15px; }
+.sign { position: relative; isolation: isolate; padding: 22px 24px; color: #fff3dc; margin: 0 0 70px; }
+.sign::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 6px 10px 8px 12px; transform: rotate(-1deg);
+  background: radial-gradient(circle at 14px 14px, #2a1a10 0 3px, transparent 4px), radial-gradient(circle at calc(100% - 14px) 14px, #2a1a10 0 3px, transparent 4px), repeating-linear-gradient(180deg, #8d5d36 0 30px, #5f3c22 30px 32px);
+  box-shadow: inset 0 2px 0 #b07a4c, 0 18px 24px -8px #05030f; }
+.sign::after { content: ""; position: absolute; z-index: -2; left: 40%; width: 20px; top: 100%; height: 56px; background: linear-gradient(90deg, #4a2e1a, #6e4526, #4a2e1a); }
+.sign .k { margin: 0; color: #fff2dc; font-size: 14px; }
+.sign .said { display: block; font: 700 21px/1.15 var(--display); margin: 2px 0 6px; }
+.sign .v { display: inline-block; font: 800 28px/1 var(--display); color: var(--true); transform: rotate(-3deg); }
+.sign p.voice { margin: 8px 0 0; font-size: 15px; }
+.mist { padding: 16px 22px; border-radius: 40px; background: radial-gradient(70% 90% at 30% 50%, #ffffff1f 0%, #ffffff0d 55%, transparent 80%); color: var(--ink-2); font-size: 15px; }
+.mist q { color: var(--ink); font-weight: 600; }
+.explain h3 { font: 700 28px/1.05 var(--display); margin: 0 0 8px; }
+.explain p { color: var(--ink-2); margin: 0 0 18px; }
+.explain .alert { padding: 14px 16px; border-radius: 14px; background: #f3ebff; color: #1b1131; font-size: 15px; margin: 6px 0 18px; box-shadow: 0 14px 34px #05030f; }
+.explain .alert b { display: block; font: 800 18px/1 var(--display); color: #6b2a44; margin-bottom: 4px; }
+
+/* crew */
+.crew { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px 30px; }
+.member { display: grid; grid-template-columns: 70px 1fr; gap: 16px; align-items: start; }
+.member svg { width: 70px; height: 76px; }
+.member h3 { font: 700 26px/1 var(--display); margin: 4px 0 4px; }
+.member .where { font-size: 13px; color: var(--ink-3); margin: 0 0 6px; }
+.member p { margin: 0; color: var(--ink-2); font-size: 16px; }
+
+/* two apps */
+.apps { display: grid; grid-template-columns: 1fr auto 1fr; gap: 26px; align-items: stretch; }
+.app { padding: 26px 26px 24px; border-radius: 20px; background: #ffffff0d; box-shadow: inset 0 0 0 1px #ffffff14; }
+.app h3 { font: 700 30px/1 var(--display); margin: 0 0 6px; }
+.app .who { color: var(--candle); font-size: 15px; margin: 0 0 12px; }
+.app p { color: var(--ink-2); margin: 0 0 12px; font-size: 16px; }
+.app .eg { font-size: 15px; color: var(--ink); background: #0d092088; padding: 10px 14px; border-radius: 10px; margin: 0; }
+.app .eg span { color: var(--false); font-weight: 700; }
+.engine { display: grid; place-items: center; text-align: center; color: var(--ink-3); font-size: 14px; max-width: 150px; }
+.engine b { display: block; font: 800 22px/1 var(--display); color: var(--ink); margin: 8px 0 4px; }
+.engine svg { width: 64px; height: 64px; }
+
+/* trust */
+.trust { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 48px; list-style: none; margin: 0; padding: 0; }
+.trust li { padding-left: 34px; position: relative; color: var(--ink-2); }
+.trust li::before { content: ""; position: absolute; left: 0; top: 6px; width: 16px; height: 22px; border-radius: 8px 8px 2px 2px; background: #f1e3c2; box-shadow: 0 -10px 0 -4px var(--candle); }
+.trust b { color: var(--ink); display: block; font-weight: 600; }
+
+/* kiro */
+.kiro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: start; }
+.kiro dl { margin: 0; display: grid; gap: 14px; }
+.kiro dt { font: 700 22px/1 var(--display); color: var(--candle); }
+.kiro dd { margin: 4px 0 0; color: var(--ink-2); font-size: 16px; }
+.cta { text-align: center; padding: 70px 0 90px; }
+.cta h2 { font-size: 56px; }
+.cta .install { margin: 22px auto 0; }
+footer { padding: 26px 0 40px; color: var(--ink-3); font-size: 14px; display: flex; gap: 18px; flex-wrap: wrap; }
+
+@media (max-width: 960px) {
+  .hero { grid-template-columns: 1fr; }
+  .hero h1 { font-size: 54px; }
+  .island { height: 420px; }
+  .steps { grid-template-columns: 1fr 1fr; }
+  .examples, .kiro { grid-template-columns: 1fr; }
+  .crew { grid-template-columns: 1fr 1fr; }
+  .apps { grid-template-columns: 1fr; }
+  .engine { max-width: none; }
+}
+@media (max-width: 600px) {
+  .wrap { padding: 0 16px; }
+  .top nav { display: none; }
+  .hero h1 { font-size: 44px; }
+  h2 { font-size: 36px; }
+  .steps, .crew, .trust { grid-template-columns: 1fr; }
+  .island { height: 360px; }
+  .install code { font-size: 13px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <b>Tinkr</b>
+    <nav aria-label="Sections">
+      <a href="#how">How it works</a><a href="#crew">The crew</a><a href="#apps">Two apps</a><a href="#trust">Why trust it</a><a href="#kiro">Built with Kiro</a><a href="https://github.com/Vrinda072/tinkr">GitHub</a>
+    </nav>
+  </header>
+
+  <section class="hero" aria-labelledby="h1" style="padding-top: 18px">
+    <div>
+      <h1 id="h1">Your AI says it's done. <span>Tinkr checks.</span></h1>
+      <p class="lead">You build by asking an AI. It says the feature works. Tinkr tries it on your real app and tells you, in plain words, when that isn't true.</p>
+      <div class="install"><code id="cmd">npx github:Vrinda072/tinkr init</code><button id="copy" type="button">Copy</button></div>
+      <p class="small">Run it once in your project's folder. Free and open source. No account.</p>
+      <div class="works"><strong>Works with</strong><span>Kiro</span><span>Claude Code</span><span>Codex</span><span>Gemini CLI</span><span>Cursor</span><span>any coding agent</span></div>
+    </div>
+    <div class="island">
+      <iframe src="haunted-house.html?window" title="The Tinkr island. Drag to turn it."></iframe>
+      <span class="cap">The crew's island. Drag to turn it, click anyone to say hi.</span>
+    </div>
+  </section>
+</div>
+
+<section id="how" aria-labelledby="h-how">
+  <div class="wrap">
+    <h2 id="h-how">How it works</h2>
+    <p class="intro">You keep talking to your AI the way you already do. Tinkr sits quietly in the corner of your screen and only speaks up when something your AI said isn't true.</p>
+    <ol class="steps">
+      <li><h3>Install it once</h3><p>Copy one command into your project. Tinkr connects itself to the AI tools you use.</p></li>
+      <li><h3>A tiny island appears</h3><p>It floats in the corner of your screen and turns slowly while your AI works. No pop-ups, no noise.</p></li>
+      <li><h3>Your AI says "done"</h3><p>The crew read what it said and try every claim on your running app, the way a first-time visitor would.</p></li>
+      <li><h3>Only real problems show</h3><p>If something isn't true, one crew member pops out and tells you in one sentence. Click for the full report. Your AI gets the proof and fixes it.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section aria-labelledby="h-eg">
+  <div class="wrap">
+    <h2 id="h-eg">What you'll see</h2>
+    <p class="intro">Your AI said: "Done! I added a Dark mode toggle on the Settings page. The About page loads fine." Here is what Tinkr found on the live app.</p>
+    <div class="examples">
+      <div>
+        <article class="stone" aria-label="False claim">
+          <p class="k">Your AI said</p><q class="said">The About page loads fine.</q><span class="v">False.</span>
+          <p class="voice"><b>Grandma:</b> I opened /about, which your AI just changed, and it showed an error: showTeamPhotos is not defined.</p>
+        </article>
+        <article class="sign" aria-label="True claim">
+          <p class="k">Your AI said</p><q class="said">I added a Dark mode toggle on the Settings page.</q><br><span class="v">True.</span>
+          <p class="voice"><b>Grandma:</b> I found the Dark mode toggle on /settings and it switched.</p>
+        </article>
+        <p class="mist">Your AI said <q>The checkout is much faster now.</q> Nobody on the crew can measure that yet, so Tinkr says so instead of guessing.</p>
+      </div>
+      <div class="explain">
+        <h3>A small alert, then quiet</h3>
+        <div class="alert"><b>Tinkr</b>Your AI said "The About page loads fine." It doesn't. Your AI is fixing it.</div>
+        <p>The crew member who found it pops out of the island with one sentence and a "Show me" button. After a little while they go back in, so it never nags you.</p>
+        <h3>The whole story in the report</h3>
+        <p>"Show me" opens the report: what your AI said, what each crew member did step by step, what Tinkr noticed, and a screenshot. It also keeps every problem Tinkr has caught since you started, and when each one got fixed.</p>
+        <p><a href="haunted-house.html">Open an example report</a></p>
+        <h3>Your AI fixes it, no explaining needed</h3>
+        <p>The same proof goes straight back to your AI, so you never have to describe a bug you don't understand. When it says "done" again, Tinkr checks again.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="crew" aria-labelledby="h-crew">
+  <div class="wrap">
+    <h2 id="h-crew">The crew</h2>
+    <p class="intro">Each ghost checks your app a different way and reports back in plain words.</p>
+    <div class="crew" id="crewlist"></div>
+  </div>
+</section>
+
+<section id="apps" aria-labelledby="h-apps">
+  <div class="wrap">
+    <h2 id="h-apps">One engine, two apps</h2>
+    <p class="intro">Tinkr is a small shared checker (claim, check, verdict with proof) with two apps built on it.</p>
+    <div class="apps">
+      <div class="app">
+        <h3>Tinkr for coding agents</h3>
+        <p class="who">For people building apps with AI</p>
+        <p>Checks what your coding agent says about your app on the live site: pages, buttons, links, saved data, your tests, and whether the pages it changed still load.</p>
+        <p class="eg">"New tasks now survive a refresh." <span>False:</span> "Buy milk" was gone after the reload.</p>
+      </div>
+      <div class="engine" aria-hidden="true">
+        <svg viewBox="0 0 40 44"><path d="M20 3l5.2 11 12 1.4-8.9 8.2 2.4 11.9L20 29.6 9.3 35.5l2.4-11.9-8.9-8.2 12-1.4z" fill="#f4c542" stroke="#8a5a12" stroke-width="1.5" stroke-linejoin="round"/><circle cx="16.5" cy="20" r="1.8" fill="#2a1a08"/><circle cx="23.5" cy="20" r="1.8" fill="#2a1a08"/></svg>
+        <b>One verifier</b>claim, check, verdict, proof
+      </div>
+      <div class="app">
+        <h3>Tinkr for AI assistants</h3>
+        <p class="who">For people running chatbots and assistants</p>
+        <p>Checks what your assistant tells people it did against what it actually did: its real tool calls and what they saved.</p>
+        <p class="eg">"I moved your reminder to Friday." <span>False:</span> it saved Wednesday.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="trust" aria-labelledby="h-trust">
+  <div class="wrap">
+    <h2 id="h-trust">Why you can trust it</h2>
+    <p class="intro">Tinkr would rather say "I couldn't check this" than tell you something is true when it isn't sure.</p>
+    <ul class="trust">
+      <li><b>True only when it saw it</b>If it found the Save button but can't see whether your notes were saved, it says exactly that.</li>
+      <li><b>It catches bent tests</b>Tests that pass only because one was skipped or loosened are marked Misleading.</li>
+      <li><b>It never presses risky things</b>Delete, Pay, Send, Log out and similar buttons are looked at, never clicked.</li>
+      <li><b>It stays on your computer</b>It only opens your app on localhost. No account, nothing uploaded.</li>
+      <li><b>No AI judging AI</b>Verdicts come from what the crew actually observed, not from another model's opinion.</li>
+      <li><b>Open source</b>MIT licensed. Read it, change it, or add a check on GitHub.</li>
+    </ul>
+  </div>
+</section>
+
+<section id="kiro" aria-labelledby="h-kiro">
+  <div class="wrap kiro">
+    <div>
+      <h2 id="h-kiro">Built with Kiro</h2>
+      <p class="intro">Tinkr's product code was written by Kiro from specs, for Kiroween 2026 (Skeleton Crew). The builder planned, chose the design, and reviewed every run.</p>
+    </div>
+    <dl>
+      <div><dt>Specs</dt><dd>Every feature started as a Kiro spec with requirements, a design and tasks: the verifier, the crew's checks, the report, the island on your screen.</dd></div>
+      <div><dt>Hooks</dt><dd>A Kiro Stop hook runs Tinkr whenever Kiro finishes a turn, the same hook Tinkr installs for you.</dd></div>
+      <div><dt>Steering</dt><dd>Steering files keep the product rules, the design and the plain-words voice consistent across every run.</dd></div>
+      <div><dt>Property-based tests</dt><dd>Hundreds of tests, including properties like "a check never says True for something it didn't confirm".</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="cta" aria-labelledby="h-cta">
+  <div class="wrap">
+    <h2 id="h-cta">Stop finding broken features by accident.</h2>
+    <div class="install"><code>npx github:Vrinda072/tinkr init</code><button type="button" class="copy2">Copy</button></div>
+    <p class="small">Then keep building. The island will be in the corner of your screen.</p>
+  </div>
+</section>
+
+<div class="wrap"><footer><span>Tinkr, made for Kiroween 2026.</span><a href="https://github.com/Vrinda072/tinkr">Source on GitHub</a><span>MIT license</span></footer></div>
+
+<script>
+const CREW = [
+  ["grandma", "Grandma", "#e07aa0", "In the house", "Tries your app like someone using it for the first time: opens pages, finds buttons, presses the safe ones."],
+  ["listener", "Listener", "#55c48a", "On the dock", "Uses your app with only a keyboard, the way many people have to."],
+  ["owl", "Night Owl", "#8487e6", "Up the tower", "Stays up running every test in your project."],
+  ["trickster", "Trickster", "#f08552", "In the pumpkins", "Spots tests that were skipped or loosened so they would pass."],
+  ["thief", "Thief", "#a07ee6", "By the crypt", "Peeks at what your AI assistant really did, not what it said."],
+  ["star", "Tinkr", "#f4c542", "Over the island", "Reads what your AI said and sends the crew to check each part."],
+];
+function icon(who, c) {
+  if (who === "star") return `<svg viewBox="0 0 40 44" aria-hidden="true"><path d="M20 3l5.2 11 12 1.4-8.9 8.2 2.4 11.9L20 29.6 9.3 35.5l2.4-11.9-8.9-8.2 12-1.4z" fill="${c}" stroke="#8a5a12" stroke-width="1.5" stroke-linejoin="round"/><circle cx="16.5" cy="20" r="1.8" fill="#2a1a08"/><circle cx="23.5" cy="20" r="1.8" fill="#2a1a08"/></svg>`;
+  if (who === "owl") return `<svg viewBox="0 0 40 44" aria-hidden="true"><path d="M8 8l5 5h14l5-5v20c0 8-5 13-12 13S8 36 8 28z" fill="${c}"/><circle cx="15" cy="20" r="5" fill="#f4ecff"/><circle cx="25" cy="20" r="5" fill="#f4ecff"/><circle cx="15" cy="20" r="2.4" fill="#1a1030"/><circle cx="25" cy="20" r="2.4" fill="#1a1030"/><path d="M20 24l-2 3h4z" fill="#ffb347"/></svg>`;
+  let x = "";
+  if (who === "grandma") x = `<circle cx="20" cy="5" r="4" fill="#d8d2e6"/><circle cx="15" cy="19" r="4" fill="none" stroke="#1a1030" stroke-width="1.6"/><circle cx="25" cy="19" r="4" fill="none" stroke="#1a1030" stroke-width="1.6"/><path d="M8 27q12 6 24 0v4q-12 6-24 0z" fill="#5a3c8c"/>`;
+  if (who === "thief") x = `<path d="M6 12c4-9 24-9 28 0z" fill="#2a2140"/><rect x="5" y="15" width="30" height="7" rx="3" fill="#1a1030"/><circle cx="15" cy="18.5" r="1.8" fill="#fff"/><circle cx="25" cy="18.5" r="1.8" fill="#fff"/>`;
+  if (who === "listener") x = `<path d="M6 20a14 14 0 0128 0" fill="none" stroke="#1a1030" stroke-width="2.5"/><rect x="3" y="17" width="6" height="9" rx="2" fill="#1a1030"/><rect x="31" y="17" width="6" height="9" rx="2" fill="#1a1030"/>`;
+  if (who === "trickster") x = `<path d="M20 9L8 1l3 11zM20 9l12-8-3 11z" fill="#7a2fd0"/><circle cx="8" cy="1.8" r="2" fill="#ffd34d"/><circle cx="32" cy="1.8" r="2" fill="#ffd34d"/>`;
+  const eyes = who === "thief" ? "" : `<ellipse cx="15" cy="19" rx="2.2" ry="3" fill="#1a1030"/><ellipse cx="25" cy="19" rx="2.2" ry="3" fill="#1a1030"/>`;
+  return `<svg viewBox="0 0 40 44" aria-hidden="true"><path d="M20 4C11 4 6 11 6 20v20l4.7-3.5 4.6 3.5 4.7-3.5 4.7 3.5 4.6-3.5L34 40V20C34 11 29 4 20 4z" fill="${c}"/>${eyes}${x}</svg>`;
+}
+document.getElementById("crewlist").innerHTML = CREW.map(([id, name, c, where, what]) => `<div class="member">${icon(id, c)}<div><h3>${name}</h3><p class="where">${where}</p><p>${what}</p></div></div>`).join("");
+function copyFrom(btn, text) {
+  const done = () => { const t = btn.textContent; btn.textContent = "Copied"; setTimeout(() => (btn.textContent = t), 1600); };
+  if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, done); else done();
+}
+document.getElementById("copy").addEventListener("click", (e) => copyFrom(e.currentTarget, document.getElementById("cmd").textContent));
+document.querySelector(".copy2").addEventListener("click", (e) => copyFrom(e.currentTarget, document.getElementById("cmd").textContent));
+</script>
+</body>
+</html>
