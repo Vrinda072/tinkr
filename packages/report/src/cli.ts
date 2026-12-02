@@ -5,6 +5,7 @@
 import { readdir } from "node:fs/promises";
 import path from "node:path";
 import { readResults } from "@tinkr/verifier";
+import { recordHistory } from "./history.js";
 import { recordDone } from "./status.js";
 import { writeReport } from "./write.js";
 
@@ -17,6 +18,7 @@ async function main(): Promise<void> {
     process.exit(1);
   }
   const files = await Promise.all(names.map((n) => readResults(`.tinkr/${n}`)));
+  await recordHistory(files);
   const url = flag("url") ?? process.env.TINKR_WEB_URL;
   await writeReport(files, {
     project: flag("project") ?? path.basename(process.cwd()),

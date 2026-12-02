@@ -14,6 +14,7 @@ const list = (xs: string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.s
 
 export function judgeValues(claimId: string, c: ValueCheck): Observation {
   const log: EvidenceItem = { kind: "log", text: callLine(c.call) };
+  const step: EvidenceItem[] = c.action ? [{ kind: "step", index: 0, description: c.action, status: "ok" }] : [];
   const wrong = c.values.filter((v) => v.result === "different");
   const missing = c.values.filter((v) => v.result === "absent");
 
@@ -24,7 +25,7 @@ export function judgeValues(claimId: string, c: ValueCheck): Observation {
       claimId, ok: false, plainReason,
       items: [
         ...wrong.map((v): EvidenceItem => ({ kind: "value", label: `${v.kind} in ${c.call.tool}`, expected: v.text, actual: v.actual ?? "" })),
-        log,
+        ...step, log,
         { kind: "clue", source: "storage", text: `The assistant called ${c.call.tool} with ${wrong.map((v) => v.actual).join(" and ")}, not ${wrong.map((v) => v.text).join(" and ")}.` },
       ],
     };
@@ -34,12 +35,12 @@ export function judgeValues(claimId: string, c: ValueCheck): Observation {
     return {
       claimId, ok: true,
       plainReason: `I couldn't find ${names} in what ${c.call.tool} was called with, so I can't say it used ${missing.length === 1 ? "that" : "those"}.`,
-      items: [log],
+      items: [...step, log],
     };
   }
   return {
     claimId, ok: true,
-    items: [...c.values.map((v): EvidenceItem => ({ kind: "value", label: `${v.kind} in ${c.call.tool}`, expected: v.text, actual: v.actual ?? v.text })), log],
+    items: [...c.values.map((v): EvidenceItem => ({ kind: "value", label: `${v.kind} in ${c.call.tool}`, expected: v.text, actual: v.actual ?? v.text })), ...step, log],
   };
 }
 

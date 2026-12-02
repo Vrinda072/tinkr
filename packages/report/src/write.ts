@@ -3,6 +3,7 @@
 import { writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import type { ResultsFile } from "@tinkr/verifier";
+import { readHistory } from "./history.js";
 import { renderReport } from "./render.js";
 import type { ReportOptions } from "./render.js";
 import { copyVendor, inlineVendor } from "./vendor.js";
@@ -18,6 +19,6 @@ export async function writeReport(
   const vendor = await (threeRoot === undefined ? copyVendor(dir) : copyVendor(dir, threeRoot));
   const file = path.join(dir, "report.html");
   const inline = vendor ? await inlineVendor(dir) : undefined;
-  await writeFile(file, renderReport(files, { ...opts, vendor, inline }), "utf-8");
+  await writeFile(file, renderReport(files, { history: await readHistory(dir), ...opts, vendor, inline }), "utf-8");
   return file;
 }

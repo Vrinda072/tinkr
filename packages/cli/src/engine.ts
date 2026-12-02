@@ -7,7 +7,7 @@ import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { claimLines, extractClaims, loadLibrary, loadSaved, parseLibrary, savedToClaims, truthScoreLine } from "@tinkr/claims";
 import type { Library } from "@tinkr/claims";
-import { recordChecking, recordDone, writeReport } from "@tinkr/report";
+import { recordChecking, recordDone, recordHistory, writeReport } from "@tinkr/report";
 import { truthScore, readResults } from "@tinkr/verifier";
 import type { Claim, Result } from "@tinkr/verifier";
 import { findBotLog, runBotCheck } from "@tinkr/bot";
@@ -142,6 +142,7 @@ export async function runChecks(input: EngineInput): Promise<RunSummary | null> 
   try {
     const names = (await readdir(".tinkr")).filter((n) => /^results-.+\.json$/.test(n)).sort();
     files = await Promise.all(names.map((n) => readResults(path.join(".tinkr", n))));
+    await recordHistory(files);
     const url = input.appUrl ?? input.config.appUrl;
     await writeReport(files, { project: path.basename(process.cwd()), appUrl: url.replace(/^https?:\/\//, ""), fixing: input.fixing }, ".tinkr");
     reportWritten = true;

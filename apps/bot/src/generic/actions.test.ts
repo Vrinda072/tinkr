@@ -80,6 +80,11 @@ describe("VALUE_MATCHES", () => {
 
   it("checks the last call that ran", async () => {
     const out = await run("I moved our call to Friday.", log(call("update_event", { day: "Thursday" }), call("update_event", { day: "Friday" })));
-    expect(out.map((o) => o.verdict)).toEqual(["PASS", "PASS"]);
+    expect(out.map((o) => o.verdict)).toEqual(["PASS"]);
+  });
+
+  it("one claim, one verdict: a stated value replaces the action claim", () => {
+    const { claims } = buildGenericClaims("I moved our call to Friday.", log(call("update_event", { day: "Thursday" })));
+    expect(claims.map((c) => (c.check as { type: string }).type)).toEqual(["VALUE_MATCHES"]);
   });
 });

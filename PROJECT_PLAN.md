@@ -293,3 +293,11 @@ Record outside help here for the submission write-up.
   shows two verdicts; it should show one.
 - Dec 2, Claude Code: website mockup (`design/mockups/website.html`) in the island style; the live
   island is the interactive hero (Make the AI fib, Meet the crew, Open the roof, Fix everything).
+- Dec 2, Kiro run 30 (spec `.kiro/specs/history/`; two Kiro sessions ran this brief at once by
+  mistake and coordinated: one wrote history, report and companion timing, the other the bot fix
+  and the final review). `.tinkr/history.jsonl` records every check; the report gains "Everything
+  Tinkr has caught" (open problems as tombstones, fixed ones as lit candles with the turn). On the
+  screen, a crew member pops out for 20 seconds, the "!" fades after 2 minutes, and a problem
+  already seen doesn't pop out again. A claim with an action and a value gets one verdict.
+  Claude Code reran tests and typecheck; the companion timing is covered by state tests, not yet
+  watched in a real window.

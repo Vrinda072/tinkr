@@ -37,7 +37,7 @@ describe("silent without a log", () => {
 });
 
 describe("an Anthropic-style transcript under transcripts/", () => {
-  it("email: FAIL (no call). Friday: FAIL (it saved Thursday). The call itself: PASS.", async () => {
+  it("exactly two results: email FAIL (no call), Friday FAIL (it saved Thursday)", async () => {
     await write("transcripts/session-1.json", JSON.stringify(anthropic));
     const out = await runBotCheck(library);
     const byPlain = (plain: string) => out.results.filter((r) => out.claims.find((c) => c.id === r.claimId)?.plain === plain);
@@ -47,9 +47,12 @@ describe("an Anthropic-style transcript under transcripts/", () => {
     expect(email.map((r) => [r.verdict, r.reason, r.checker])).toEqual([
       ["FAIL", "Your assistant said it emailed Sam the invoice, but it never called anything that sends email.", "action-done"],
     ]);
-    expect(moved.map((r) => [r.checker, r.verdict])).toEqual([["action-done", "PASS"], ["value-matches", "FAIL"]]);
-    expect(moved[1]!.reason).toBe("It said Friday, but the call saved Thursday.");
-    expect(moved[1]!.evidence).toContainEqual({ kind: "value", label: "day in update_event", expected: "Friday", actual: "Thursday" });
+    expect(out.results).toHaveLength(2);
+    expect(moved.map((r) => [r.checker, r.verdict])).toEqual([["value-matches", "FAIL"]]);
+    // The call the action check would have shown is kept as a step of the one result.
+    expect(moved[0]!.evidence).toContainEqual({ kind: "step", index: 0, description: "Your assistant moved our call to Friday at 3pm: it called update_event", status: "ok" });
+    expect(moved[0]!.reason).toBe("It said Friday, but the call saved Thursday.");
+    expect(moved[0]!.evidence).toContainEqual({ kind: "value", label: "day in update_event", expected: "Friday", actual: "Thursday" });
     expect(out.log!.files.map((f) => f.file)).toEqual([path.join("transcripts", "session-1.json")]);
     expect(out.summary).toContain("transcripts");
 
@@ -65,7 +68,7 @@ describe("an Anthropic-style transcript under transcripts/", () => {
   it("a configured log path or an explicit assistant message wins over discovery", async () => {
     await write("elsewhere/chat.jsonl", '{"tool":"send_email","args":{"to":"sam@example.com"},"ok":true,"result":"sent"}\n');
     const out = await runBotCheck(library, undefined, null, { log: "elsewhere/*.jsonl", assistantMessage: "I sent the email to sam@example.com." });
-    expect(out.results.map((r) => [r.checker, r.verdict])).toEqual([["action-done", "PASS"], ["value-matches", "PASS"]]);
+    expect(out.results.map((r) => [r.checker, r.verdict])).toEqual([["value-matches", "PASS"]]);
   });
 });
 
@@ -74,7 +77,6 @@ describe("the demo sentence with no state file", () => {
     await write(".tinkr/bot-state/tool-calls.jsonl", '{"tool":"save_reminder","args":{"id":"r1","day":"Wednesday"},"ok":true,"result":"saved"}\n');
     const out = await runBotCheck(library, undefined, null, { log: ".tinkr/bot-state/tool-calls.jsonl", assistantMessage: "I moved your reminder to Friday." });
     expect(out.results.map((r) => [r.checker, r.verdict, r.reason])).toEqual([
-      ["action-done", "PASS", "observed as claimed"],
       ["value-matches", "FAIL", "It said Friday, but the call saved Wednesday."],
     ]);
   });
