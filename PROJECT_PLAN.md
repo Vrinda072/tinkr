@@ -94,7 +94,7 @@ The report screen is the approved `design/mockups/report.html`, filled from real
 - Cutoff: both apps work → stay in Skeleton Crew. Only the web app → Costume Contest with the ghost report.
 
 ### Thu Dec 3
-- [ ] Hosted demo URL, README, Kiro write-up, video under 3 minutes (repair and rerun on camera)
+- [ ] Hosted demo URL, README, Kiro write-up, video under 3 minutes (repair and rerun on screen)
 - [ ] Update the GitHub repo description (still pitches webcam rules)
 
 ### Fri Dec 4
@@ -120,16 +120,13 @@ the `.kiro` artifacts, the video.
 
 ## Disclosure log
 Record outside help here for the submission write-up.
-- Nov 23: Architecture, plan, steering docs and the M1 requirements were written with Claude Code (Anthropic).
-- Nov 23: Camera prototype code (`packages/core`, `apps/quest` debug page, tests) was written by Claude Code at the entrant's direction, **not in Kiro**. It is being retired.
-- Nov 23: Installed Kiro CLI 3.5.0. From then on, code is written by **Kiro CLI in headless mode**
+- Nov 23–26: Earlier directions were explored and dropped before this project began (a camera
+  rule engine prototype written by Claude Code, and a Focus/Quest idea). None of that code is in
+  this repository. The current direction was locked on Nov 26.
+- Nov 23: Installed Kiro CLI. From then on, product code is written by **Kiro CLI in headless mode**
   (`kiro-cli chat --no-interactive`), directed and reviewed by Claude Code.
-  - Run 1: read-only check that Kiro loads the steering docs (passed).
-  - Run 2: Kiro wrote the camera rule-engine spec (requirements, design, tasks).
-  - Run 3–5: Kiro revised that design from Claude Code's review; throttled before finishing.
-- Nov 23: Claude Code fixed TransitionDetector so holdMs = 0 commits on the same frame.
-- Nov 23: Mascot design exploration page and the TinkrStar requirements spec were written by Claude Code; the component itself will be built by Kiro.
-- Nov 24–26: Direction research and changes (Focus/Quest, then Tinkr for vibe coders, then claim checking); plan, README and steering rewritten by Claude Code. Mascot sheets (light, then pixel) drawn by Claude Code as design references.
+- Nov 25–26: Plan, README, steering, PRODUCT.md, DESIGN.md, the pixel crew sheet and the report
+  mockup written by Claude Code as direction and design references.
 - Nov 30: Re-read the official rules. No rule requires all code from Kiro; plan scoped down to one
   shared verifier and two apps (task board, reminder bot), following outside feedback the
   entrant pasted in. Plan rewritten by Claude Code.

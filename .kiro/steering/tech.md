@@ -19,7 +19,7 @@ inclusion: always
 - Zod for every schema that crosses a boundary (LLM output, claims, promises, findings, tool-call logs)
 - Vitest for tests, fast-check for property-based tests
 
-## Core rules for `packages/core`
+## Core rules for `packages/verifier`
 - Pure TypeScript: no browser, Playwright or Node-only imports. Ghosts live in `packages/ghosts`.
 - Time is injected. Never call `Date.now()` inside judging code.
 - Judging functions are pure: (check, observations) → finding.

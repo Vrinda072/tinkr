@@ -22,10 +22,7 @@ demo/
 ```
 
 Not now (stretch, see PROJECT_PLAN.md): the Thief, Listener,
-"You weren't told", Misleading verdict, MCP server, `npx tinkr`, Claude/Codex wrappers.
-
-Legacy: `packages/core` and `apps/quest` are the earlier camera prototype. Do not build on or
-import from them.
+"You weren't told", MCP server, `npx tinkr`, Claude/Codex wrappers.
 
 ## Conventions
 - One concept per file; files under ~200 lines.

@@ -15,8 +15,6 @@ References:
   steps, screenshot and the evidence sent to Kiro), "You weren't told", "What your app does now".
 - `design/mascot/crew-pixel.html` — the pixel star and ghost crew (Thief, Listener, Grandma,
   Night Owl, Trickster) and their waiting / checking / found / kept states.
-- Superseded, history only: `design/mockups/index.html`, `design/mascot/crew.html`,
-  `design/mascot/star-directions.html` (the old cream and soft-ink look).
 
 ## Rules that matter most
 - Navy `#13235f` shell on a light grid ground; Jersey 15 display, Atkinson Hyperlegible Next body,
