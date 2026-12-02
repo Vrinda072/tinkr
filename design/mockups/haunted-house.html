@@ -69,6 +69,10 @@ button { font: inherit; color: inherit; }
 .link[hidden] { display: none; }
 .hint { position: absolute; left: 22px; bottom: 18px; color: var(--ink-3); font-size: 13px; pointer-events: none; margin: 0; }
 
+.nav { position: absolute; right: 20px; bottom: 18px; display: flex; gap: 6px; }
+.navb { width: 36px; height: 36px; border-radius: 50%; border: 0; background: #110b22d9; display: grid; place-items: center; cursor: pointer; padding: 0; }
+.navb:hover { background: #2a1d4c; }
+.navb svg { width: 18px; height: 18px; fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .labels { position: absolute; inset: 0; pointer-events: none; }
 .label {
   position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer;
@@ -212,7 +216,8 @@ button { font: inherit; color: inherit; }
   .report { height: auto; padding: 8px 18px 44px; }
   .brand b { font-size: 36px; }
   .brand span { font-size: 13px; }
-  .tools { top: auto; bottom: 14px; right: 16px; }
+  .tools { top: auto; bottom: 60px; right: 16px; }
+  .nav { right: 14px; bottom: 12px; }
   .hint { display: none; }
   .report h1 { font-size: 34px; }
   .report .sub { font-size: 22px; }
@@ -236,7 +241,13 @@ button { font: inherit; color: inherit; }
       <button class="link" id="home" hidden>See the whole island</button>
       <button class="link" id="sound" aria-pressed="false">Play spooky music</button>
     </div>
-    <p class="hint">Drag to turn the island. Scroll to look closer. Click anyone to say hi.</p>
+    <div class="nav" role="group" aria-label="Move around the island">
+      <button class="navb" id="zin" aria-label="Zoom in"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button>
+      <button class="navb" id="zout" aria-label="Zoom out"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12"/></svg></button>
+      <button class="navb" id="tl" aria-label="Turn the island left"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15 12a5.5 5.5 0 1 1-1.6-6.9M14 2.5l-.4 3.3-3.3-.4"/></svg></button>
+      <button class="navb" id="tr" aria-label="Turn the island right"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 12a5.5 5.5 0 1 0 1.6-6.9M6 2.5l.4 3.3 3.3-.4"/></svg></button>
+    </div>
+    <p class="hint">Drag or swipe sideways to turn. Pinch or scroll to zoom. Click anyone to say hi.</p>
     <div class="bubble" id="bubble" role="status" aria-live="polite"></div>
   </div>
   <main class="report" id="report" aria-labelledby="title"></main>
@@ -402,6 +413,8 @@ controls.enableDamping = true;
 controls.dampingFactor = 0.07;
 controls.minDistance = 7;
 controls.maxDistance = 110;
+controls.rotateSpeed = 0.9;
+controls.zoomSpeed = 1.6;
 controls.minPolarAngle = 0.15;
 controls.maxPolarAngle = 1.62;
 controls.autoRotate = !reduce;
@@ -520,17 +533,31 @@ const free = (x, z, pad = 0) => avoid.every(([c, r]) => Math.hypot(x - c.x, z - 
 
 /* grass tufts and pebbles */
 {
-  const N = 650, geo = new THREE.ConeGeometry(0.09, 0.55, 4);
-  geo.translate(0, 0.27, 0);
-  const inst = new THREE.InstancedMesh(geo, M("#4a5a32", { roughness: 1 }), N);
-  const m = new THREE.Matrix4(), col = new THREE.Color();
+  /* soft clumps: three crossed cards of drawn blades each */
+  const grassTex = canvasTex(128, 96, (g, w, hh) => {
+    g.clearRect(0, 0, w, hh);
+    for (let i = 0; i < 26; i++) {
+      const x = 8 + Math.random() * (w - 16), bh = hh * (0.45 + Math.random() * 0.5), lean = (Math.random() - 0.5) * 34, bw = 2.2 + Math.random() * 2;
+      const gr = g.createLinearGradient(0, hh, 0, hh - bh); gr.addColorStop(0, "#3c4a2a"); gr.addColorStop(0.6, "#7d9150"); gr.addColorStop(1, "#b7c27a");
+      g.fillStyle = gr; g.beginPath(); g.moveTo(x - bw, hh); g.quadraticCurveTo(x + lean * 0.35, hh - bh * 0.55, x + lean, hh - bh); g.quadraticCurveTo(x + lean * 0.35 + 1, hh - bh * 0.55, x + bw, hh); g.fill();
+    }
+  });
+  const card = new THREE.PlaneGeometry(1.1, 0.8); card.translate(0, 0.38, 0);
+  const CL = 520, inst = new THREE.InstancedMesh(card, new THREE.MeshStandardMaterial({ map: grassTex, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 1 }), CL * 3);
+  const m = new THREE.Matrix4(), col = new THREE.Color(), q = new THREE.Quaternion(), e = new THREE.Euler();
   let n = 0;
-  while (n < N) {
+  while (n < CL) {
     const a = rand(0, 6.3), r = Math.sqrt(Math.random()) * (R - 1.5), x = Math.cos(a) * r, z = Math.sin(a) * r;
     if (!free(x, z)) continue;
-    m.compose(new THREE.Vector3(x, 0, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rand(-0.3, 0.3), rand(0, 6), rand(-0.3, 0.3))), new THREE.Vector3(1, rand(0.6, 1.6), 1));
-    inst.setMatrixAt(n, m); inst.setColorAt(n, col.set(["#4a5a32", "#5b5a2e", "#3f4b30", "#6a5a3a"][n % 4])); n++;
+    const s = rand(0.6, 1.25), base = rand(0, Math.PI), tint = ["#ffffff", "#e8e2c8", "#d6e0c0", "#f0e0b8"][n % 4];
+    for (let k = 0; k < 3; k++) {
+      e.set(rand(-0.08, 0.08), base + (k * Math.PI) / 3, 0); q.setFromEuler(e);
+      m.compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(s, s * rand(0.85, 1.2), s));
+      inst.setMatrixAt(n * 3 + k, m); inst.setColorAt(n * 3 + k, col.set(tint));
+    }
+    n++;
   }
+  inst.receiveShadow = true;
   scene.add(inst);
   for (let i = 0; i < 26; i++) {
     const a = rand(0, 6.3), r = rand(3, R - 2), x = Math.cos(a) * r, z = Math.sin(a) * r;
@@ -1393,6 +1420,7 @@ function lineFor(id, claimId) {
   return pick ? pick.bubble : CREW[id].idle;
 }
 function flyTo(target, dist) {
+  zoomGoal = null; turnLeft = 0;
   const dir = tmp2.copy(camera.position).sub(controls.target).normalize();
   if (dir.y < 0.35) { dir.y = 0.35; dir.normalize(); }
   Object.assign(focus, { active: true, t: 0, fromT: controls.target.clone(), toT: target.clone(), fromP: camera.position.clone(), toP: target.clone().addScaledVector(dir, dist) });
@@ -1419,6 +1447,7 @@ function toggleHouse() {
   if (houseOpenTarget) flyTo(house.getWorldPosition(new THREE.Vector3()).setY(2), 20);
 }
 homeBtn.addEventListener("click", () => {
+  zoomGoal = null; turnLeft = 0;
   Object.assign(focus, { active: true, t: 0, fromT: controls.target.clone(), toT: HOME_TARGET.clone(), fromP: camera.position.clone(), toP: HOME_CAM.clone() });
   homeBtn.hidden = true; bubble.classList.remove("on"); speaker = null; houseOpenTarget = 0;
   if (!reduce) setTimeout(() => (controls.autoRotate = true), 1000);
@@ -1442,6 +1471,45 @@ renderer.domElement.addEventListener("pointerup", (e) => {
 });
 renderer.domElement.addEventListener("pointermove", (e) => { renderer.domElement.classList.toggle("pointing", !!hit(e)); });
 
+
+/* ======================================================= easier camera: pinch, scroll, swipe, buttons, keys */
+let zoomGoal = null, turnLeft = 0;
+const UP = new THREE.Vector3(0, 1, 0);
+const clampD = (d) => Math.min(controls.maxDistance, Math.max(controls.minDistance, d));
+function stopAuto() { controls.autoRotate = false; lastTouch = clock.elapsedTime; focus.active = false; }
+stage.addEventListener("wheel", (e) => {
+  if (!renderer.domElement.contains(e.target) && e.target !== renderer.domElement) return;
+  e.preventDefault(); e.stopPropagation(); stopAuto();
+  const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
+  const dx = e.deltaX * unit, dy = e.deltaY * unit;
+  const base = zoomGoal ?? camera.position.distanceTo(controls.target);
+  if (e.ctrlKey) zoomGoal = clampD(base * Math.exp(dy * 0.012));
+  else if (Math.abs(dx) > Math.abs(dy) * 1.2) turnLeft -= dx * 0.005;
+  else zoomGoal = clampD(base * Math.exp(dy * 0.0045));
+}, { capture: true, passive: false });
+const zoomBy = (k) => { stopAuto(); zoomGoal = clampD((zoomGoal ?? camera.position.distanceTo(controls.target)) * k); };
+document.getElementById("zin").addEventListener("click", () => zoomBy(0.65));
+document.getElementById("zout").addEventListener("click", () => zoomBy(1.55));
+document.getElementById("tl").addEventListener("click", () => { stopAuto(); turnLeft += 0.7; });
+document.getElementById("tr").addEventListener("click", () => { stopAuto(); turnLeft -= 0.7; });
+addEventListener("keydown", (e) => {
+  if (e.target.closest && e.target.closest(".report")) return;
+  if (e.key === "+" || e.key === "=") zoomBy(0.75);
+  else if (e.key === "-" || e.key === "_") zoomBy(1.35);
+  else if (e.key === "ArrowLeft" && e.target === document.body) { stopAuto(); turnLeft += 0.35; }
+  else if (e.key === "ArrowRight" && e.target === document.body) { stopAuto(); turnLeft -= 0.35; }
+});
+function stepCamera() {
+  if (zoomGoal !== null) {
+    const off = camera.position.clone().sub(controls.target), d = off.length(), nd = d + (zoomGoal - d) * (reduce ? 1 : 0.2);
+    camera.position.copy(controls.target).add(off.setLength(nd));
+    if (Math.abs(zoomGoal - nd) < 0.03) zoomGoal = null;
+  }
+  if (Math.abs(turnLeft) > 0.0005) {
+    const step = reduce ? turnLeft : turnLeft * 0.15; turnLeft -= step;
+    camera.position.copy(controls.target).add(camera.position.clone().sub(controls.target).applyAxisAngle(UP, step));
+  }
+}
 /* ======================================================= thunder */
 let audio = null, soundOn = false;
 const soundBtn = document.getElementById("sound");
@@ -1669,6 +1737,7 @@ function frame() {
     if (focus.t >= 1) focus.active = false;
   }
   if (!controls.autoRotate && !focus.active && homeBtn.hidden && !reduce && t - lastTouch > 14) controls.autoRotate = true;
+  stepCamera();
   controls.update();
 
   /* labels and bubble */
