@@ -1,7 +1,9 @@
 {
   "detector": {
     "ignoreRules": [],
-    "ignoreFiles": [],
+    "ignoreFiles": [
+      "docs/**"
+    ],
     "ignoreValues": [
       {
         "rule": "codex-grid-background",

@@ -2,6 +2,8 @@
 
 **Your AI says it's done. Tinkr checks.**
 
+Website: https://vrinda072.github.io/tinkr/ (built into `docs/` by `npm run site`).
+
 I vibe code. My AI kept telling me things were done when they weren't, and I couldn't tell
 until I opened the site myself. Then I had to go back and try to explain a bug I didn't
 understand. Tinkr fixes that loop.

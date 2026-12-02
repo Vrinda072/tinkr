@@ -301,3 +301,9 @@ Record outside help here for the submission write-up.
   already seen doesn't pop out again. A claim with an action and a value gets one verdict.
   Claude Code reran tests and typecheck; the companion timing is covered by state tests, not yet
   watched in a real window.
+- Dec 3, Kiro run 31 (spec `.kiro/specs/website/`): the official website, built from the approved
+  mockup into `docs/` for GitHub Pages by `npm run site`: the interactive island hero, a real
+  example report produced by Tinkr over three turns (with history), local three.js, 404 page and a
+  share image. Copy checked against what Tinkr does today. Claude Code removed the laptop picture
+  from the mockup at the builder's request, rebuilt, and reran unit, typecheck and the site's
+  browser test.
