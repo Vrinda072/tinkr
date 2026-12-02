@@ -8,7 +8,23 @@
 </head>
 <body>
 <div id="stage"></div>
-<div id="bubbles"></div>
+<div id="ui">
+  <div id="label" class="tag" hidden></div>
+  <div id="islandBang" class="bang" data-hit hidden role="img" aria-label="Something your AI said is not true. Click to see.">!</div>
+  <div id="card" class="bubble card" data-hit hidden role="status">
+    <button id="cardClose" class="x" type="button" aria-label="Send them back">&times;</button>
+    <b id="cardName"></b><span id="cardText" class="text"></span>
+    <button id="show" class="show" type="button">Show me</button>
+    <div class="pager">
+      <button id="prev" type="button" aria-label="Previous">&lsaquo;</button>
+      <span id="pageText"></span>
+      <button id="next" type="button" aria-label="Next">&rsaquo;</button>
+    </div>
+  </div>
+  <div id="names"></div>
+  <div id="say" class="bubble" data-hit hidden role="status"><b></b><span class="text"></span><button class="show" type="button">Show me</button></div>
+  <button id="close" class="x big" data-hit type="button" hidden aria-label="Close (Esc)">&times;</button>
+</div>
 <script src="boot.js"></script>
 </body>
 </html>

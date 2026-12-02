@@ -1,4 +1,4 @@
-// The Electron side: one transparent strip along the bottom of the screen, a tray icon, and the two watchers.
+// The Electron side: one small transparent window in a corner of the screen, a tray icon, and the two watchers.
 // `electron` is handed in by main.cjs, so this file imports nothing from Electron.
 
 import fs from "node:fs";
@@ -6,7 +6,8 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { starPng } from "./icon.js";
-import { projectFromArgv, stripBounds } from "./paths.js";
+import { SIZES, anchorOnScreen, defaultAnchor, dragAnchor, projectFromArgv, windowBounds } from "./paths.js";
+import { SETTINGS_FILE, parseSettings, serializeSettings } from "./settings.js";
 import { watchProject, watchStatus } from "./watch.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -38,7 +39,8 @@ export function start(electron, argv) {
   const project = path.resolve(projectFromArgv(argv) ?? process.cwd());
   const pidFile = path.join(project, ".tinkr", "companion.pid");
   const reportFile = path.join(project, ".tinkr", "report.html");
-  let win = null, tray = null, crewShown = true, soundOn = false;
+  let win = null, tray = null, crewShown = true, soundOn = false, size = "tiny", anchor = null;
+  const settingsFile = () => path.join(app.getPath("userData"), SETTINGS_FILE);
   let stopFiles = () => undefined, stopStatus = () => undefined;
 
   const send = (channel, payload) => { if (win && !win.isDestroyed()) win.webContents.send(channel, payload); };
@@ -50,13 +52,46 @@ export function start(electron, argv) {
   });
   ipcMain.on("tinkr:open-report", openReport);
 
+  const workAreaAt = (point) => screen.getDisplayNearestPoint(point).workArea;
+
+  /** The saved spot if it is still on a display, else 24px in from the primary display's bottom-right corner. */
+  function loadAnchor() {
+    try {
+      const saved = parseSettings(fs.readFileSync(settingsFile(), "utf-8")).anchor;
+      if (saved && anchorOnScreen(saved, screen.getAllDisplays().map((d) => d.workArea))) return saved;
+    } catch { /* no settings yet */ }
+    return defaultAnchor(screen.getPrimaryDisplay().workArea);
+  }
+  function saveAnchor() {
+    try { fs.writeFileSync(settingsFile(), serializeSettings({ anchor }), "utf-8"); } catch { /* the spot is just not remembered */ }
+  }
+  const bounds = (which = size) => windowBounds(workAreaAt({ x: anchor.x - 1, y: anchor.y - 1 }), which, anchor);
+
   function place() {
-    if (win && !win.isDestroyed()) win.setBounds(stripBounds(screen.getPrimaryDisplay().workArea));
+    if (win && !win.isDestroyed()) win.setBounds(bounds());
   }
 
+  ipcMain.on("tinkr:size", (_e, next) => {
+    if (!SIZES[next] || next === size || !win || win.isDestroyed()) return;
+    size = next;
+    place();
+    // Escape only reaches the page when the window can take focus, which is only while the crew are standing around the island.
+    win.setFocusable(size === "open");
+    if (size === "open") win.focus();
+  });
+  let dragging = false;
+  ipcMain.on("tinkr:drag", (_e, { dx, dy }) => {
+    if (!win || win.isDestroyed()) return;
+    dragging = true;
+    anchor = dragAnchor(workAreaAt(anchor), size, anchor, Math.round(dx), Math.round(dy));
+    place();
+  });
+  ipcMain.on("tinkr:drag-end", () => { if (dragging) { dragging = false; saveAnchor(); } });
+
   function createWindow() {
+    anchor = loadAnchor();
     win = new BrowserWindow({
-      ...stripBounds(screen.getPrimaryDisplay().workArea),
+      ...bounds(),
       frame: false, transparent: true, hasShadow: false, resizable: false, movable: false, skipTaskbar: true,
       focusable: false, alwaysOnTop: true, show: false, backgroundColor: "#00000000",
       webPreferences: {
@@ -85,9 +120,16 @@ export function start(electron, argv) {
     if (process.env.TINKR_COMPANION_SHOT) screenshotLater(process.env.TINKR_COMPANION_SHOT);
   });
 
-  /** Developer check: save a PNG of the strip after a few seconds, then quit. Set TINKR_COMPANION_SHOT=<file>. */
+  /** Developer check: save a PNG of the window after a few seconds, then quit. Set TINKR_COMPANION_SHOT=<file>.
+   *  TINKR_COMPANION_SHOT_CLICK=x,y first clicks at that spot in the window (to open the island). */
   function screenshotLater(file) {
     const wait = Number(process.env.TINKR_COMPANION_SHOT_MS) || 4000;
+    const at = (process.env.TINKR_COMPANION_SHOT_CLICK ?? "").split(",").map(Number);
+    if (at.length === 2 && at.every(Number.isFinite)) {
+      setTimeout(() => {
+        for (const type of ["mouseMove", "mouseDown", "mouseUp"]) win.webContents.sendInputEvent({ type, x: at[0], y: at[1], button: "left", clickCount: 1 });
+      }, Math.max(500, wait - 2500));
+    }
     setTimeout(async () => {
       try { fs.writeFileSync(file, (await win.webContents.capturePage()).toPNG()); } catch { /* nothing to save */ }
       app.quit();
@@ -98,7 +140,7 @@ export function start(electron, argv) {
     return Menu.buildFromTemplate([
       { label: "Show the report", click: openReport },
       {
-        label: crewShown ? "Hide the crew" : "Show the crew",
+        label: crewShown ? "Hide the island" : "Show the island",
         click: () => {
           crewShown = !crewShown;
           if (crewShown) win.showInactive(); else win.hide();

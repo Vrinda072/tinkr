@@ -1,4 +1,4 @@
-// `tinkr companion` and `tinkr companion stop`: start or stop the desktop crew for this project.
+// `tinkr companion` and `tinkr companion stop`: start or stop the desktop island for this project.
 // Electron is never a dependency: it runs through `npx --yes electron@<ELECTRON>` and is cached after the first start.
 // .tinkr/companion.pid holds the launcher's pid at first, then Electron writes its own.
 
@@ -103,7 +103,7 @@ export async function startCompanion(cwd: string, deps: CompanionDeps = {}): Pro
   await writeFile(path.join(cwd, PID_PATH), `${pid}\n`, "utf-8");
   return {
     started: true,
-    line: `The Tinkr crew are starting. They will appear at the bottom of your screen (the first start downloads Electron, so give it a minute). To stop them, run: ${COMMAND} stop`,
+    line: `The Tinkr island is starting. It will appear in the bottom-right corner of your screen (the first start downloads Electron, so give it a minute). To stop it, run: ${COMMAND} stop`,
   };
 }
 

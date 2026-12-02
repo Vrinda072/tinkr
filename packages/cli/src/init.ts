@@ -116,7 +116,7 @@ export async function runInit(opts: InitOptions): Promise<string[]> {
     if (name === "codex") lines.push("Codex: it will ask you to trust the new hook once. Say yes.");
   }
   lines.push("Next: start your app, then run: npx --yes github:Vrinda072/tinkr check");
-  lines.push("The Tinkr crew will appear at the bottom of your screen the first time your AI finishes. To see them now, run: npx github:Vrinda072/tinkr companion");
+  lines.push("The Tinkr island will appear in the bottom-right corner of your screen the first time your AI finishes. To see it now, run: npx github:Vrinda072/tinkr companion");
   return lines;
 }
 

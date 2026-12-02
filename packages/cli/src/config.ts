@@ -10,7 +10,7 @@ export const ConfigSchema = z.object({
   appUrl: z.string().min(1).default("http://localhost:3000"),
   testCommand: z.string().min(1).nullable().default(null),
   alerts: z.enum(["notify", "all", "off"]).default("notify"),
-  /** Start the desktop crew (tinkr companion) from the hook. Written as true by init; absent means off. */
+  /** Start the desktop island (tinkr companion) from the hook. Written as true by init; absent means off. */
   companion: z.boolean().optional(),
 });
 export type Config = z.infer<typeof ConfigSchema>;
