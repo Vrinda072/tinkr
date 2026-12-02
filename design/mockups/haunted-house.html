@@ -58,7 +58,7 @@ button { font: inherit; color: inherit; }
 .flash { position: absolute; inset: 0; background: #d6deff; opacity: 0; pointer-events: none; mix-blend-mode: screen; }
 
 .brand { position: absolute; top: 18px; left: 22px; pointer-events: none; }
-.brand b { font: 800 50px/0.9 var(--display); color: var(--candle); display: block; }
+.brand b { font: 800 40px/0.9 var(--display); color: var(--candle); display: block; }
 .brand span { display: block; margin-top: 8px; color: var(--ink-2); font-size: 14px; max-width: 26ch; }
 .tools { position: absolute; top: 22px; right: 20px; display: flex; gap: 18px; align-items: center; }
 .link {
@@ -73,20 +73,20 @@ button { font: inherit; color: inherit; }
 .label {
   position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer;
   background: #110b22d9; border: 0; color: var(--ink); padding: 3px 9px 4px; border-radius: 6px;
-  font: 600 13px/1.2 var(--body); white-space: nowrap; display: flex; gap: 6px; align-items: center;
+  font: 600 11.5px/1.2 var(--body); white-space: nowrap; display: flex; gap: 6px; align-items: center;
 }
 .label:hover { background: #2a1d4ced; }
-.label .bang { width: 16px; height: 16px; border-radius: 50%; background: var(--false); color: #1a0710; font: 800 12px/16px var(--body); text-align: center; }
+.label .bang { width: 13px; height: 13px; border-radius: 50%; background: var(--false); color: #1a0710; font: 800 10px/13px var(--body); text-align: center; }
 .label.place { color: var(--candle); }
 
 .bubble {
   position: absolute; left: 0; top: 0; transform: translate(-50%, -100%); pointer-events: none;
-  background: #f3ebff; color: #1b1131; padding: 12px 16px 13px; max-width: 270px; font-size: 15px; line-height: 1.38;
+  background: #f3ebff; color: #1b1131; padding: 12px 16px 13px; max-width: 250px; font-size: 14px; line-height: 1.38;
   border-radius: 18px 22px 20px 16px / 16px 20px 22px 18px; opacity: 0; transition: opacity 160ms;
   box-shadow: 0 10px 30px #05030d;
 }
 .bubble::after { content: ""; position: absolute; left: 50%; bottom: -9px; border: 10px solid transparent; border-top-color: #f3ebff; border-bottom: 0; transform: translateX(-30%) skewX(-18deg); }
-.bubble b { display: block; font: 700 21px/1.05 var(--display); margin-bottom: 3px; }
+.bubble b { display: block; font: 700 18px/1.05 var(--display); margin-bottom: 3px; }
 .bubble.on { opacity: 1; }
 
 /* ---------------- the report, set in the same night ---------------- */
@@ -96,8 +96,8 @@ button { font: inherit; color: inherit; }
   scrollbar-color: #4a3a72 transparent;
 }
 .report.out { opacity: 1; transform: none; }
-.report h1 { font: 800 46px/0.98 var(--display); margin: 0; }
-.report .sub { font: 700 30px/1.05 var(--display); color: var(--false); margin: 6px 0 22px; }
+.report h1 { font: 800 38px/0.98 var(--display); margin: 0; }
+.report .sub { font: 700 24px/1.08 var(--display); color: var(--false); margin: 6px 0 22px; }
 .ledge { display: inline-flex; align-items: flex-end; gap: 16px; padding: 0 18px; position: relative; margin-bottom: 4px; }
 .ledge::after {
   content: ""; position: absolute; left: 0; right: 0; bottom: -10px; height: 14px; border-radius: 4px 4px 6px 6px;
@@ -110,7 +110,7 @@ button { font: inherit; color: inherit; }
 .place { margin-top: 44px; }
 .place-head { display: flex; align-items: center; gap: 12px; margin: 0 0 26px; }
 .place-head svg { width: 44px; height: 44px; flex: none; }
-.place-head h2 { font: 700 32px/1 var(--display); margin: 0; }
+.place-head h2 { font: 700 26px/1 var(--display); margin: 0; }
 .place-head p { margin: 2px 0 0; color: var(--ink-3); font-size: 14px; }
 .wrong .place-head h2 { color: var(--false); }
 .right .place-head h2 { color: var(--true); }
@@ -135,11 +135,11 @@ button { font: inherit; color: inherit; }
     radial-gradient(ellipse at 50% 30%, #4a3a2a 0%, #33271c 60%, #241b14 100%);
 }
 .stone .kiro { margin: 0; color: var(--carve-2); font-size: 14px; text-align: center; }
-.stone .said { display: block; text-align: center; font: 700 24px/1.12 var(--display); margin: 4px 0 8px; text-shadow: 0 1px 0 #eee9f6; }
-.stone .verdict { display: block; text-align: center; font: 800 38px/1 var(--display); transform: rotate(-4deg); margin: 6px 0 10px; }
+.stone .said { display: block; text-align: center; font: 700 20px/1.15 var(--display); margin: 4px 0 8px; text-shadow: 0 1px 0 #eee9f6; }
+.stone .verdict { display: block; text-align: center; font: 800 30px/1 var(--display); transform: rotate(-4deg); margin: 6px 0 10px; }
 .stone.v-false .verdict { color: var(--paint-false); }
 .stone.v-misleading .verdict { color: var(--paint-mis); }
-.stone .voice { margin: 0; font-size: 16px; }
+.stone .voice { margin: 0; font-size: 15px; }
 .stone .voice b { font-weight: 700; }
 .stone .more { color: var(--carve); text-decoration-color: #6b6185; margin-top: 10px; }
 .stone .more:hover { color: #000; text-decoration-color: var(--paint-false); }
@@ -151,8 +151,8 @@ button { font: inherit; color: inherit; }
 .stone .sent { color: var(--carve-2); }
 
 /* the crew member who caught it keeps popping out from behind the stone */
-.peeker { position: absolute; z-index: -2; right: -30px; top: 46px; width: 60px; animation: peek 6s ease-in-out infinite; }
-.peeker svg { width: 60px; height: 66px; display: block; }
+.peeker { position: absolute; z-index: -2; right: -26px; top: 50px; width: 44px; animation: peek 6s ease-in-out infinite; }
+.peeker svg { width: 44px; height: 48px; display: block; }
 .stone:nth-of-type(2) .peeker { animation-delay: 2s; left: -30px; right: auto; animation-name: peek-left; }
 .stone:nth-of-type(3) .peeker { animation-delay: 4s; }
 @keyframes peek { 0%, 55%, 100% { transform: translateX(-34px) rotate(8deg); } 62%, 88% { transform: translateX(4px) rotate(-6deg); } 70% { transform: translateX(0) translateY(-6px) rotate(4deg); } }
@@ -174,8 +174,8 @@ button { font: inherit; color: inherit; }
 }
 .sign::after { content: ""; position: absolute; z-index: -2; left: 40%; width: 20px; top: 100%; height: 64px; background: linear-gradient(90deg, #4a2e1a, #6e4526, #4a2e1a); }
 .sign .kiro { margin: 0; color: #f0d9b8; font-size: 14px; }
-.sign .said { display: block; font: 700 23px/1.12 var(--display); margin: 2px 0 6px; }
-.sign .verdict { display: inline-block; font: 800 34px/1 var(--display); color: var(--true); transform: rotate(-3deg); text-shadow: 0 2px 0 #2a1a10; }
+.sign .said { display: block; font: 700 19px/1.15 var(--display); margin: 2px 0 6px; }
+.sign .verdict { display: inline-block; font: 800 28px/1 var(--display); color: var(--true); transform: rotate(-3deg); text-shadow: 0 2px 0 #2a1a10; }
 .sign .voice { margin: 8px 0 0; }
 .sign .voice b { color: #ffe3b8; }
 .sign .stander { position: absolute; left: -70px; bottom: -64px; width: 58px; animation: bob 3s ease-in-out infinite; }
@@ -214,8 +214,8 @@ button { font: inherit; color: inherit; }
   .brand span { font-size: 13px; }
   .tools { top: auto; bottom: 14px; right: 16px; }
   .hint { display: none; }
-  .report h1 { font-size: 40px; }
-  .report .sub { font-size: 27px; }
+  .report h1 { font-size: 34px; }
+  .report .sub { font-size: 22px; }
   .stone { margin-right: 26px; padding: 50px 20px 24px; }
   .sign { margin-left: 64px; }
 }
@@ -234,7 +234,7 @@ button { font: inherit; color: inherit; }
     <div class="brand"><b>Tinkr</b><span>The crew checked my-taskboard on localhost:5173</span></div>
     <div class="tools">
       <button class="link" id="home" hidden>See the whole island</button>
-      <button class="link" id="sound" aria-pressed="false">Turn sound on</button>
+      <button class="link" id="sound" aria-pressed="false">Play spooky music</button>
     </div>
     <p class="hint">Drag to turn the island. Scroll to look closer. Click anyone to say hi.</p>
     <div class="bubble" id="bubble" role="status" aria-live="polite"></div>
@@ -457,13 +457,13 @@ const houseClick = []; // meshes that open the roof
   }
   const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
   scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: "#e8e2ff", size: 1.1, sizeAttenuation: true, fog: false, transparent: true, opacity: 0.85 })));
-  const moon = mesh(new THREE.SphereGeometry(10, 40, 30), new THREE.MeshBasicMaterial({ color: "#efe9ff", fog: false }), -95, 90, -140, scene, false);
+  const moon = mesh(new THREE.SphereGeometry(17, 48, 32), new THREE.MeshBasicMaterial({ color: "#efe9ff", fog: false }), -95, 90, -140, scene, false);
   flashMats.push(moon.material);
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({ fog: false, transparent: true, depthWrite: false, map: canvasTex(256, 256, (g) => {
     const gr = g.createRadialGradient(128, 128, 30, 128, 128, 128); gr.addColorStop(0, "rgba(220,210,255,.55)"); gr.addColorStop(1, "rgba(220,210,255,0)");
     g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
   }) }));
-  halo.position.copy(moon.position); halo.scale.setScalar(70); scene.add(halo);
+  halo.position.copy(moon.position); halo.scale.setScalar(120); scene.add(halo);
   // clouds
   const clouds = group();
   const cm = new THREE.MeshStandardMaterial({ color: "#2b2445", emissive: "#1a1430", roughness: 1, transparent: true, opacity: 0.92 });
@@ -1108,6 +1108,109 @@ islet(0.1, 50, -4, 0.7, (g) => pumpkin(0, 0, 0, 1.6, true, false, g));
   tickers.push((t, dt) => { for (const f of fogs) { f.a += f.sp * dt * 3; f.m.position.x = Math.cos(f.a) * f.r; f.m.position.z = Math.sin(f.a) * f.r; } });
 }
 
+/* ======================================================= bigger pieces, more life */
+/* a witch on her broom, circling the island */
+const witch = group();
+{
+  const w = group(0, 0, 0, 0, witch); w.scale.setScalar(1.6);
+  mesh(new THREE.CylinderGeometry(0.05, 0.05, 3.0, 6), M("#6e4526"), 0, 0, 0, w).rotation.x = Math.PI / 2;
+  const br = mesh(new THREE.ConeGeometry(0.32, 0.9, 10), M("#c9a84e", { roughness: 1 }), 0, 0, -1.7, w); br.rotation.x = -Math.PI / 2;
+  mesh(new THREE.ConeGeometry(0.5, 1.2, 12), M("#3a1f5a"), 0, 0.55, -0.1, w);
+  mesh(new THREE.SphereGeometry(0.24, 14, 10), M("#7fb35a"), 0, 1.3, 0.05, w);
+  mesh(new THREE.ConeGeometry(0.05, 0.16, 5), M("#6a9a48"), 0, 1.28, 0.32, w).rotation.x = Math.PI / 2;
+  mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.04, 18), M("#141018"), 0, 1.46, 0.05, w);
+  const hat = mesh(new THREE.ConeGeometry(0.26, 0.8, 12), M("#141018"), 0, 1.86, -0.05, w); hat.rotation.x = -0.35;
+  mesh(new THREE.TorusGeometry(0.25, 0.03, 6, 16), M("#7a2fd0"), 0, 1.5, 0.05, w).rotation.x = Math.PI / 2;
+  const cape = mesh(new THREE.PlaneGeometry(0.9, 1.1), new THREE.MeshStandardMaterial({ color: "#5a1d3d", side: THREE.DoubleSide }), 0, 0.8, -0.55, w, false); cape.rotation.x = 0.5;
+  const cat = M("#111016"); mesh(new THREE.SphereGeometry(0.16, 10, 8), cat, 0, 0.18, -1.0, w); mesh(new THREE.SphereGeometry(0.11, 10, 8), cat, 0, 0.34, -0.9, w);
+  for (const s of [-1, 1]) mesh(new THREE.SphereGeometry(0.025, 6, 6), glow("#c8ff6a", 3), s * 0.05, 0.36, -0.8, w, false);
+  const trail = [];
+  for (let i = 0; i < 18; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ color: i % 2 ? "#c8a6ff" : "#ffd07e", transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); s.scale.setScalar(0.35); scene.add(s); trail.push(s); }
+  const hist = [];
+  tickers.push((t) => {
+    const a = t * 0.16, r = 31 + Math.sin(t * 0.3) * 4;
+    witch.position.set(Math.cos(a) * r, 13 + Math.sin(t * 0.7) * 2.5, Math.sin(a) * r);
+    witch.rotation.set(0, -a, 0); w.rotation.z = -0.35; w.rotation.x = Math.sin(t * 0.7) * 0.12;
+    cape.rotation.x = 0.5 + Math.sin(t * 9) * 0.15;
+    hist.unshift(witch.localToWorld(new THREE.Vector3(0, 0, -2.8 * 1.6)));
+    if (hist.length > 60) hist.pop();
+    trail.forEach((s, i) => { const p = hist[Math.min(hist.length - 1, i * 3)]; if (p) s.position.copy(p).add(new THREE.Vector3(Math.sin(t * 3 + i) * 0.2, Math.sin(t * 4 + i) * 0.2, 0)); s.material.opacity = 0.8 * (1 - i / trail.length); });
+  });
+}
+
+/* a huge old tree with a face */
+const faceTree = group(-19, 0, -6, Math.PI / 2 - 0.2);
+let treeEyes = [], treeMouth;
+{
+  const g = faceTree;
+  const trunk = new THREE.CylinderGeometry(0.9, 1.7, 9, 12, 6);
+  const p = trunk.attributes.position;
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i), a = Math.atan2(p.getZ(i), p.getX(i)); const k = 1 + 0.12 * Math.sin(a * 5 + y * 0.8); p.setX(i, p.getX(i) * k + Math.sin(y * 0.5) * 0.25); p.setZ(i, p.getZ(i) * k); }
+  trunk.computeVertexNormals();
+  mesh(trunk, bark, 0, 4.5, 0, g);
+  for (let i = 0; i < 5; i++) { const b = branch(g, rand(3.5, 5), 0.45, 2); b.position.y = rand(6.5, 8.5); b.rotation.set(rand(0.6, 1.1), (i / 5) * Math.PI * 2, 0); }
+  for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; const r = mesh(new THREE.CylinderGeometry(0.15, 0.4, 2.6, 6), bark, Math.cos(a) * 1.6, 0.4, Math.sin(a) * 1.6, g); r.rotation.set(Math.sin(a) * 1.1, 0, -Math.cos(a) * 1.1); }
+  const eyeMat = new THREE.MeshStandardMaterial({ color: "#ffe27a", emissive: "#ffc23a", emissiveIntensity: 2.6 });
+  for (const s of [-1, 1]) { const e = mesh(new THREE.SphereGeometry(0.28, 14, 10), eyeMat, s * 0.5, 4.8, 1.45, g, false); e.scale.set(1, 0.7, 0.4); treeEyes.push(e); }
+  const ms = new THREE.Shape(); ms.moveTo(-0.7, 0); ms.quadraticCurveTo(0, -0.8, 0.7, 0); ms.lineTo(0.45, -0.12); ms.lineTo(0.25, 0.08); ms.lineTo(0, -0.15); ms.lineTo(-0.25, 0.08); ms.lineTo(-0.45, -0.12); ms.closePath();
+  treeMouth = mesh(new THREE.ShapeGeometry(ms), eyeMat.clone(), 0, 3.7, 1.62, g, false);
+  const l = new THREE.PointLight("#ffc23a", 6, 7, 1.8); l.position.set(0, 4.3, 2.4); g.add(l);
+  tickers.push((t) => { const blink = (t % 5.5) < 0.15; treeEyes.forEach((e) => (e.scale.y = blink ? 0.08 : 0.7)); treeMouth.material.emissiveIntensity = 1.6 + Math.sin(t * 2) * 1.0; });
+}
+
+/* little spirits rising from the graves */
+{
+  const spots = [[-2.6, -1.2], [1.0, -1.3], [-0.4, 0.7], [0.6, 2.9], [-3.4, 2.6]];
+  const spirits = spots.map(([x, z], i) => {
+    const m = ghostBody("#d9e4ff"); m.material.transparent = true; m.material.opacity = 0; m.material.depthWrite = false; m.material.emissiveIntensity = 0.7;
+    m.scale.setScalar(0.45); crypt.add(m); m.position.set(x, 0, z);
+    return { m, x, z, o: i * 1.7 };
+  });
+  tickers.push((t) => { for (const s of spirits) { const k = ((t + s.o) % 8.5) / 8.5; s.m.position.y = k * 6; s.m.position.x = s.x + Math.sin(t * 1.3 + s.o) * 0.4 * k; s.m.material.opacity = Math.sin(k * Math.PI) * 0.55; s.m.rotation.y = t * 0.5; } });
+}
+
+/* candles floating round the tower */
+{
+  const ring = group(P.tower.x, 0, P.tower.z);
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; candle(Math.cos(a) * 4.2, 8 + (i % 3) * 1.2, Math.sin(a) * 4.2, ring); }
+  tickers.push((t, dt) => { ring.rotation.y += dt * 0.25; ring.position.y = Math.sin(t * 0.8) * 0.3; });
+}
+
+/* autumn leaves blowing across the island */
+{
+  const N = 180, leafGeo = new THREE.PlaneGeometry(0.22, 0.16);
+  const inst = new THREE.InstancedMesh(leafGeo, new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 1 }), N);
+  const cols = ["#d9622b", "#b8402a", "#e3a23a", "#8a4a2a", "#c97a2b"], col = new THREE.Color();
+  const L = [];
+  for (let i = 0; i < N; i++) { L.push({ p: new THREE.Vector3(rand(-30, 30), rand(0, 22), rand(-30, 30)), v: rand(0.6, 1.4), s: rand(0, 6), r: new THREE.Euler() }); inst.setColorAt(i, col.set(cols[i % 5])); }
+  scene.add(inst);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1);
+  tickers.push((t, dt) => {
+    for (let i = 0; i < N; i++) {
+      const l = L[i];
+      l.p.y -= dt * l.v; l.p.x += dt * (2.2 + Math.sin(t * 0.7 + l.s) * 1.5); l.p.z += dt * Math.cos(t * 0.9 + l.s) * 1.2;
+      if (l.p.y < -6 || l.p.x > 34) { l.p.set(rand(-40, -10), rand(10, 24), rand(-30, 30)); }
+      l.r.set(t * 2 + l.s, t * 1.3 + l.s, t * 1.7);
+      m.compose(l.p, q.setFromEuler(l.r), one); inst.setMatrixAt(i, m);
+    }
+    inst.instanceMatrix.needsUpdate = true;
+  });
+}
+
+/* a swirling green portal on its own islet */
+islet(2.0, 48, 18, 1.3, (g) => {
+  const ring = mesh(new THREE.TorusGeometry(1.6, 0.18, 10, 40), glow("#62ff9a", 2.4), 0, 2.2, 0, g, false);
+  const stones = M("#5b5468", { flatShading: true });
+  for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2; mesh(new THREE.DodecahedronGeometry(0.28), stones, Math.cos(a) * 1.85, 2.2 + Math.sin(a) * 1.85, 0, g); }
+  const N = 160, pos = new Float32Array(N * 3), seeds = [];
+  for (let i = 0; i < N; i++) seeds.push([rand(0, 6.3), rand(0.1, 1.45), rand(0.5, 2)]);
+  const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: "#a8ffcb", size: 0.12, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  pts.position.y = 2.2; g.add(pts);
+  const l = new THREE.PointLight("#62ff9a", 10, 10, 1.6); l.position.y = 2.2; g.add(l);
+  tickers.push((t) => { for (let i = 0; i < N; i++) { const [a0, r, sp] = seeds[i], a = a0 + t * sp, rr = r * (1 - ((t * 0.3 + a0) % 1) * 0.6); pos[i * 3] = Math.cos(a) * rr; pos[i * 3 + 1] = Math.sin(a) * rr; pos[i * 3 + 2] = Math.sin(t + i) * 0.1; } geo.attributes.position.needsUpdate = true; ring.rotation.z = t * 0.4; });
+});
+
 /* ======================================================= weather */
 const RAIN = 1300, rainPos = new Float32Array(RAIN * 6);
 function dropAt(i, y) { const a = rand(0, 6.3), r = Math.sqrt(Math.random()) * 60; const x = Math.cos(a) * r, z = Math.sin(a) * r; rainPos.set([x, y, z, x - 0.2, y - 1.4, z - 0.05], i * 6); }
@@ -1245,7 +1348,7 @@ makeChar("trickster", scene, { x: P.patch.x - 0.6, z: P.patch.z + 0.4, rotY: 0.6
   g.position.y = 0.25; c.headY = 2.2;
 });
 /* The Tinkr star, high over the island */
-makeChar("star", scene, { x: 0, y: 15, z: 0, rotY: 0 }, (c) => {
+makeChar("star", scene, { x: 0, y: 27, z: 0, rotY: 0 }, (c) => {
   const sh = new THREE.Shape();
   for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.55 : 1.25, a = (i / 10) * Math.PI * 2 + Math.PI / 2; i ? sh.lineTo(Math.cos(a) * r, Math.sin(a) * r) : sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
   sh.closePath();
@@ -1253,9 +1356,9 @@ makeChar("star", scene, { x: 0, y: 15, z: 0, rotY: 0 }, (c) => {
   const g = new THREE.Group(); c.body.add(g); c.g = g;
   mesh(geo, new THREE.MeshStandardMaterial({ color: "#f4c542", emissive: "#f4a72a", emissiveIntensity: 1.1, roughness: 0.35, metalness: 0.2 }), 0, 0, 0, g, false);
   for (const s of [-1, 1]) mesh(new THREE.SphereGeometry(0.09, 10, 8), M("#2a1a08"), s * 0.24, 0.1, 0.38, g, false);
-  const l = new THREE.PointLight("#ffd36b", 40, 30, 1.4); l.position.y = -1; c.body.add(l); c.light = l;
+  const l = new THREE.PointLight("#ffd36b", 70, 48, 1.3); l.position.y = -1; c.body.add(l); c.light = l;
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, map: canvasTex(128, 128, (x) => { const gr = x.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, "rgba(255,214,110,.6)"); gr.addColorStop(1, "rgba(255,214,110,0)"); x.fillStyle = gr; x.fillRect(0, 0, 128, 128); }) }));
-  halo.scale.setScalar(7); c.body.add(halo);
+  halo.scale.setScalar(9); c.body.add(halo);
   c.headY = 1.3;
 });
 
@@ -1345,9 +1448,9 @@ const soundBtn = document.getElementById("sound");
 soundBtn.addEventListener("click", () => {
   soundOn = !soundOn;
   soundBtn.setAttribute("aria-pressed", String(soundOn));
-  soundBtn.textContent = soundOn ? "Turn sound off" : "Turn sound on";
+  soundBtn.textContent = soundOn ? "Stop the music" : "Play spooky music";
   if (soundOn && !audio) startAudio();
-  if (audio) audio.master.gain.value = soundOn ? 0.9 : 0;
+  if (audio) { audio.ctx.resume(); audio.master.gain.setTargetAtTime(soundOn ? 0.9 : 0, audio.ctx.currentTime, 0.15); }
 });
 function noiseBuffer(ctx, secs) {
   const b = ctx.createBuffer(1, ctx.sampleRate * secs, ctx.sampleRate), d = b.getChannelData(0);
@@ -1361,6 +1464,72 @@ function startAudio() {
   const rg = ctx.createGain(); rg.gain.value = 0.35;
   rain.connect(rf).connect(rg).connect(master); rain.start();
   audio = { ctx, master };
+  startMusic(ctx, master);
+}
+
+/* An original music-box waltz in D minor (6/8) over an organ, a plucked bass and a far-off bell. */
+function startMusic(ctx, out) {
+  const bus = ctx.createGain(); bus.gain.value = 0.55; bus.connect(out);
+  // echo for the music box
+  const delay = ctx.createDelay(1); delay.delayTime.value = 0.42;
+  const fb = ctx.createGain(); fb.gain.value = 0.32;
+  const wet = ctx.createGain(); wet.gain.value = 0.35;
+  delay.connect(fb).connect(delay); delay.connect(wet).connect(bus);
+  const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  const BPM = 100, EIGHTH = 60 / BPM / 2;
+  // six eighth notes a bar; null is a rest
+  const MELODY = [
+    [74, 77, 81, 77, 74, 69], [70, 69, 67, 65, 64, 62],
+    [70, 74, 77, 74, 70, 65], [69, 70, 74, 77, 76, 74],
+    [67, 70, 74, 70, 67, 62], [65, 67, 70, 69, 67, 65],
+    [73, 76, 79, 76, 73, 69], [73, null, 69, null, 64, null],
+    [81, 80, 81, 77, 74, 77], [79, 77, 76, 74, 73, 74],
+    [82, 81, 79, 77, 74, 70], [77, 76, 74, 70, 69, 67],
+    [79, 77, 74, 70, 67, 70], [74, 73, 74, 77, 76, 74],
+    [73, 76, 81, 79, 76, 73], [74, null, null, 62, null, null],
+  ];
+  const CHORDS = [[50, 53, 57], [46, 50, 53], [43, 46, 50], [45, 49, 52]]; // Dm, Bb, Gm, A
+  const BASS = [38, 34, 31, 33];
+  function musicBox(time, m) {
+    const o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain();
+    o.type = "sine"; o.frequency.value = hz(m); o2.type = "triangle"; o2.frequency.value = hz(m) * 2.01;
+    const g2 = ctx.createGain(); g2.gain.value = 0.25;
+    g.gain.setValueAtTime(0.0001, time); g.gain.exponentialRampToValueAtTime(0.22, time + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, time + 1.1);
+    o.connect(g); o2.connect(g2).connect(g); g.connect(bus); g.connect(delay);
+    o.start(time); o2.start(time); o.stop(time + 1.2); o2.stop(time + 1.2);
+  }
+  function pluck(time, m) {
+    const o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    o.type = "sawtooth"; o.frequency.value = hz(m);
+    f.type = "lowpass"; f.frequency.setValueAtTime(900, time); f.frequency.exponentialRampToValueAtTime(140, time + 0.5);
+    g.gain.setValueAtTime(0.0001, time); g.gain.exponentialRampToValueAtTime(0.3, time + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, time + 0.7);
+    o.connect(f).connect(g).connect(bus); o.start(time); o.stop(time + 0.8);
+  }
+  function organ(time, notes, dur) {
+    const f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 700;
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, time); g.gain.linearRampToValueAtTime(0.05, time + 0.6); g.gain.setValueAtTime(0.05, time + dur - 0.5); g.gain.linearRampToValueAtTime(0.0001, time + dur);
+    const trem = ctx.createOscillator(), tg = ctx.createGain(); trem.frequency.value = 5; tg.gain.value = 0.012; trem.connect(tg).connect(g.gain); trem.start(time); trem.stop(time + dur);
+    f.connect(g).connect(bus);
+    for (const n of notes) for (const d of [-4, 4]) { const o = ctx.createOscillator(); o.type = "sawtooth"; o.frequency.value = hz(n); o.detune.value = d; o.connect(f); o.start(time); o.stop(time + dur); }
+  }
+  function bell(time) {
+    for (const [ratio, gain, len] of [[1, 0.12, 5], [2.76, 0.05, 2.5], [5.4, 0.03, 1.2]]) {
+      const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = hz(50) * ratio;
+      g.gain.setValueAtTime(0.0001, time); g.gain.exponentialRampToValueAtTime(gain, time + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, time + len);
+      o.connect(g).connect(bus); o.start(time); o.stop(time + len);
+    }
+  }
+  let bar = 0, next = ctx.currentTime + 0.2;
+  setInterval(() => {
+    while (next < ctx.currentTime + 0.6) {
+      const mel = MELODY[bar % MELODY.length], harm = Math.floor((bar % 8) / 2);
+      mel.forEach((m, i) => { if (m !== null) musicBox(next + i * EIGHTH, m); });
+      pluck(next, BASS[harm]); pluck(next + 3 * EIGHTH, BASS[harm] + 7);
+      if (bar % 2 === 0) organ(next, CHORDS[harm], 12 * EIGHTH);
+      if (bar % 8 === 0) bell(next);
+      next += 6 * EIGHTH; bar++;
+    }
+  }, 100);
 }
 function thunder() {
   if (!audio || !soundOn) return;
@@ -1408,7 +1577,7 @@ function idle(c, t, dt) {
   } else if (c.id === "star") {
     c.g.rotation.y += dt * 0.6;
     c.body.position.y = Math.sin(t * 1.1) * 0.35;
-    c.light.intensity = 38 + Math.sin(t * 2.2) * 6;
+    c.light.intensity = 66 + Math.sin(t * 2.2) * 8;
   }
 }
 function waving(c, t) {
@@ -1433,9 +1602,9 @@ function frame() {
       const showing = c.state !== "wave";
       c.alarm.visible = showing;
       if (showing) {
-        const k = (t + c.phase * 3) % 6, pop = !reduce && k < 0.8 ? Math.sin((k / 0.8) * Math.PI) : 0;
-        c.body.position.y += pop * 0.9;
-        c.alarm.scale.setScalar(0.62 + (reduce ? 0 : Math.sin(t * 5) * 0.06) + pop * 0.25);
+        const k = (t + c.phase * 3) % 10, pop = !reduce && k < 0.7 ? Math.sin((k / 0.7) * Math.PI) : 0;
+        c.body.position.y += pop * 0.3;
+        c.alarm.scale.setScalar(0.34 + pop * 0.08);
       }
     }
     if (c.eyes && c.eyes.length) { const blink = !reduce && (t + c.phase) % 4.2 < 0.12; c.eyes.forEach((e) => (e.scale.y = blink ? 0.15 : c.id === "owl" ? 1 : 1.35)); }
@@ -1515,7 +1684,7 @@ function frame() {
     const c = chars[id];
     const hide = speaker === c;
     if (hide) { b.style.display = "none"; continue; }
-    c.body.localToWorld(tmp.set(0, c.headY + (c.alarm ? 1.25 : 0.55), 0));
+    c.body.localToWorld(tmp.set(0, c.headY + (c.alarm ? 0.95 : 0.55), 0));
     place(b, tmp);
   }
   house.localToWorld(tmp.set(0, 0.45 + HH + 4.4 + houseOpen * 7.5, 0));

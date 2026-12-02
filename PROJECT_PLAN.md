@@ -220,3 +220,10 @@ Record outside help here for the submission write-up.
   drifting ground fog. The report now shares the island's night sky: false and misleading claims are
   moonlit tombstones with the crew member peeking out from behind, true claims are wooden signposts,
   unchecked ones sit in fog.
+- Dec 2, Claude Code: mockup v4. Original spooky music written in code (a music-box waltz in D minor
+  over an organ, a plucked bass and a far-off bell, plus rain and thunder) behind a "Play spooky
+  music" button. The "!" on crew who found problems is smaller and pops up less often; labels,
+  bubbles and report text are smaller; the Tinkr star floats high above the island. New pieces: a
+  witch on a broom with her cat circling the island with a sparkle trail, a huge old tree with a
+  glowing face that blinks, spirits rising from the graves, candles floating round the tower,
+  autumn leaves blowing across, a swirling green portal on its own islet, and a bigger moon.
