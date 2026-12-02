@@ -150,3 +150,6 @@ Record outside help here for the submission write-up.
   only) and Phase 3 (`apps/bot`, state checker), plus a `check` runner for each app. Claude Code
   re-ran all unit, e2e and type checks, viewed the failure screenshot, and confirmed a fixed copy
   of the task board gives PASS.
+- Dec 2: Kiro CLI run 12 wrote the `report` spec and built `packages/report` (shared by both apps:
+  results.json -> the approved navy pixel report, with real screenshots and the handback per
+  claim). Claude Code checked it in the browser at desktop and phone widths.

@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tinkr report</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;500&family=Atkinson+Hyperlegible+Next:wght@400;500;600&family=Jersey+15&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ink: #0b1638; --navy: #13235f; --navy-2: #1c3283; --blue: #2f4fc4; --sky: #dde4fb; --mist: #eef2fd;
+    --ground: #f4f6fb; --grid: #e3e8f3; --line: #d9dfee; --muted: #4a5578; --white: #ffffff;
+    --t: #1c7347; --t-bg: #dcf2e6; --f: #b01f3a; --f-bg: #fbe1e7; --m: #855700; --m-bg: #fcefcb; --c: #475271; --c-bg: #e5e9f3;
+    /* pixel frames: 24x24 svgs on a 4px cell grid, sliced at 8, so every step is 4 css px and each corner is two steps deep */
+    --frame-panel: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' shape-rendering='crispEdges'%3E%3Cpath fill='%23fff' d='M8 4h8v16H8zM4 8h16v8H4z'/%3E%3Cpath fill='%238a9bd8' d='M8 0h8v4H8zM4 4h4v4H4zM16 4h4v4h-4zM0 8h4v8H0zM20 8h4v8h-4zM4 16h4v4H4zM16 16h4v4h-4zM8 20h8v4H8z'/%3E%3C/svg%3E");
+    --frame-ghost: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' shape-rendering='crispEdges'%3E%3Cpath fill='%23fff' d='M8 4h8v16H8zM4 8h16v8H4z'/%3E%3Cpath fill='%2313235f' d='M8 0h8v4H8zM4 4h4v4H4zM16 4h4v4h-4zM0 8h4v8H0zM20 8h4v8h-4zM4 16h4v4H4zM16 16h4v4h-4zM8 20h8v4H8z'/%3E%3C/svg%3E");
+    --frame-ghost-hover: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' shape-rendering='crispEdges'%3E%3Cpath fill='%23dde4fb' d='M8 4h8v16H8zM4 8h16v8H4z'/%3E%3Cpath fill='%2313235f' d='M8 0h8v4H8zM4 4h4v4H4zM16 4h4v4h-4zM0 8h4v8H0zM20 8h4v8h-4zM4 16h4v4H4zM16 16h4v4h-4zM8 20h8v4H8z'/%3E%3C/svg%3E");
+    --frame-navy: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' shape-rendering='crispEdges'%3E%3Cpath fill='%2313235f' d='M8 0h8v4h4v4h4v8h-4v4h-4v4H8v-4H4v-4H0V8h4V4h4z'/%3E%3C/svg%3E");
+    --frame-navy-hover: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' shape-rendering='crispEdges'%3E%3Cpath fill='%232f4fc4' d='M8 0h8v4h4v4h4v8h-4v4h-4v4H8v-4H4v-4H0V8h4V4h4z'/%3E%3C/svg%3E");
+    --frame-white: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' shape-rendering='crispEdges'%3E%3Cpath fill='%23fff' d='M8 0h8v4h4v4h4v8h-4v4h-4v4H8v-4H4v-4H0V8h4V4h4z'/%3E%3C/svg%3E");
+    --frame-white-hover: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' shape-rendering='crispEdges'%3E%3Cpath fill='%23dde4fb' d='M8 0h8v4h4v4h4v8h-4v4h-4v4H8v-4H4v-4H0V8h4V4h4z'/%3E%3C/svg%3E");
+  }
+  * { box-sizing: border-box; }
+  html { scrollbar-color: #b9c3e0 var(--ground); }
+  body { margin: 0; color: var(--ink); font: 400 16px/1.55 "Atkinson Hyperlegible Next", system-ui, sans-serif; background-color: var(--ground);
+    background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 24px 24px; caret-color: var(--blue); }
+  ::selection { background: var(--sky); color: var(--ink); }
+  :focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .px { font-family: "Jersey 15", system-ui, sans-serif; font-weight: 400; letter-spacing: 0.01em; }
+  .mono { font-family: "Atkinson Hyperlegible Mono", ui-monospace, monospace; font-size: 13px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  svg.pix { shape-rendering: crispEdges; display: block; flex: none; }
+  .sprite { filter: drop-shadow(1.5px 0 0 var(--ink)) drop-shadow(-1.5px 0 0 var(--ink)) drop-shadow(0 1.5px 0 var(--ink)) drop-shadow(0 -1.5px 0 var(--ink)); }
+
+  /* pixel frames */
+  .framed { background: var(--white) padding-box; border: 8px solid transparent; border-image: var(--frame-panel) 8 fill / 8px / 0 stretch; }
+  .btn { border: 8px solid transparent; border-image: var(--frame-navy) 8 fill / 8px / 0 stretch; background: var(--navy) padding-box; color: var(--white);
+    padding: 2px 8px; font-weight: 600; font-size: 14px; white-space: nowrap; }
+  .btn:hover { border-image-source: var(--frame-navy-hover); background-color: var(--blue); }
+  .btn:active { transform: translateY(2px); }
+  .btn.ghost { border-image-source: var(--frame-ghost); background-color: var(--white); color: var(--navy); }
+  .btn.ghost:hover, .btn.ghost[aria-pressed="true"] { border-image-source: var(--frame-ghost-hover); background-color: var(--sky); }
+  .btn.light { border-image-source: var(--frame-white); background-color: var(--white); color: var(--navy); }
+  .btn.light:hover { border-image-source: var(--frame-white-hover); background-color: var(--sky); }
+
+  /* header */
+  .top { background: var(--navy); color: var(--white); }
+  .top-in { max-width: 1320px; margin: 0 auto; padding: 12px 24px; display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 34px; line-height: 1; }
+  .proj { display: flex; align-items: center; gap: 8px; }
+  .proj b { font-weight: 600; }
+  .badge { font-family: "Jersey 15", sans-serif; font-size: 16px; line-height: 1; padding: 3px 7px 2px; background: var(--navy-2); color: #dbe3ff; box-shadow: 0 0 0 2px #3a50a8; }
+  .meta { display: flex; flex-wrap: wrap; gap: 2px 16px; color: #c9d3fb; font-size: 14px; }
+  .meta span { white-space: nowrap; }
+  .top .btn { margin-left: auto; }
+
+  main { max-width: 1320px; margin: 0 auto; padding: 24px 24px 48px; display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 24px; align-items: start; }
+
+  /* left */
+  .summary { padding: 14px 14px 12px; }
+  .scene { display: block; width: 100%; max-width: 360px; height: auto; margin: 0 auto 10px; }
+  .summary h1 { margin: 0; font-size: 42px; line-height: 0.95; }
+  .summary p { margin: 8px 0 0; color: var(--muted); }
+  .filters { display: flex; gap: 4px; flex-wrap: wrap; margin: 16px 0 10px; }
+  .filters .btn { font-weight: 500; }
+  .filters .btn span { font-weight: 700; margin-left: 4px; }
+  .filters .btn[aria-pressed="true"] { border-image-source: var(--frame-navy); background-color: var(--navy); color: var(--white); }
+  .list { list-style: none; margin: 0; padding: 2px; display: flex; flex-direction: column; gap: 2px; }
+  .check { width: 100%; display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 12px; align-items: center; text-align: left;
+    background: none; border: 0; padding: 11px 10px; }
+  .check:hover { background: var(--mist); }
+  .check[aria-current="true"] { background: var(--sky); }
+  .check .name { font-weight: 600; display: block; }
+  .check .note { color: var(--muted); font-size: 13.5px; display: block; }
+  .check .who { display: flex; align-items: center; gap: 8px; }
+  .check .who svg { visibility: hidden; }
+  .check[aria-current="true"] .who svg { visibility: visible; }
+  .num { font-size: 18px; color: var(--blue); }
+  .vic { width: 28px; height: 28px; display: grid; place-items: center; }
+  .v-T { background: var(--t-bg); color: var(--t); } .v-F { background: var(--f-bg); color: var(--f); }
+  .v-M { background: var(--m-bg); color: var(--m); } .v-C { background: var(--c-bg); color: var(--c); }
+  .empty { padding: 16px; color: var(--muted); }
+
+  /* right */
+  .detail { padding: 18px 20px 20px; }
+  .d-head { display: flex; align-items: flex-start; gap: 14px; }
+  .d-head h2 { margin: 2px 0 0; font-size: 40px; line-height: 0.95; }
+  .d-head h2:focus { outline: none; }
+  .verdict { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; font-size: 20px; line-height: 1.1; }
+  .by { color: var(--muted); font-size: 14px; margin-top: 6px; }
+  .d-head .btn { margin-left: auto; }
+  .said { margin: 18px 0 0; padding: 12px 14px; background: var(--ground); color: var(--muted); }
+  .said q { color: var(--ink); font-weight: 600; quotes: "\201C" "\201D"; }
+  .asked { margin-top: 6px; font-size: 14px; color: var(--muted); }
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; margin-top: 20px; }
+  h3 { margin: 0 0 10px; font-size: 24px; line-height: 1; }
+  .steps { list-style: none; margin: 0; padding: 0; counter-reset: s; }
+  .steps li { position: relative; display: grid; grid-template-columns: 22px 20px 1fr; gap: 10px; align-items: start; padding: 10px 0 12px; font-size: 14.5px; }
+  .steps li::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px;
+    background: linear-gradient(90deg, var(--line) 0 4px, transparent 4px 8px) 0 0 / 8px 4px repeat-x; }
+  .steps li::before { counter-increment: s; content: counter(s); font-family: "Atkinson Hyperlegible Mono", monospace; font-size: 12px; color: var(--muted); padding-top: 2px; }
+  .steps li.bad { color: var(--f); font-weight: 600; }
+  .steps li.cc { color: var(--c); }
+  .steps li.now { background: var(--mist); box-shadow: -8px 0 0 var(--mist), 8px 0 0 var(--mist); }
+  .shot { border: 4px solid var(--ink); background: var(--white); }
+  .bar { display: flex; align-items: center; gap: 6px; padding: 6px 8px; background: var(--sky); font-size: 12.5px; color: var(--muted); }
+  .bar i { width: 8px; height: 8px; background: #9aa8d6; }
+  .bar span { flex: 1; background: var(--white); padding: 2px 8px; }
+  .fld { border: 1px solid #c9d1e8; padding: 7px 10px; margin-bottom: 8px; color: var(--muted); font-size: 14px; }
+  .pbtn { display: inline-block; background: var(--navy); color: var(--white); padding: 7px 12px; font-size: 14px; font-weight: 600; }
+  .mark-bad { outline: 3px solid var(--f); outline-offset: 2px; }
+  .shot img { display: block; width: 100%; height: auto; }
+  .steps li.log { color: var(--muted); }
+  .steps li.log .mono { word-break: break-word; }
+  .saw { padding: 16px; display: grid; gap: 10px; }
+  .saw .fld { max-width: none; margin: 0; }
+  .saw .fld b { display: block; color: var(--ink); font-size: 14px; }
+  .fld.mark-bad { background: var(--f-bg); }
+  .sent { margin-top: 20px; padding: 14px 16px; background: var(--mist); }
+  .sent-top { display: flex; align-items: center; gap: 10px; font-weight: 600; color: var(--navy); }
+  .sent details { margin-top: 8px; }
+  .sent summary { list-style: none; cursor: pointer; color: var(--blue); font-weight: 600; display: inline-flex; align-items: center; gap: 8px; }
+  .sent summary::-webkit-details-marker { display: none; }
+  .sent summary svg { transition: transform 160ms steps(2, end); }
+  .sent details[open] summary svg { transform: rotate(90deg); }
+  .sent pre { margin: 8px 0 0; padding: 12px; background: var(--ink); color: #e3e8ff; white-space: pre-wrap; word-break: break-word; line-height: 1.6; }
+
+  /* navy band with pixel scenery */
+  .band { position: relative; background: var(--navy); color: var(--white); margin-top: 88px; }
+  .band::before { content: ""; position: absolute; left: 0; right: 0; top: -12px; height: 12px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='12' shape-rendering='crispEdges'%3E%3Cpath fill='%2313235f' d='M0 12V8h8V4h8V0h8v4h8v4h16v4z'/%3E%3C/svg%3E") repeat-x left bottom / 48px 12px; }
+  .hills { position: absolute; left: 0; right: 0; top: -72px; height: 72px; pointer-events: none;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1440' height='36' shape-rendering='crispEdges'%3E%3Cpath fill='%2313235f' d='M50 28h4v8h-4zM40 24h24v4H40zM44 18h16v6H44zM48 12h8v6H48zM50 8h4v4H50zM120 36v-6h8v-4h40v4h8v6zM256 30h3v6h-3zM250 26h15v4H250zM253 22h9v4H253zM255 18h5v4H255zM570 28h4v8h-4zM560 24h24v4H560zM564 18h16v6H564zM568 12h8v6H568zM570 8h4v4H570zM598 30h3v6h-3zM592 26h15v4H592zM595 22h9v4H595zM597 18h5v4H597zM760 36v-6h8v-4h64v4h8v6zM940 28h4v8h-4zM930 24h24v4H930zM934 18h16v6H934zM938 12h8v6H938zM940 8h4v4H940zM1156 30h3v6h-3zM1150 26h15v4H1150zM1153 22h9v4H1153zM1155 18h5v4H1155zM1250 36v-6h8v-4h32v4h8v6zM1370 28h4v8h-4zM1360 24h24v4H1360zM1364 18h16v6H1364zM1368 12h8v6H1368zM1370 8h4v4H1370z'/%3E%3C/svg%3E") repeat-x left bottom / 2880px 72px; }
+  .band-in { position: relative; max-width: 1320px; margin: 0 auto; padding: 32px 24px 48px; }
+  .band .framed { color: var(--ink); padding: 14px 16px; }
+  .band h2 { margin: 0 0 4px; font-size: 30px; line-height: 1; }
+  .band .lede { margin: 0 0 12px; color: var(--muted); }
+  .band ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .band li { display: grid; grid-template-columns: 20px 1fr; gap: 10px; padding: 10px 12px; background: var(--ground); }
+  .band-line { margin: 0; display: flex; align-items: center; gap: 12px; font-weight: 600; color: var(--navy); }
+  .band li small { display: block; color: var(--muted); font-size: 13.5px; }
+
+  @media (max-width: 980px) {
+    main { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px) {
+    .top .btn { margin-left: 0; }
+    .cols { grid-template-columns: 1fr; }
+    .d-head { flex-wrap: wrap; }
+    .d-head .btn { margin-left: 0; }
+    .summary h1 { font-size: 36px; }
+    .d-head h2 { font-size: 34px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .sent summary svg { transition: none; } .btn:active { transform: none; } }
+  @media (prefers-reduced-motion: no-preference) {
+    .detail.swap { animation: swap 220ms steps(2, end); }
+    @keyframes swap { from { transform: translateY(6px); } to { transform: none; } }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="star" viewBox="0 0 13 13"><path fill="#f4c542" d="M6 0h1v2h1v2h5v1h-1v1h-1v1h-1v2h1v2h1v2h-2v-1H9v-1H8v-1H5v1H4v1H3v1H1v-2h1V9h1V7H2V6H1V5H0V4h5V2h1z"/><rect x="4" y="6" width="1" height="2" fill="#0b1638"/><rect x="8" y="6" width="1" height="2" fill="#0b1638"/></symbol>
+    <symbol id="grandma" viewBox="0 -2 14 16"><path fill="#f5a2bf" d="M5 -2h4v1h1v2H4v-2h1z"/><path fill="#d9648c" d="M4 0h6v1h2v1h1v1h1v11h-3v-1h-2v1H5v-1H3v1H0V3h1V2h1V1h2z"/><path fill="#0b1638" d="M2 4h4v1H2zM2 7h4v1H2zM2 4h1v4H2zM5 4h1v4H5zM8 4h4v1H8zM8 7h4v1H8zM8 4h1v4H8zM11 4h1v4h-1zM6 5h2v1H6z"/><path fill="#fff" d="M3 5h2v2H3zM9 5h2v2H9z" opacity=".35"/><rect x="4" y="6" width="1" height="1" fill="#0b1638"/><rect x="10" y="6" width="1" height="1" fill="#0b1638"/></symbol>
+    <symbol id="thief" viewBox="0 -2 14 16"><path fill="#7b5cc4" d="M4 0h6v1h2v1h1v1h1v11h-3v-1h-2v1H5v-1H3v1H0V3h1V2h1V1h2z"/><path fill="#1a1026" d="M0 4h14v3H0z"/><path fill="#fff" d="M3 5h3v1H3zM8 5h3v1H8z"/><rect x="5" y="5" width="1" height="1" fill="#0b1638"/><rect x="10" y="5" width="1" height="1" fill="#0b1638"/></symbol>
+    <symbol id="listener" viewBox="-1 -2 16 16"><path fill="#3b2a63" d="M2 -2h10v1h1v2h-1v-1H2v1H1v-2h1z"/><path fill="#46a874" d="M4 0h6v1h2v1h1v1h1v11h-3v-1h-2v1H5v-1H3v1H0V3h1V2h1V1h2z"/><path fill="#a58af0" d="M-1 4h2v4h-2zM13 4h2v4h-2z"/><path fill="#0b1638" d="M3 7h1v1h2V7h1v-1H6v1H4V6H3zM8 7h1v1h2V7h1V6h-1v1H9V6H8z"/></symbol>
+    <symbol id="i-T" viewBox="0 0 8 8"><path fill="currentColor" d="M0 4h1v1h1v1h1V5h1V4h1V3h1V2h1v1H7v1H6v1H5v1H4v1H3v1H2V7H1V6H0z"/></symbol>
+    <symbol id="i-F" viewBox="0 0 8 8"><path fill="currentColor" d="M1 1h1v1h1v1h2V2h1V1h1v1H7v1H6v2h1v1h1v1H7V7H6V6H5V5H3v1H2v1H1V6H0V5h1V3H0V2h1z"/></symbol>
+    <symbol id="i-M" viewBox="0 0 8 8"><path fill="currentColor" d="M3 0h2v5H3zM3 6h2v2H3z"/></symbol>
+    <symbol id="i-C" viewBox="0 0 8 8"><path fill="currentColor" d="M2 0h4v1h1v3H6v1H5v1H3V4h1V3h1V1H3v1H1V1h1zM3 7h2v1H3z"/></symbol>
+    <symbol id="i-play" viewBox="0 0 8 8"><path fill="currentColor" d="M1 0h2v1h1v1h1v1h1v2H5v1H4v1H3v1H1z"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 8 8"><path fill="currentColor" d="M1 1h6v6H1z"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 8 8"><path fill="currentColor" d="M2 0h2v1h1v1h1v1h1v2H6v1H5v1H4v1H2V6h1V5h1V3H3V2H2z"/></symbol>
+  </defs>
+</svg>
+
+<header class="top">
+  <div class="top-in">
+    <div class="brand px"><svg class="pix sprite" width="26" height="26" aria-hidden="true"><use href="#star"/></svg>Tinkr</div>
+    <div class="proj"><b>__PROJECT__</b>__DEMO_BADGE__</div>
+    <div class="meta"><span class="mono">__APP_URL__</span><span>Checked __GENERATED__</span></div>
+  </div>
+</header>
+
+<main>
+  <section aria-labelledby="sum-title">
+    <div class="summary framed">
+      <svg class="scene pix" viewBox="0 0 120 40" aria-hidden="true">
+        <path fill="#dde4fb" d="M0 34h120v6H0z"/><path fill="#c3cff5" d="M0 34h120v1H0zM8 30h10v4H8zM10 28h6v2h-6zM96 30h14v4H96zM99 27h8v3h-8z"/>
+        <path fill="#13235f" d="M60 33h2v1h-2zM34 33h2v1h-2zM84 33h2v1h-2z"/>
+        <svg x="51" y="10" width="18" height="24" class="sprite"><use href="#grandma"/></svg>
+      </svg>
+      <h1 id="sum-title" class="px">__HEADLINE__</h1>
+      <p>The crew tried each thing Kiro said it did, on your live app.</p>
+    </div>
+    <div class="filters" role="group" aria-label="Show" id="filters"></div>
+    <nav class="framed" aria-label="Claims"><ul class="list" id="list"></ul></nav>
+  </section>
+
+  <section class="detail framed" id="detail" aria-labelledby="d-title"></section>
+</main>
+<div class="sr" id="announce" aria-live="polite"></div>
+
+<div class="band">
+  <div class="hills" aria-hidden="true"></div>
+  <div class="band-in">
+    <section class="framed" aria-label="What happens next">
+      <p class="band-line"><svg class="pix sprite" width="22" height="22" aria-hidden="true"><use href="#star"/></svg><span>__BAND__</span></p>
+    </section>
+  </div>
+</div>
+
+<script type="application/json" id="tinkr-data">__DATA__</script>
+<script>
+const DATA = JSON.parse(document.getElementById("tinkr-data").textContent);
+const CLAIMS = DATA.claims;
+const WORD = { T: "True", F: "False", C: "Couldn't check" };
+const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
+const NAME = { grandma: "Grandma" };
+
+const list = document.getElementById("list"), detail = document.getElementById("detail"), announce = document.getElementById("announce"), filters = document.getElementById("filters");
+let sel = (CLAIMS.find((c) => c.v === "F") || CLAIMS[0] || { n: 0 }).n, filter = "all";
+const icon = (id, s = 16) => `<svg class="pix" width="${s}" height="${s}" aria-hidden="true"><use href="#${id}"/></svg>`;
+const sprite = (who, s) => `<svg class="pix sprite" width="${s}" height="${Math.round(s * 16 / 14)}" aria-hidden="true"><use href="#${who}"/></svg>`;
+const shown = (c) => filter === "all" || (filter === "prob" ? c.v === "F" : c.v === filter);
+const narrow = () => matchMedia("(max-width: 980px)").matches;
+const count = (f) => CLAIMS.filter((c) => f === "all" || (f === "prob" ? c.v === "F" : c.v === f)).length;
+
+function renderFilters() {
+  filters.innerHTML = [["all", "All"], ["prob", "Problems"], ["T", "True"], ["C", "Couldn't check"]]
+    .map(([f, label]) => `<button class="btn ghost" type="button" data-f="${f}" aria-pressed="${f === filter}">${label}<span>${count(f)}</span></button>`).join("");
+  filters.querySelectorAll(".btn").forEach((b) => b.addEventListener("click", () => { filter = b.dataset.f; renderFilters(); renderList(); }));
+}
+
+function renderList() {
+  const vis = CLAIMS.filter(shown);
+  list.innerHTML = vis.map((c) => `<li><button class="check" type="button" data-n="${c.n}" aria-controls="detail" ${c.n === sel ? 'aria-current="true"' : ""}>
+      <span class="vic v-${c.v}">${icon("i-" + c.v)}</span>
+      <span><span class="name">${esc(c.name)}</span><span class="note">${WORD[c.v]}: ${esc(c.note)}</span></span>
+      <span class="who">${sprite(c.who, 20)}<span class="num px">${c.n}</span></span></button></li>`).join("")
+    || `<li class="empty">Nothing here.</li>`;
+  list.querySelectorAll(".check").forEach((b) => b.addEventListener("click", () => select(+b.dataset.n, true)));
+}
+
+const stepRow = ([k, t]) => {
+  const ic = { ok: ["i-T", "var(--t)"], bad: ["i-F", "var(--f)"], cc: ["i-C", "var(--c)"], log: ["i-chev", "var(--muted)"] }[k];
+  return `<li class="${k}"><span style="color:${ic[1]}">${icon(ic[0])}</span><span${k === "log" ? ' class="mono"' : ""}>${esc(t)}</span></li>`;
+};
+
+function saw(c) {
+  if (c.shot) {
+    return `<div class="shot"><div class="bar"><i></i><i></i><i></i><span class="mono">${esc(DATA.appUrl)}</span></div>
+      <img src="${esc(c.shot.src)}" alt="${esc(c.shot.alt)}" /></div>`;
+  }
+  if (c.panel) {
+    return `<div class="shot"><div class="bar"><i></i><i></i><i></i><span class="mono">Saved by the assistant</span></div><div class="saw">
+      ${c.panel.map((p) => `<div class="fld${p.bad ? " mark-bad" : ""}"><b>${esc(p.label)}</b>${esc(p.value)}</div>`).join("")}</div></div>`;
+  }
+  return `<p class="asked">No screenshot was taken for this claim.</p>`;
+}
+
+function renderDetail() {
+  const c = CLAIMS.find((x) => x.n === sel);
+  if (!c) { detail.innerHTML = `<h2 class="px" id="d-title">No claims yet</h2><p>Run a check, then build the report again.</p>`; return; }
+  detail.innerHTML = `
+    <div class="d-head">${sprite(c.who, 42)}<div>
+      <span class="verdict px v-${c.v}">${icon("i-" + c.v, 14)}${WORD[c.v]}</span>
+      <h2 class="px" id="d-title" tabindex="-1">${esc(c.name)}</h2>
+      <div class="by">Claim ${c.n}, checked by ${NAME[c.who]}</div></div></div>
+    <div class="said">Kiro said: <q>${esc(c.said)}</q></div>
+    <div class="cols">
+      <div><h3 class="px">What ${NAME[c.who]} did</h3><ol class="steps">${c.steps.map(stepRow).join("")}</ol></div>
+      <div><h3 class="px">What it saw</h3>${saw(c)}</div>
+    </div>
+    ${c.sent ? `<div class="sent"><div class="sent-top">${sprite("star", 20)}Sent to Kiro with the evidence. You don't need to explain anything.</div>
+      <details><summary>${icon("i-chev", 12)}See what was sent</summary><pre class="mono">${esc(c.sent)}</pre></details></div>` : ""}`;
+  detail.classList.remove("swap"); void detail.offsetWidth; detail.classList.add("swap");
+  announce.textContent = `Claim ${c.n}: ${WORD[c.v]}. ${c.name}.`;
+}
+
+function select(n, fromUser) {
+  sel = n; renderList(); renderDetail();
+  if (fromUser && narrow()) { detail.scrollIntoView({ block: "start" }); document.getElementById("d-title").focus({ preventScroll: true }); }
+  else list.querySelector(`[data-n="${n}"]`)?.focus();
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.target.closest("input, textarea, select")) return;
+  const vis = CLAIMS.filter(shown).map((c) => c.n); if (!vis.length) return;
+  const inList = e.target.closest("#list");
+  let dir = 0;
+  if (e.key === "j" || (inList && e.key === "ArrowDown")) dir = 1;
+  if (e.key === "k" || (inList && e.key === "ArrowUp")) dir = -1;
+  if (!dir) return;
+  e.preventDefault();
+  const i = Math.max(0, vis.indexOf(sel));
+  select(vis[(i + dir + vis.length) % vis.length], !inList);
+});
+renderFilters(); renderList(); renderDetail();
+</script>
+</body>
+</html>
