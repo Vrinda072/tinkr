@@ -4,10 +4,12 @@ inclusion: always
 
 # Tinkr — Product
 
-> **Scope for Kiroween (Nov 30):** build `packages/verifier` with three verdicts only — `PASS`,
-> `FAIL`, `COULDNT_CHECK` — and checkers in `apps/web` and `apps/bot`. Claims are predefined
-> in the demo, not extracted by an LLM yet. The wider types below (Promise_, MISLEADING,
-> Unmentioned, PRIVATE checks…) are the later roadmap; do not build them unless a spec says so.
+> **Scope for Kiroween (updated Dec 2):** `packages/verifier` judges with `PASS`, `FAIL`,
+> `COULDNT_CHECK` (and `MISLEADING` only if a spec adds it). Claims now come from the agent's own
+> words: `packages/claims` reads the agent's last message, keeps assertive sentences, and matches
+> them against each app's check library, deterministically and with no LLM. Unmatched claims
+> are COULDNT_CHECK, quoted exactly. Passed claims are saved and rerun on later turns. Other
+> wider types below (Promise_, Unmentioned, PRIVATE checks...) stay roadmap unless a spec says so.
 
 **Your AI says it's done. Tinkr checks.**
 
