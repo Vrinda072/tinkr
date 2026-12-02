@@ -15,6 +15,8 @@ export interface Seen {
   error: boolean;
   /** True when the thing was actually pressed. */
   pressed: boolean;
+  /** How many pages were searched (for the "couldn't find" sentence). Default 1. */
+  pages?: number;
 }
 
 export interface Settled {
@@ -25,7 +27,7 @@ export interface Settled {
 
 export function settle(claim: string, name: string, kind: Kind, seen: Seen): Settled {
   const promise = classifyClaim(claim, name);
-  if (seen.found === "none") return { verdict: "FAIL", reason: notFoundReason(name, kind) };
+  if (seen.found === "none") return { verdict: "FAIL", reason: notFoundReason(name, kind, seen.pages) };
   if (seen.found === "hidden") return { verdict: "COULDNT_CHECK", reason: hiddenReason(name, kind) };
   if (promise === "exists") return { verdict: "PASS", reason: "" };
   if (seen.risky || !seen.pressed) return { verdict: "COULDNT_CHECK", reason: notPressedReason(name, kind) };

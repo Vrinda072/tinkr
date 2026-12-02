@@ -40,10 +40,12 @@ export interface BotCheckOutput {
 export async function runBotCheck(
   library: Library,
   onClaims?: (claims: Claim[]) => void | Promise<void>,
+  /** The AI's message: any claim in it about the bot is checked too. */
+  message?: string | null,
 ): Promise<BotCheckOutput> {
   const reply = await readFile(REPLY, "utf-8").catch(() => null);
 
-  const { claims: said, unmatched } = extractClaims(reply ?? "", "bot", library);
+  const { claims: said, unmatched } = extractClaims([reply ?? "", message ?? ""].join("\n\n"), "bot", library);
   const saved = await loadSaved();
   const claims = [...said, ...unmatchedToClaims(unmatched, "bot"), ...savedToClaims(saved, "bot", said)];
 

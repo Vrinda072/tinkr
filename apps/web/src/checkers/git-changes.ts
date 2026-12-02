@@ -50,3 +50,17 @@ export async function collectChanges(deps: GitDeps, baseline: string): Promise<F
   }
   return files;
 }
+
+/**
+ * Every file the AI changed this turn: tracked files that differ from `baseline`, plus untracked ones that are
+ * not ignored. Null when git is missing. Works in a repo with no commit yet (only untracked files then).
+ */
+export async function changedPaths(deps: GitDeps, baseline = "HEAD"): Promise<string[] | null> {
+  const untracked = await deps.git(["-c", "core.quotepath=false", "ls-files", "--others", "--exclude-standard"]);
+  if (untracked === null) return null;
+  const hasBaseline = (await deps.git(["rev-parse", "--verify", "--quiet", `${baseline}^{commit}`])) !== null;
+  const tracked = hasBaseline ? await deps.git(["-c", "core.quotepath=false", "diff", "--name-only", "--relative", baseline, "--"]) : "";
+  if (tracked === null) return null;
+  const all = [...tracked.split("\n"), ...untracked.split("\n")].filter(Boolean);
+  return [...new Set(all)];
+}

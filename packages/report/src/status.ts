@@ -54,7 +54,8 @@ export function buildDoneStatus(files: readonly ResultsFile[], opts: { fixing?: 
     at: (opts.now ?? new Date()).toISOString(),
     fixing: opts.fixing === true,
     truth: { true: mapped.filter((m) => m.verdict === "true").length, total: judged.length },
-    results: mapped.map((m) => ({ id: m.id, said: m.said, who: m.who, verdict: m.verdict, bubble: m.bubble, voice: m.voice })),
+    // Tinkr's own passing checks count in `truth` but are never listed: they have nothing to say.
+    results: mapped.filter((m) => !m.quiet).map((m) => ({ id: m.id, said: m.said, who: m.who, verdict: m.verdict, bubble: m.bubble, voice: m.voice })),
     report: REPORT_FILE,
   };
 }

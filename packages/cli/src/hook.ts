@@ -92,7 +92,7 @@ export async function runHook(tool: ToolName, deps: HookDeps): Promise<HookOutpu
     const text = alertText({
       mode: config.alerts,
       problems: summary.problems,
-      total: summary.results.length,
+      total: summary.allClear,
       fixing: guard.action === "continue",
       gaveUp: guard.reason === "max-tries" || guard.reason === "same-problems" ? guard.reason : undefined,
     });

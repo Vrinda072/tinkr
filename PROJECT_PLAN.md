@@ -276,3 +276,11 @@ Record outside help here for the submission write-up.
   confirmed. Risky things (delete, pay, send, log out...) are never pressed. If the app isn't
   running, Tinkr tries the usual ports, then says so plainly. Claude Code reviewed the judge change
   and the honesty table, and reran tests (incl. browser e2e) and typecheck.
+- Dec 3, Kiro run 28 (spec `.kiro/specs/real-only/`): the person only hears about real problems. Claims are read
+  as markdown first (no code, quotes, italics, headings, option lists) and examples, advice, instructions, quoted
+  speech and talk about Tinkr or the person's screen are dropped; built-in checks need an app subject. Saved checks
+  rerun only if they passed last time, are under 14 days old and the app answers; bot checks run only when the bot
+  folder changed or the message is about the bot. The site walk (40 pages / 60 s, same origin, changed pages first)
+  is shared by "the app loads" and "find and try", and a new quiet built-in, "pages your AI changed still load",
+  speaks only when a changed page is really broken. Alerts and pop-outs stay for FAIL and MISLEADING only. Report
+  sentence fixed ("One of the 3 things it said isn’t true.").

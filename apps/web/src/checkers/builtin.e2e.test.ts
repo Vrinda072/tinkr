@@ -49,7 +49,7 @@ describe.skipIf(!run)("built-in checks e2e: a fixture app", () => {
     ["The Settings page works.", "PASS", null],
     ["There's now a Settings page.", "PASS", null],
     ["The Broken button works.", "FAIL", /caused an error/],
-    ["I added an Export button.", "FAIL", /^I couldn't find a button called "Export" on your app\.$/],
+    ["I added an Export button.", "FAIL", /^I looked through 2 pages of your app and couldn't find a button called \u201cExport\u201d\.$/],
     ["The app loads now.", "PASS", null],
   ];
   it.each(cases)("%s -> %s", async (sentence, verdict, reason) => {
@@ -78,7 +78,7 @@ describe.skipIf(!run)("built-in checks e2e: a fixture app", () => {
   it("'Export' is not found on any page and the pages tried are step items", async () => {
     const r = await check("I added an Export button.");
     const looked = r.evidence.filter((e) => e.kind === "step" && /^Look for a button called/.test(e.description));
-    expect(looked.length).toBeGreaterThanOrEqual(2); // home, then /settings
+    expect(looked.map((e) => e.kind === "step" && e.description)).toEqual(["Look for a button called \u201cExport\u201d on 2 pages of your app"]);
   }, 60000);
 
   it("the app isn't running: every browser claim is COULDNT_CHECK with one plain reason", async () => {

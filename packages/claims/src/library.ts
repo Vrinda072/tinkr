@@ -9,6 +9,8 @@ export const LibraryEntrySchema = z.object({
   id: z.string().min(1).regex(/^[a-z0-9][a-z0-9-]*$/, "id must be lowercase letters, digits and dashes"),
   says: z.array(z.string().min(1)).min(1),
   check: z.record(z.unknown()),
+  /** Built-in entries may only claim a sentence that is about the app (see subject.ts). */
+  builtin: z.boolean().optional(),
 });
 export const LibrarySchema = z.array(LibraryEntrySchema);
 
@@ -64,8 +66,10 @@ export function fillPlaceholders(value: unknown, groups: Record<string, string |
 export function matchEntry(
   clean: string,
   library: Library,
+  accept: (entry: LibraryEntry) => boolean = () => true,
 ): { entry: LibraryEntry; check: unknown; groups: Record<string, string | undefined> } | null {
   for (const entry of library) {
+    if (!accept(entry)) continue;
     for (const pattern of entry.says) {
       const m = new RegExp(pattern, "i").exec(clean);
       if (!m) continue;

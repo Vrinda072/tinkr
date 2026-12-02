@@ -17,6 +17,7 @@ export interface AlertInput {
 }
 
 const MAX_QUOTE = 100;
+// A page error can be long; Tinkr's own sentence is kept to what fits in a notification.
 const MAX_ALERT = 180;
 
 function shorten(quote: string): string {
@@ -24,7 +25,11 @@ function shorten(quote: string): string {
   return one.length <= MAX_QUOTE ? one : `${one.slice(0, MAX_QUOTE - 1).trimEnd()}…`;
 }
 
-/** The text to show, or null for no alert. */
+/**
+ * The text to show, or null for no alert. An alert exists only for a FAIL or a MISLEADING result: a clean turn,
+ * a "couldn't check", an app that isn't running and Tinkr's own quiet passes never reach this function as problems.
+ * The "all" mode is the one opt-in exception: it says so when every claim the AI made was true.
+ */
 export function alertText(i: AlertInput): string | null {
   if (i.mode === "off") return null;
   const n = i.problems.length;
@@ -38,6 +43,10 @@ export function alertText(i: AlertInput): string | null {
   if (i.gaveUp) {
     return `Tinkr still sees ${n} problem${n === 1 ? "" : "s"} after ${MAX_ATTEMPTS} tries. Run: tinkr report`;
   }
+  if (n === 1 && i.problems[0]!.own) {
+    const text = `${shorten(i.problems[0]!.quote)}${i.fixing ? " Your AI is fixing it." : ""}`;
+    return text.length < MAX_ALERT ? text : shorten(i.problems[0]!.quote);
+  }
   if (n === 1) {
     const p = i.problems[0]!;
     const what = p.verdict === "MISLEADING" ? "Tests were weakened to pass." : "It doesn't.";
@@ -46,5 +55,6 @@ export function alertText(i: AlertInput): string | null {
     const withClue = p.clue ? `${text} ${p.clue}` : text;
     return withClue.length < MAX_ALERT ? withClue : text;
   }
-  return `${n} claims aren't true.${i.fixing ? ` Your AI is fixing them.` : ""} Run: tinkr report`;
+  const claims = i.problems.every((p) => p.own) ? `${n} things aren't right.` : `${n} claims aren't true.`;
+  return `${claims}${i.fixing ? ` Your AI is fixing them.` : ""} Run: tinkr report`;
 }
