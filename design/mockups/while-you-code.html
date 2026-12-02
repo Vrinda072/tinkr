@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tinkr while you code</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Mono:wght@400;600&family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Grenze+Gotisch:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #f1eafd;
+  --ink-2: #cdc2e8;
+  --ink-3: #a99dcb;
+  --false: #ff7f99;
+  --true: #8af0b6;
+  --candle: #ffd07e;
+  --display: "Grenze Gotisch", Georgia, serif;
+  --body: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  --mono: "Atkinson Hyperlegible Mono", ui-monospace, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { color: var(--ink); font: 400 15px/1.5 var(--body); background: #120c28; min-height: 100vh; }
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -2;
+  background:
+    radial-gradient(60% 45% at 22% 8%, #4a3388 0%, transparent 70%),
+    radial-gradient(50% 40% at 85% 30%, #3a2a70 0%, transparent 70%),
+    linear-gradient(180deg, #22174a 0%, #191138 45%, #120c28 100%);
+}
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: .7;
+  background-image:
+    radial-gradient(1.3px 1.3px at 23px 41px, #fff 50%, transparent 52%),
+    radial-gradient(1px 1px at 141px 12px, #fff 50%, transparent 52%),
+    radial-gradient(1.6px 1.6px at 187px 133px, #f4ecff 50%, transparent 52%),
+    radial-gradient(1px 1px at 77px 171px, #fff 50%, transparent 52%);
+  background-size: 240px 220px;
+}
+:focus-visible { outline: 3px solid var(--candle); outline-offset: 3px; }
+button { font: inherit; color: inherit; cursor: pointer; }
+
+header { display: flex; align-items: baseline; gap: 18px; padding: 22px 28px 0; flex-wrap: wrap; }
+header b { font: 800 40px/1 var(--display); color: var(--candle); }
+header span { color: var(--ink-2); font-size: 15px; }
+main { padding: 8px 28px 40px; }
+.lede { max-width: 72ch; color: var(--ink-2); margin: 10px 0 16px; font-size: 16px; }
+.lede strong { color: var(--ink); font-weight: 600; }
+.bar { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; flex-wrap: wrap; }
+.replay { border: 0; background: #2a1d4c; color: var(--ink); padding: 8px 14px; border-radius: 8px; font-weight: 600; font-size: 14px; }
+.replay:hover { background: #3a2a66; }
+.note { color: var(--candle); font-size: 15px; min-height: 1.5em; }
+
+.stagewrap { position: relative; }
+.ide {
+  position: relative; display: grid; grid-template-columns: 200px minmax(0, 1fr) 360px; grid-template-rows: 36px minmax(0, 1fr) 168px;
+  height: 700px; background: #130e26; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px #2e2452, 0 30px 60px #05030f;
+}
+.titlebar { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; padding: 0 14px; background: #1b1436; color: var(--ink-3); font-size: 13px; }
+.titlebar i { width: 11px; height: 11px; border-radius: 50%; background: #3a2d66; }
+.titlebar span { margin-left: 10px; }
+.tree { background: #160f2e; padding: 12px 0; color: var(--ink-3); font-size: 14px; overflow: hidden; }
+.tree div { padding: 2px 16px; white-space: nowrap; }
+.tree .dir { color: var(--ink-2); }
+.tree .on { background: #261c4a; color: var(--ink); }
+.tree .tk { color: var(--candle); }
+.editor { background: #100b20; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+.etabs { display: flex; background: #160f2e; font-size: 13px; }
+.etabs div { padding: 8px 16px; color: var(--ink-3); }
+.etabs .on { background: #100b20; color: var(--ink); box-shadow: inset 0 2px 0 var(--candle); }
+.code { margin: 0; padding: 12px 0; font: 14px/1.75 var(--mono); color: #d6cdee; counter-reset: ln; overflow: hidden; }
+.code div { position: relative; padding-left: 56px; white-space: pre; min-height: 1.75em; transition: background .5s; }
+.code div::before { counter-increment: ln; content: counter(ln); position: absolute; left: 0; width: 40px; text-align: right; color: #4f4680; }
+.code .add { background: #173b2b; } .code .add::before { content: "+"; color: var(--true); }
+.code .del { background: #3d1825; color: #c08a9a; text-decoration: line-through; } .code .del::before { content: "-"; color: var(--false); }
+.k { color: #c792ea; } .f { color: #82aaff; } .s { color: #c3e88d; } .c { color: #6a6290; }
+.chat { grid-row: 2 / 4; grid-column: 3; background: #170f2e; display: flex; flex-direction: column; min-height: 0; box-shadow: inset 1px 0 0 #2a2050; }
+.chat-head { padding: 10px 16px; color: var(--ink-3); font-size: 13px; box-shadow: inset 0 -1px 0 #2a2050; }
+.msgs { flex: 1; overflow: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 14px; scroll-behavior: smooth; }
+.msg .who { display: block; font-size: 12px; color: var(--ink-3); margin-bottom: 3px; }
+.msg p { margin: 0 0 6px; }
+.msg.user { align-self: flex-end; max-width: 88%; background: #2c2154; padding: 9px 12px; border-radius: 12px 12px 4px 12px; }
+.msg.tinkr {
+  position: relative; isolation: isolate; padding: 30px 18px 16px; color: #231b33;
+}
+.msg.tinkr::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 50% 50% 8px 8px / 34px 34px 8px 8px;
+  background: radial-gradient(120% 80% at 28% 8%, #dcd6e8 0%, #bdb6cf 45%, #9891ad 100%);
+  box-shadow: inset 0 2px 0 #efeaf7, inset -5px -6px 0 #847c9b;
+}
+.msg.tinkr .who { color: #6b2a44; font: 700 18px/1 var(--display); text-align: center; margin-bottom: 8px; }
+.msg.tinkr ul { margin: 0; padding: 0 0 0 18px; }
+.msg.tinkr li { margin-bottom: 6px; }
+.msg.tinkr.good::before { background: repeating-linear-gradient(180deg, #8d5d36 0 26px, #5f3c22 26px 28px); border-radius: 8px; box-shadow: inset 0 2px 0 #b07a4c; }
+.msg.tinkr.good { color: #fff3dc; padding-top: 16px; }
+.msg.tinkr.good .who { color: var(--true); text-align: left; }
+.typing { color: var(--ink-3); font-style: italic; }
+.term { grid-column: 1 / 3; background: #0c0818; padding: 10px 16px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; box-shadow: inset 0 1px 0 #2a2050; font: 13px/1.6 var(--mono); }
+.term-head { color: var(--ink-3); font: 12px/1 var(--body); margin-bottom: 6px; }
+.term .ln { white-space: pre; color: #b8acd8; }
+.term .ok { color: var(--true); } .term .bad { color: var(--false); } .term .tk { color: var(--candle); }
+
+.dock {
+  position: absolute; right: 378px; bottom: 16px; width: 440px; height: 300px; border-radius: 18px; overflow: hidden;
+  box-shadow: 0 0 0 1px #4a3a80, 0 18px 40px #05030f; background: #120c28;
+}
+.dock iframe { width: 100%; height: 100%; border: 0; display: block; }
+.dock-tag { position: absolute; left: 12px; top: 10px; z-index: 2; font: 800 22px/1 var(--display); color: var(--candle); pointer-events: none; text-shadow: 0 2px 8px #0b0816; }
+.dock-tag small { display: block; font: 600 11px/1.3 var(--body); color: var(--ink-2); margin-top: 3px; }
+.dock-tag .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #5a4a8a; margin-left: 6px; vertical-align: middle; }
+.dock-tag .dot.live { background: var(--false); animation: pulse 1.2s steps(2) infinite; }
+@keyframes pulse { 50% { background: #7a2a40; } }
+.candles { position: absolute; right: 12px; top: 10px; z-index: 2; display: flex; gap: 6px; pointer-events: none; }
+.candles svg { width: 16px; height: 34px; }
+
+.toast {
+  position: absolute; top: 48px; right: 14px; width: 340px; z-index: 5; padding: 14px 16px; border-radius: 14px;
+  background: #f3ebff; color: #1b1131; box-shadow: 0 14px 34px #05030f;
+  transform: translateX(400px); opacity: 0; transition: transform .5s cubic-bezier(.2,.8,.2,1), opacity .3s;
+}
+.toast.on { transform: none; opacity: 1; }
+.toast b { display: block; font: 800 18px/1 var(--display); color: #6b2a44; margin-bottom: 4px; }
+.toast.good b { color: #1c6a44; }
+.toast p { margin: 0; font-size: 14px; }
+
+@media (max-width: 1180px) {
+  .ide { grid-template-columns: 0 minmax(0, 1fr) 320px; }
+  .tree { display: none; }
+  .dock { right: 336px; width: 380px; height: 260px; }
+}
+@media (max-width: 860px) {
+  header, main { padding-left: 16px; padding-right: 16px; }
+  .ide { grid-template-columns: minmax(0, 1fr); grid-template-rows: 36px 320px 360px 150px; height: auto; }
+  .editor { grid-column: 1; grid-row: 2; } .chat { grid-column: 1; grid-row: 3; } .term { grid-column: 1; grid-row: 4; }
+  .dock { position: relative; right: auto; bottom: auto; width: 100%; height: 280px; margin-top: 16px; }
+  .toast { left: 12px; right: 12px; width: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .toast { transition: none; } .dock-tag .dot.live { animation: none; } }
+</style>
+</head>
+<body>
+<header><b>Tinkr</b><span>Your AI says it's done. Tinkr checks.</span></header>
+<main>
+  <p class="lede">This is Tinkr inside a real project, with any coding agent. Your AI finishes a turn and says it's done. The crew wakes up on the island in the corner, checks every claim on your live app, and anything untrue goes straight back to your AI with the proof. <strong>You don't type anything.</strong></p>
+  <div class="bar"><button class="replay" id="replay">Play it again</button><span class="note" id="note" aria-live="polite"></span></div>
+  <div class="stagewrap">
+    <div class="ide" aria-label="A coding editor with Tinkr running">
+      <div class="titlebar"><i></i><i></i><i></i><span>my-taskboard</span></div>
+      <nav class="tree" aria-label="Files">
+        <div class="dir">my-taskboard</div>
+        <div>&nbsp;&nbsp;index.html</div>
+        <div>&nbsp;&nbsp;server.mjs</div>
+        <div class="on">&nbsp;&nbsp;storage.mjs</div>
+        <div>&nbsp;&nbsp;storage.test.mjs</div>
+        <div class="dir">&nbsp;&nbsp;tinkr</div>
+        <div class="tk">&nbsp;&nbsp;&nbsp;&nbsp;checks.json</div>
+        <div class="tk">&nbsp;&nbsp;&nbsp;&nbsp;config.json</div>
+        <div class="dir">&nbsp;&nbsp;.tinkr</div>
+        <div class="tk">&nbsp;&nbsp;&nbsp;&nbsp;report.html</div>
+        <div class="tk">&nbsp;&nbsp;&nbsp;&nbsp;handback.txt</div>
+      </nav>
+      <div class="editor"><div class="etabs"><div class="on">storage.mjs</div><div>index.html</div></div><pre class="code" id="code"></pre></div>
+      <aside class="chat" aria-label="Your AI"><div class="chat-head">Your AI agent</div><div class="msgs" id="msgs" aria-live="polite"></div></aside>
+      <div class="term" aria-label="Terminal"><div class="term-head">Terminal</div><div id="term"></div></div>
+      <div class="toast" id="toast" role="status"><b id="toast-h">Tinkr</b><p id="toast-text"></p></div>
+    </div>
+    <div class="dock">
+      <div class="dock-tag">Tinkr<span class="dot" id="live"></span><small id="dock-sub">The crew is resting</small></div>
+      <div class="candles" id="candles" aria-hidden="true"></div>
+      <iframe id="island" src="haunted-house.html?window" title="The Tinkr island, live"></iframe>
+    </div>
+  </div>
+</main>
+<script>
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const CODE = [
+  `<span class="c">// Saving and loading tasks for the task board</span>`,
+  `<span class="k">export function</span> <span class="f">addTask</span>(tasks, text) {`,
+  `  <span class="k">const</span> t = text.<span class="f">trim</span>();`,
+  `  <span class="k">return</span> t ? [...tasks, t] : tasks;`,
+  `}`,
+  ``,
+  `<span class="k">export function</span> <span class="f">saveTasks</span>(store, tasks) {`,
+  `  <span class="c">// TODO: remember the tasks</span>`,
+  `}`,
+  ``,
+  `<span class="k">export function</span> <span class="f">loadTasks</span>(store) {`,
+  `  <span class="k">return</span> JSON.<span class="f">parse</span>(store.<span class="f">getItem</span>(<span class="s">"tasks"</span>) ?? <span class="s">"[]"</span>);`,
+  `}`,
+];
+const FIX = `  store.<span class="f">setItem</span>(<span class="s">"tasks"</span>, JSON.<span class="f">stringify</span>(tasks));`;
+const $ = (id) => document.getElementById(id);
+const codeEl = $("code"), msgs = $("msgs"), term = $("term"), toast = $("toast"), note = $("note"), island = $("island");
+const send = (m) => island.contentWindow && island.contentWindow.postMessage(m, location.origin);
+function setCode(lines) { codeEl.innerHTML = lines.map((l) => (typeof l === "string" ? `<div>${l || " "}</div>` : `<div class="${l.cls}">${l.html}</div>`)).join(""); }
+function candles(lit, total) {
+  $("candles").innerHTML = Array.from({ length: total }, (_, i) => {
+    const on = i < lit;
+    return `<svg viewBox="0 0 16 34">${on ? '<ellipse cx="8" cy="6" rx="6" ry="7" fill="#ffd07e" opacity=".18"/><path d="M8 0c2 3 3 4.5 3 6a3 3 0 01-6 0c0-1.5 1-3 3-6z" fill="#ffd07e"/>' : '<path d="M8 9c-2-3 2-4 0-7" fill="none" stroke="#7d7398" stroke-width="1.2"/>'}<rect x="3" y="11" width="10" height="22" rx="1.5" fill="${on ? "#f1e3c2" : "#4c3f63"}"/></svg>`;
+  }).join("");
+}
+let run = 0;
+class Stop extends Error {}
+const wait = (ms, my) => new Promise((res, rej) => setTimeout(() => (my === run ? res() : rej(new Stop())), reduce ? Math.min(ms, 80) : ms));
+function addMsg(cls, who, html = "") { const d = document.createElement("div"); d.className = `msg ${cls}`; d.innerHTML = `<span class="who">${who}</span>${html}`; msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight; return d; }
+async function stream(el, text, my) { const p = document.createElement("p"); el.appendChild(p); for (let i = 0; i <= text.length; i += 2) { p.textContent = text.slice(0, i); msgs.scrollTop = msgs.scrollHeight; await wait(14, my); } p.textContent = text; }
+function termLine(html) { const d = document.createElement("div"); d.className = "ln"; d.innerHTML = html; term.appendChild(d); while (term.children.length > 7) term.firstChild.remove(); }
+function showToast(head, text, good) { $("toast-h").textContent = head; $("toast-text").textContent = text; toast.classList.toggle("good", !!good); toast.classList.add("on"); }
+function live(on, sub) { $("live").classList.toggle("live", on); $("dock-sub").textContent = sub; }
+
+async function play() {
+  const my = ++run;
+  msgs.innerHTML = ""; term.innerHTML = ""; toast.classList.remove("on"); setCode(CODE); candles(0, 0);
+  send({ type: "reset" }); live(false, "The crew is resting");
+  try {
+    note.textContent = "You ask your AI for a feature.";
+    await wait(700, my);
+    addMsg("user", "You", "<p>Make my task board keep tasks when I refresh, and make sure it works without a mouse.</p>");
+    await wait(900, my);
+    note.textContent = "Your AI works on it, then says it's done.";
+    const a1 = addMsg("ai", "Your AI");
+    const th = document.createElement("p"); th.className = "typing"; th.textContent = "Working..."; a1.appendChild(th);
+    await wait(1300, my); th.remove();
+    await stream(a1, "Done! I updated the task board. New tasks now survive a refresh. All tests pass. The Add button works with just the keyboard too.", my);
+    termLine("$ your AI finished its turn");
+    termLine("<span class='tk'>tinkr</span> found 3 claims in what your AI said. Checking them on localhost:5173...");
+    note.textContent = "Tinkr wakes up. The crew checks every claim on your live app.";
+    live(true, "Checking 3 claims"); candles(0, 3);
+    await wait(1200, my);
+    send({ type: "greet", who: "grandma", text: "Adding “Buy milk”, then reloading..." });
+    await wait(2600, my);
+    send({ type: "greet", who: "grandma", text: "I reloaded and “Buy milk” vanished!" }); send({ type: "problem", who: "grandma", on: true });
+    termLine("  <span class='bad'>False</span>  “New tasks now survive a refresh.”  step 6 of 6 failed");
+    await wait(2800, my);
+    send({ type: "greet", who: "owl", text: "Running your tests... 1 failed, 2 passed." }); send({ type: "problem", who: "owl", on: true });
+    termLine("  <span class='bad'>False</span>  “All tests pass.”  1 failed, 2 passed");
+    await wait(2800, my);
+    send({ type: "greet", who: "listener", text: "Keyboard only: Tab, type, Enter. It worked!" });
+    termLine("  <span class='ok'>True</span>   “The Add button works with just the keyboard too.”");
+    candles(1, 3);
+    await wait(2600, my);
+    note.textContent = "Two things aren't true. You get an alert, and your AI gets the proof.";
+    showToast("Tinkr", "Your AI said “New tasks now survive a refresh.” It doesn't. Your AI is fixing it.");
+    live(true, "2 problems found");
+    termLine("<span class='tk'>tinkr</span> 2 problems. The proof went back to your AI. Report: .tinkr/report.html");
+    send({ type: "home" });
+    await wait(1300, my);
+    addMsg("tinkr", "Tinkr sent this back", `<ul><li>“New tasks now survive a refresh.” Failed at step 6 of 6: “Buy milk” wasn’t there after the reload. Nothing was saved in the browser’s storage.</li><li>“All tests pass.” 1 test failed: saved tasks come back after a reload.</li></ul>`);
+    await wait(2200, my);
+    toast.classList.remove("on");
+    note.textContent = "Your AI fixes the real code, with no guessing.";
+    const a2 = addMsg("ai", "Your AI");
+    await stream(a2, "You're right. saveTasks never saved anything. Fixing it now.", my);
+    await wait(500, my);
+    setCode([...CODE.slice(0, 7), { cls: "del", html: CODE[7] }, { cls: "add", html: FIX }, ...CODE.slice(8)]);
+    await wait(1800, my);
+    setCode([...CODE.slice(0, 7), { cls: "add", html: FIX }, ...CODE.slice(8)]);
+    await stream(a2, "Fixed. Tasks are saved now, and the tests pass.", my);
+    termLine("$ your AI finished its turn"); termLine("<span class='tk'>tinkr</span> checking again...");
+    note.textContent = "Tinkr checks again by itself.";
+    live(true, "Checking again");
+    await wait(1000, my);
+    send({ type: "greet", who: "grandma", text: "Reloaded again. “Buy milk” is still there!" }); send({ type: "problem", who: "grandma", on: false });
+    termLine("  <span class='ok'>True</span>   “New tasks now survive a refresh.”"); candles(2, 3);
+    await wait(2800, my);
+    send({ type: "greet", who: "owl", text: "3 passed, none skipped. All good!" }); send({ type: "problem", who: "owl", on: false });
+    termLine("  <span class='ok'>True</span>   “All tests pass.”  3 passed"); candles(3, 3);
+    await wait(2600, my);
+    send({ type: "home" }); await wait(900, my); send({ type: "celebrate" });
+    showToast("Tinkr", "All 3 claims check out.", true);
+    live(false, "All 3 claims are true");
+    termLine("<span class='tk'>tinkr</span> <span class='ok'>all 3 claims are true.</span> Truth score 100%");
+    addMsg("tinkr good", "All 3 claims check out", "<p>Checked on your live app. This time it really is done.</p>");
+    note.textContent = "Done for real this time.";
+  } catch (e) { if (!(e instanceof Stop)) throw e; }
+}
+$("replay").addEventListener("click", play);
+setCode(CODE);
+let started = false;
+const kick = () => { if (!started) { started = true; setTimeout(play, 1200); } };
+island.addEventListener("load", kick);
+if (island.contentDocument && island.contentDocument.readyState === "complete" && island.contentWindow.location.href !== "about:blank") kick();
+setTimeout(kick, 4000);
+</script>
+</body>
+</html>
