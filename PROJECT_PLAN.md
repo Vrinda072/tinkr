@@ -143,3 +143,6 @@ Record outside help here for the submission write-up.
   unreadable Zod reasons, observation for another claim accepted, step repeated in handback).
   Fix sent to Kiro (run 9 throttled before starting); Kiro run 10 fixed all four with
   regression tests (66 tests). Claude Code re-ran the probe to confirm.
+- Dec 2: Hackathon credits received. Demo fixtures `demo/taskboard` (task board, tasks vanish on
+  reload) and `demo/reminder-bot` (scripted assistant that saves the old day) written by Claude
+  Code as test fixtures for the checkers, to save Kiro credits for product code.
