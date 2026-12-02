@@ -4,10 +4,22 @@
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { decideHook } from "./hook-decision.mjs";
 
 const WEB_URL = process.env.TINKR_WEB_URL ?? "http://localhost:5173";
 const BOT_STORE = ".tinkr/bot-state/reminders.json";
 const HANDBACK = ".tinkr/handback.txt";
+const ATTEMPTS = ".tinkr/hook-attempts.json";
+const HOOK = process.argv.includes("--hook");
+
+async function readAttempts() {
+  try {
+    const n = JSON.parse(await readFile(ATTEMPTS, "utf-8")).attempts;
+    return Number.isInteger(n) && n >= 0 ? n : 0;
+  } catch {
+    return 0;
+  }
+}
 
 async function webIsUp() {
   try {
@@ -76,6 +88,14 @@ async function main() {
   }
   await writeFile(HANDBACK, handback + "\n", "utf-8");
 
+  if (HOOK) {
+    const d = decideHook({ problems: total, attempts: await readAttempts(), handback, reportPath: ".tinkr/report.html" });
+    await writeFile(ATTEMPTS, JSON.stringify({ attempts: d.nextAttempts }) + "\n", "utf-8");
+    if (d.message) (d.stream === "stderr" ? process.stderr : process.stdout).write(d.message + "\n");
+    process.exitCode = d.exitCode;
+    return;
+  }
+
   const lines = [handback.split("\n")[0]];
   for (const n of [...notes, ...crashes]) lines.push(n);
   lines.push(`Handback: ${HANDBACK}`);
@@ -85,5 +105,6 @@ async function main() {
 
 main().catch((e) => {
   console.error(e);
-  process.exit(1);
+  // In hook mode a crash must not start another agent turn.
+  process.exit(HOOK ? 2 : 1);
 });
