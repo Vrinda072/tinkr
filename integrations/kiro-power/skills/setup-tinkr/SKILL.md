@@ -1,25 +1,35 @@
 ---
 name: setup-tinkr
-description: Set up Tinkr in a project. Adds the Stop hook to .kiro/hooks/ and shows how to add checks to checks.json. Use when the user wants Tinkr to check after every agent turn.
+description: Set up Tinkr in a project. Runs `tinkr init`, which adds the Stop hook to .kiro/hooks/ and creates tinkr/checks.json. Use when the user wants Tinkr to check after every agent turn.
 ---
 
 # Set up Tinkr
 
-Powers can't install hooks themselves, so add the hook to the project.
+Powers can't install hooks themselves, so run the Tinkr command in the project folder:
 
-## 1. Add the Stop hook
+```
+npx --yes github:Vrinda072/tinkr init --tools kiro
+```
 
-Copy `references/tinkr.json` from this skill to `.kiro/hooks/tinkr.json` in the project. It runs `node scripts/tinkr.mjs --hook` when the agent stops:
+It adds:
 
-- 0 problems: exit 0, nothing is shown.
-- Problems: exit 1 with the handback on stderr, so Kiro starts another turn to fix them.
-- After 3 failing runs in a row it stops asking (exit 2) and points to `.tinkr/report.html`.
+- `.kiro/hooks/tinkr.json`: a Stop hook that runs `npx --yes github:Vrinda072/tinkr hook kiro`.
+  - 0 problems: exit 0, nothing is shown.
+  - Problems: exit 1 with the handback on stderr, so Kiro starts another turn to fix them. A desktop alert says what is false.
+  - After 3 failing runs in a row, or when the same problems come back, it stops asking and points to `.tinkr/report.html`.
+- `.kiro/skills/tinkr/SKILL.md`: tells the agent to run Tinkr before saying it's done.
+- `tinkr/config.json` (app address, test command, alerts), `tinkr/checks.json` (the checks) and `tinkr/README.md`.
+- `.tinkr/` in `.gitignore`.
 
-The project also needs `scripts/tinkr.mjs` (and `scripts/hook-decision.mjs`) from the Tinkr repo, plus `"tinkr": "node scripts/tinkr.mjs"` in `package.json` scripts.
+Running it again changes nothing. `npx --yes github:Vrinda072/tinkr uninstall` removes the hook and skill and keeps `tinkr/`.
 
-## 2. Add checks to `checks.json`
+If Chromium is missing, run `npx playwright install chromium` once.
 
-Tinkr reads the agent's last message and matches each sentence that says something was done against a library of checks, one `checks.json` per app (`apps/web/checks.json`, `apps/bot/checks.json`). An entry lists the phrases it matches (`says`, case-insensitive regexes) and the check to run. Use names a user sees (labels, button text), never CSS selectors.
+## Add a check
+
+Edit `tinkr/checks.json`. Tinkr reads the agent's last message and matches each sentence that says something was
+done against these entries. An entry lists the phrases it matches (`says`, case-insensitive regexes) and the check to
+run. Use names a user sees (labels, button text), never CSS selectors.
 
 ```json
 [
@@ -41,4 +51,5 @@ Tinkr reads the agent's last message and matches each sentence that says somethi
 ]
 ```
 
-Steps: `goto`, `fill`, `click`, `reload`, `expect_text`, `press` (optionally `untilFocused`), `type`. Named capture groups in `says` fill `{{name}}` placeholders in the check. Working examples: `apps/web/checks.json` and `apps/bot/checks.json` in the Tinkr repo.
+Steps: `goto`, `fill`, `click`, `reload`, `expect_text`, `press` (optionally `untilFocused`), `type`. Named capture
+groups in `says` fill `{{name}}` placeholders in the check. A `TESTS` check is `{ "type": "TESTS", "command": "npm test", "baseline": "HEAD" }`.

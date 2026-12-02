@@ -3,8 +3,7 @@
 
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
-import { chromium } from "playwright";
-import type { Page } from "playwright";
+import type { Browser, Page } from "playwright";
 import { z } from "zod";
 import type {
   CheckContext,
@@ -28,6 +27,31 @@ export function safeBaseUrl(url: string): boolean {
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return false;
   const host = parsed.hostname;
   return host === "localhost" || host === "127.0.0.1";
+}
+
+// --- Chromium (R1.6) ---------------------------------------------------------
+// Playwright is loaded only when a browser check runs, so `tinkr --help` never loads it. If the
+// browser was never downloaded, say so in one plain line; the verifier maps the throw to COULDNT_CHECK.
+export const CHROMIUM_MISSING = "Chromium isn't installed. Run: npx playwright install chromium";
+
+export class ChromiumMissingError extends Error {
+  constructor() {
+    super(CHROMIUM_MISSING);
+    this.name = "ChromiumMissingError";
+  }
+}
+
+export async function launchChromium(): Promise<Browser> {
+  try {
+    const { chromium } = await import("playwright");
+    return await chromium.launch();
+  } catch (error) {
+    const text = error instanceof Error ? error.message : String(error);
+    if (/Executable doesn't exist|playwright install|Cannot find (module|package) 'playwright/i.test(text)) {
+      throw new ChromiumMissingError();
+    }
+    throw error;
+  }
 }
 
 // --- The FEATURE check body, parsed here (not in the verifier) -------------
@@ -126,7 +150,7 @@ export const grandmaChecker: Checker = {
     }
     const steps = parsed.data.steps;
 
-    const browser = await chromium.launch();
+    const browser = await launchChromium();
     const context = await browser.newContext();
     const page = await context.newPage();
 
