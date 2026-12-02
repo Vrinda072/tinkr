@@ -11,6 +11,8 @@ import type { Library } from "@tinkr/claims";
 import { buildHandback, truthScore, writeResults } from "@tinkr/verifier";
 import type { Claim, Result } from "@tinkr/verifier";
 import { runWebChecks } from "./checkers.js";
+export { builtinLibrary, withBuiltins } from "./builtins.js";
+export { NOT_RUNNING } from "./checkers/app-url.js";
 
 export interface WebCheckInput {
   library: Library;
@@ -18,6 +20,8 @@ export interface WebCheckInput {
   text: string | null;
   /** Plain words for the output: where the text came from. */
   source: string;
+  /** From tinkr/config.json. Used by the built-in "tests pass" check; when null, one is detected. */
+  testCommand?: string | null;
   /** Called with the claims after they are built and before any is verified. Errors are ignored. */
   onClaims?: (claims: Claim[]) => void | Promise<void>;
 }
@@ -30,10 +34,18 @@ export interface WebCheckOutput {
   summary: string;
 }
 
+/** The built-in tests check says command "auto"; the project's own command replaces it when there is one. */
+function withTestCommand(claim: Claim, testCommand: string | null): Claim {
+  const check = claim.check as { type?: unknown; command?: unknown } | null;
+  if (testCommand === null || check?.type !== "TESTS" || check.command !== "auto") return claim;
+  return { ...claim, check: { ...check, command: testCommand } };
+}
+
 export async function runWebCheck(input: WebCheckInput): Promise<WebCheckOutput> {
   const { claims: said, unmatched } = extractClaims(input.text ?? "", "web", input.library);
   const saved = await loadSaved();
-  const claims = [...said, ...unmatchedToClaims(unmatched, "web"), ...savedToClaims(saved, "web", said)];
+  const claims = [...said, ...unmatchedToClaims(unmatched, "web"), ...savedToClaims(saved, "web", said)]
+    .map((c) => withTestCommand(c, input.testCommand ?? null));
 
   try { await input.onClaims?.(claims); } catch { /* a status write must never stop a check */ }
 

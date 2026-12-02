@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { detectAppUrl, detectConfig, detectTestCommand, loadConfig } from "./config.js";
+import { ConfigSchema, detectAppUrl, detectConfig, detectTestCommand, loadConfig } from "./config.js";
 import { removeDir, tmp } from "./test-helpers.js";
 
 describe("detectAppUrl", () => {
@@ -33,7 +33,7 @@ describe("detectTestCommand", () => {
     expect(detectTestCommand(undefined)).toBeNull();
   });
   it("detectConfig puts it together", () => {
-    expect(detectConfig({ scripts: { dev: "vite", test: "vitest" } })).toEqual({ appUrl: "http://localhost:5173", testCommand: "npm test", alerts: "notify" });
+    expect(detectConfig({ scripts: { dev: "vite", test: "vitest" } })).toEqual({ appUrl: "http://localhost:5173", testCommand: "npm test", alerts: "notify", builtins: true });
   });
 });
 
@@ -41,14 +41,21 @@ describe("loadConfig", () => {
   it("falls back to defaults for a missing, broken or partial file", async () => {
     const dir = await tmp();
     try {
-      expect(await loadConfig(dir)).toEqual({ appUrl: "http://localhost:3000", testCommand: null, alerts: "notify" });
+      expect(await loadConfig(dir)).toEqual({ appUrl: "http://localhost:3000", testCommand: null, alerts: "notify", builtins: true });
       await mkdir(path.join(dir, "tinkr"));
       await writeFile(path.join(dir, "tinkr/config.json"), "{nope");
       expect((await loadConfig(dir)).alerts).toBe("notify");
       await writeFile(path.join(dir, "tinkr/config.json"), '{"appUrl":"http://localhost:5199","alerts":"off"}');
-      expect(await loadConfig(dir)).toEqual({ appUrl: "http://localhost:5199", testCommand: null, alerts: "off" });
+      expect(await loadConfig(dir)).toEqual({ appUrl: "http://localhost:5199", testCommand: null, alerts: "off", builtins: true });
     } finally {
       await removeDir(dir);
     }
+  });
+});
+
+describe("builtins switch", () => {
+  it("is on unless the file says false", () => {
+    expect(ConfigSchema.parse({}).builtins).toBe(true);
+    expect(ConfigSchema.parse({ builtins: false }).builtins).toBe(false);
   });
 });

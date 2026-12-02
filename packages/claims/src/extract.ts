@@ -3,6 +3,7 @@
 
 import type { App, Claim } from "@tinkr/verifier";
 import { isAssertive } from "./assertive.js";
+import { clauses } from "./clauses.js";
 import { matchEntry } from "./library.js";
 import type { Library } from "./library.js";
 import { sentences } from "./sentences.js";
@@ -28,22 +29,42 @@ export function looksLikeCompletionClaim(clean: string): boolean {
   return DONE_VERB.test(clean) && !POINTS_AT_CODE.test(clean);
 }
 
+/** "Save button" -> "save-button": the part of a claim id that tells two claims from one entry apart. */
+function slug(name: string | undefined): string {
+  const s = (name ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 24).replace(/-+$/, "");
+  return s ? `-${s}` : "";
+}
+
 export function extractClaims(text: string, app: App, library: Library): Extracted {
   const claims: Claim[] = [];
   const unmatched: string[] = [];
   const used = new Map<string, number>();
 
+  const add = (plain: string, hit: NonNullable<ReturnType<typeof matchEntry>>): void => {
+    const base = `${app}-${hit.entry.id}${slug(hit.groups.name)}`;
+    const n = (used.get(base) ?? 0) + 1;
+    used.set(base, n);
+    claims.push({ id: n === 1 ? base : `${base}-${n}`, app, plain, check: hit.check, source: "agent" });
+  };
+
   for (const s of sentences(text)) {
     if (!isAssertive(s.clean)) continue;
-    const hit = matchEntry(s.clean, library);
-    if (hit) {
-      const base = `${app}-${hit.entry.id}`;
-      const n = (used.get(base) ?? 0) + 1;
-      used.set(base, n);
-      claims.push({ id: n === 1 ? base : `${base}-${n}`, app, plain: s.text, check: hit.check, source: "agent" });
-    } else if (looksLikeCompletionClaim(s.clean)) {
-      unmatched.push(s.text);
+    // "I added a Save button and the Settings page works": when two or more parts each match, they are separate claims.
+    const parts = clauses(s.clean);
+    if (parts.length > 1) {
+      const hits = parts.map((p) => matchEntry(p, library));
+      if (hits.filter(Boolean).length >= 2) {
+        parts.forEach((p, i) => {
+          const hit = hits[i];
+          if (hit) add(p, hit);
+          else if (isAssertive(p) && looksLikeCompletionClaim(p)) unmatched.push(p);
+        });
+        continue;
+      }
     }
+    const hit = matchEntry(s.clean, library);
+    if (hit) add(s.text, hit);
+    else if (looksLikeCompletionClaim(s.clean)) unmatched.push(s.text);
   }
   return { claims, unmatched };
 }

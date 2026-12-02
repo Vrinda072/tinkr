@@ -6,12 +6,13 @@ import { existsSync } from "node:fs";
 import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { claimLines, loadLibrary, loadSaved, parseLibrary, truthScoreLine } from "@tinkr/claims";
+import type { Library } from "@tinkr/claims";
 import { recordChecking, recordDone, writeReport } from "@tinkr/report";
 import { truthScore, readResults } from "@tinkr/verifier";
 import type { Claim, Result } from "@tinkr/verifier";
 import { runBotCheck } from "@tinkr/bot";
 import botChecks from "../../../apps/bot/checks.json";
-import { CHROMIUM_MISSING, runWebCheck } from "@tinkr/web";
+import { CHROMIUM_MISSING, runWebCheck, withBuiltins } from "@tinkr/web";
 import type { Config } from "./config.js";
 import type { Problem } from "./guard.js";
 
@@ -72,12 +73,15 @@ export async function runChecks(input: EngineInput): Promise<RunSummary | null> 
 
   process.env.TINKR_WEB_URL = input.appUrl ?? input.config.appUrl;
 
-  let library;
+  let library: Library;
   try {
     library = existsSync(LIBRARY_PATH) ? await loadLibrary(LIBRARY_PATH) : [];
   } catch (e) {
     throw new Error(`${LIBRARY_PATH} has a problem: ${(e as Error).message}`);
   }
+
+  // The project's own checks are matched first; built-ins only take what nothing else matched.
+  library = withBuiltins(library, input.config.builtins);
 
   const claims: Claim[] = [];
   const results: Result[] = [];
@@ -85,7 +89,7 @@ export async function runChecks(input: EngineInput): Promise<RunSummary | null> 
 
   // The companion reads these. A failing status write never touches the check (recordChecking never throws).
   const web = await runWebCheck({
-    library, text: hasText ? input.text : null, source: input.source,
+    library, text: hasText ? input.text : null, source: input.source, testCommand: input.config.testCommand,
     onClaims: (said) => void recordChecking(said),
   });
   claims.push(...web.claims);

@@ -43,6 +43,12 @@ export interface Observation {
   claimId: string;
   ok: boolean;
   items: EvidenceItem[];
+  /**
+   * One plain sentence for the person. When `ok` is false it is the reason of the FAIL. When `ok` is true
+   * it means "I confirmed less than the claim promised": the verdict is COULDNT_CHECK with this sentence,
+   * and the evidence is kept. Never PASS when this is set.
+   */
+  plainReason?: string;
 }
 
 export type Verdict = "PASS" | "FAIL" | "MISLEADING" | "COULDNT_CHECK";

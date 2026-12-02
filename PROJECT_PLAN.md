@@ -268,3 +268,11 @@ Record outside help here for the submission write-up.
   speech bubble and "Show me"; several problems page "1 of 3". Clicking the island opens it with
   the whole crew around it. Claude Code reran tests and typecheck, then started it on the
   builder's screen.
+- Dec 2, Kiro run 27 (spec `.kiro/specs/zero-setup/`): built-in checks that work on any web project
+  with no setup: the app loads (APP_LOADS), find it and try it (FIND_AND_TRY: buttons, links,
+  pages, toggles named in the claim, found on the live app and pressed when safe), and tests found
+  automatically (npm, pytest, go, cargo). An honesty table only allows True for what was observed;
+  anything promised beyond that is "couldn't check" with a sentence saying what was and wasn't
+  confirmed. Risky things (delete, pay, send, log out...) are never pressed. If the app isn't
+  running, Tinkr tries the usual ports, then says so plainly. Claude Code reviewed the judge change
+  and the honesty table, and reran tests (incl. browser e2e) and typecheck.

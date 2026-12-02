@@ -180,7 +180,7 @@ describe("init: config, checks, .gitignore", () => {
   it("writes config from package.json, a seeded library and a README", async () => {
     await writeFile(path.join(dir, "package.json"), JSON.stringify({ scripts: { dev: "next dev -p 4000", test: "jest" } }));
     await init(["claude"]);
-    expect(await json("tinkr/config.json")).toEqual({ appUrl: "http://localhost:4000", testCommand: "npm test", alerts: "notify", companion: true });
+    expect(await json("tinkr/config.json")).toEqual({ appUrl: "http://localhost:4000", testCommand: "npm test", alerts: "notify", companion: true, builtins: true });
     const checks = (await json("tinkr/checks.json")) as unknown as { id: string; check: { type: string; command?: string } }[];
     expect(checks.map((c) => c.id)).toEqual(["tests-pass", "example-feature"]);
     expect(checks[0]!.check).toEqual({ type: "TESTS", command: "npm test", baseline: "HEAD" });

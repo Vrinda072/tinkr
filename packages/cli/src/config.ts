@@ -12,6 +12,8 @@ export const ConfigSchema = z.object({
   alerts: z.enum(["notify", "all", "off"]).default("notify"),
   /** Start the desktop island (tinkr companion) from the hook. Written as true by init; absent means off. */
   companion: z.boolean().optional(),
+  /** Built-in checks that work on any web app (the app loads, the named button exists and works, tests pass). On by default. */
+  builtins: z.boolean().default(true),
 });
 export type Config = z.infer<typeof ConfigSchema>;
 
@@ -57,7 +59,7 @@ export async function readPackageJson(cwd: string): Promise<unknown> {
 }
 
 export function detectConfig(pkgJson: unknown): Config {
-  return { appUrl: detectAppUrl(pkgJson), testCommand: detectTestCommand(pkgJson), alerts: "notify" };
+  return { appUrl: detectAppUrl(pkgJson), testCommand: detectTestCommand(pkgJson), alerts: "notify", builtins: true };
 }
 
 /** A missing or broken file gives the defaults, so a typo in config never stops a check. */

@@ -9,6 +9,7 @@ import { promisify } from "node:util";
 import { scanTestDiff } from "@tinkr/integrity";
 import { z } from "zod";
 import type { CheckContext, Checker, Claim, EvidenceItem, Observation } from "@tinkr/verifier";
+import { NO_TEST_COMMAND, detectTestCommand } from "./detect-tests.js";
 import { collectChanges } from "./git-changes.js";
 import type { GitDeps } from "./git-changes.js";
 import { describeCounts, failingTests, failureExcerpt, parseCounts } from "./test-output.js";
@@ -44,7 +45,19 @@ export function makeInspector(deps: InspectorDeps, timeoutMs: number = RUN_TIMEO
       if (!parsed.success) {
         throw new Error(`invalid TESTS check: ${parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}`);
       }
-      const { command, baseline } = parsed.data;
+      const { baseline } = parsed.data;
+      // "auto" (the built-in check): find the project's own test command now.
+      let command = parsed.data.command;
+      if (command === "auto") {
+        const found = detectTestCommand(deps.cwd);
+        if (found === null) {
+          return {
+            claimId: claim.id, ok: true, plainReason: NO_TEST_COMMAND,
+            items: [{ kind: "log", text: "I looked for a test script in package.json, pytest files, go.mod and Cargo.toml." }],
+          };
+        }
+        command = found;
+      }
 
       const run = await deps.run(command, deps.cwd, timeoutMs);
       if (run.timedOut) throw new Error(`the test command did not finish within ${timeoutMs / 1000} seconds`);

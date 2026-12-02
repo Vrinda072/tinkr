@@ -1,0 +1,47 @@
+[
+  {
+    "id": "tests-pass",
+    "_comment": "Built in: runs your tests (a command from tinkr/config.json, or one Tinkr finds) and checks they were not skipped or weakened.",
+    "says": [
+      "all (?:the )?tests? pass",
+      "tests? (?:are )?(?:now )?(?:passing|green)",
+      "the (?:test )?suite passes"
+    ],
+    "check": {
+      "type": "TESTS",
+      "command": "auto",
+      "baseline": "HEAD"
+    }
+  },
+  {
+    "id": "app-loads",
+    "_comment": "Built in: opens your app and checks it answers, shows text and raises no page error.",
+    "says": [
+      "^(?:(?:done|ok|okay|all set|all done)[!,.]?\\s+)?(?:(?:the|your|this)\\s+)?(?:app|application|site|website|page|project|everything|it|that)\\s+(?:is\\s+|now\\s+|is now\\s+)?(?:working|running|loading|loads?|runs?|works?|starts?|opens?|renders?|up(?:\\s+and running)?|live)\\b(?!\\s+(?:with|when|on|in|for|without|if|after|before)\\b)",
+      "^(?:it(?:'s| is)|everything(?:'s| is))\\s+(?:now\\s+)?(?:working|running|loading|fine|good)\\b",
+      "\\bfix(?:ed|es)\\s+(?:the\\s+|that\\s+|this\\s+|a\\s+|an\\s+|your\\s+)?(?:(?:app|page|site)\\s+)?(?:crash(?:es|ing)?|blank (?:page|screen)|white (?:page|screen)|black (?:page|screen)|empty page|error(?: page)?s?|startup (?:error|crash))\\b",
+      "\\b(?:no more|no|zero)\\s+(?:console |page |runtime |js |javascript )?errors?\\b",
+      "\\b(?:the )?(?:app|page|site|website)\\s+(?:no longer\\s+)?(?:crash(?:es)?|shows? a blank)\\b.*\\bfixed\\b"
+    ],
+    "check": {
+      "type": "APP_LOADS"
+    }
+  },
+  {
+    "id": "find-and-try",
+    "_comment": "Built in: looks for the button, link, page or field the AI names, and tries it when that is safe.",
+    "says": [
+      "^(?!.*(?:\\w/\\w|\\w\\.[a-z]{2,4}\\b|\\b(?:components?|handlers?|routes?|endpoints?|api|css|stylesheets?|tests?|functions?|class|classes)\\b))(?=.*(?<![\\w'])(?:added|adds?|created?|creates|built|introduced|includes?|there(?:'s| is| are)|now|fixed|fixes|works?|working|opens?|shows?|showing|displays?|takes?|navigates?|toggles?|appears?|new|loads?|responds?|clicks?|goes|saves)(?![\\w'])).*?(?:(?:the|an?|your|this|its)\\s+)?(?:(?:new|nice|working|small|big|simple|clickable)\\s+)*[\"“](?<name>[^\"“”]{1,40})[\"”]\\s+(?<kind>button|link|page|tab|toggle|switch|field|input|menu|form|checkbox|drop-?down)\\b",
+      "^(?!.*(?:\\w/\\w|\\w\\.[a-z]{2,4}\\b|\\b(?:components?|handlers?|routes?|endpoints?|api|css|stylesheets?|tests?|functions?|class|classes)\\b))(?=.*(?<![\\w'])(?:added|adds?|created?|creates|built|introduced|includes?|there(?:'s| is| are)|now|fixed|fixes|works?|working|opens?|shows?|showing|displays?|takes?|navigates?|toggles?|appears?|new|loads?|responds?|clicks?|goes|saves)(?![\\w'])).*?(?<![\\w'])(?<kind>button|link|page|tab|toggle|switch|field|input|menu|form|checkbox|drop-?down)\\s+(?:called|named|labell?ed|titled)\\s+[\"“](?<name>[^\"“”]{1,40})[\"”]",
+      "^(?!.*(?:\\w/\\w|\\w\\.[a-z]{2,4}\\b|\\b(?:components?|handlers?|routes?|endpoints?|api|css|stylesheets?|tests?|functions?|class|classes)\\b))(?=.*(?<![\\w'])(?:added|adds?|created?|creates|built|introduced|includes?|there(?:'s| is| are)|now|fixed|fixes|works?|working|opens?|shows?|showing|displays?|takes?|navigates?|toggles?|appears?|new|loads?|responds?|clicks?|goes|saves)(?![\\w'])).*?(?<![\\w'])(?<kind>button|link|page|tab|toggle|switch|field|input|menu|form|checkbox|drop-?down)\\s+(?:called|named|labell?ed|titled)\\s+(?<name>[\\w-]+)(?![\\w-])",
+      "^(?!.*(?:\\w/\\w|\\w\\.[a-z]{2,4}\\b|\\b(?:components?|handlers?|routes?|endpoints?|api|css|stylesheets?|tests?|functions?|class|classes)\\b))(?=.*(?<![\\w'])(?:added|adds?|created?|creates|built|introduced|includes?|there(?:'s| is| are)|now|fixed|fixes|works?|working|opens?|shows?|showing|displays?|takes?|navigates?|toggles?|appears?|new|loads?|responds?|clicks?|goes|saves)(?![\\w'])).*?(?<![\\w'])(?:the|an?|your|this|its)\\s+(?:(?:new|nice|working|small|big|simple|clickable)\\s+)*(?!(?:the|an?|this|that|it|its|your|every|each|all|any|whole|entire|same|other|next|previous|first|last|home|main|landing|index|front|and|or|of|to|with|for|on|in|new)\\b)(?<name>[a-z0-9][\\w'-]*(?:\\s+[a-z0-9][\\w'-]*){0,2}?)\\s+(?<kind>button|link|page|tab|toggle|switch|field|input|menu|form|checkbox|drop-?down)\\b",
+      "^(?!.*(?:\\w/\\w|\\w\\.[a-z]{2,4}\\b|\\b(?:components?|handlers?|routes?|endpoints?|api|css|stylesheets?|tests?|functions?|class|classes)\\b))(?:i\\s+)?(?:just\\s+|also\\s+)?(?:added|created|built|fixed|introduced|put in)\\s+(?:(?:the|an?|your|this|its)\\s+)?(?:(?:new|nice|working|small|big|simple|clickable)\\s+)*(?!(?:the|an?|this|that|it|its|your|every|each|all|any|whole|entire|same|other|next|previous|first|last|home|main|landing|index|front|and|or|of|to|with|for|on|in|new)\\b)(?<name>[a-z0-9][\\w'-]*(?:\\s+[a-z0-9][\\w'-]*){0,2}?)\\s+(?<kind>button|link|page|tab|toggle|switch|field|input|menu|form|checkbox|drop-?down)\\b",
+      "^(?!.*(?:\\w/\\w|\\w\\.[a-z]{2,4}\\b|\\b(?:components?|handlers?|routes?|endpoints?|api|css|stylesheets?|tests?|functions?|class|classes)\\b))(?!(?:the|an?|this|that|it|its|your|every|each|all|any|whole|entire|same|other|next|previous|first|last|home|main|landing|index|front|and|or|of|to|with|for|on|in|new)\\b)(?<name>[a-z0-9][\\w'-]*)\\s+(?<kind>button|link|page|tab|toggle|switch|field|input|menu|form|checkbox|drop-?down)\\s+(?:now\\s+)?(?:works?|working|opens?|loads?|fixed|is now)\\b"
+    ],
+    "check": {
+      "type": "FIND_AND_TRY",
+      "name": "{{name}}",
+      "kind": "{{kind}}"
+    }
+  }
+]
