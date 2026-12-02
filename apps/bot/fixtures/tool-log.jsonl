@@ -1,0 +1,7 @@
+{"tool":"save_reminder","args":{"id":"r1","day":"Wednesday"},"result":{"saved":true},"ok":true}
+this line is not json
+{"tool":"send_email","args":{"to":"sam@example.com"},"ok":false,"result":"Error: mailbox full"}
+{"tool":"lookup","args":{"q":"x"}}
+{"broken": 
+{"role":"assistant","content":"I moved your reminder to Friday."}
+{"tool":"delete_file","args":{"path":"/tmp/old.log"},"error":"permission denied"}

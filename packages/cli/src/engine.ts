@@ -10,10 +10,10 @@ import type { Library } from "@tinkr/claims";
 import { recordChecking, recordDone, writeReport } from "@tinkr/report";
 import { truthScore, readResults } from "@tinkr/verifier";
 import type { Claim, Result } from "@tinkr/verifier";
-import { runBotCheck } from "@tinkr/bot";
+import { findBotLog, runBotCheck } from "@tinkr/bot";
 import botChecks from "../../../apps/bot/checks.json";
 import { CHROMIUM_MISSING, runWebCheck, withBuiltins } from "@tinkr/web";
-import { readBotFolder, readLastSignature, shouldRunBot, writeLastSignature } from "./bot-gate.js";
+import { LOG_SEEN, readBotFolder, readLastSignature, readLogChange, shouldRunBot, writeLastSignature } from "./bot-gate.js";
 import type { Config } from "./config.js";
 import type { Problem } from "./guard.js";
 
@@ -67,8 +67,11 @@ export async function runChecks(input: EngineInput): Promise<RunSummary | null> 
   // The bot runs only when somebody is working on one here: its folder changed, or the message is about the bot.
   const botLibrary = parseLibrary(botChecks);
   const folder = await readBotFolder();
+  const botLog = await findBotLog(process.cwd(), input.config.bot?.log).catch(() => null);
+  const logs = await readLogChange(botLog?.files ?? []);
   const botRuns = shouldRunBot({
     ...folder,
+    logChanged: logs.changed,
     lastSignature: await readLastSignature(),
     messageHasBotClaim: hasText && extractClaims(input.text!, "bot", botLibrary).claims.length > 0,
   });
@@ -108,8 +111,9 @@ export async function runChecks(input: EngineInput): Promise<RunSummary | null> 
   parts.push({ title: "Web app", handback: web.handback });
 
   if (folder.folderExists) await writeLastSignature(folder.signature);
+  if (logs.signature) await writeLastSignature(logs.signature, LOG_SEEN);
   if (botRuns) {
-    const bot = await runBotCheck(botLibrary, (said) => void recordChecking([...web.claims, ...said]), hasText ? input.text : null);
+    const bot = await runBotCheck(botLibrary, (said) => void recordChecking([...web.claims, ...said]), hasText ? input.text : null, { log: input.config.bot?.log });
     claims.push(...bot.claims);
     results.push(...bot.results);
     parts.push({ title: "Bot", handback: bot.handback });

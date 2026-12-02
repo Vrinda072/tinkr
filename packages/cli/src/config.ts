@@ -14,6 +14,8 @@ export const ConfigSchema = z.object({
   companion: z.boolean().optional(),
   /** Built-in checks that work on any web app (the app loads, the named button exists and works, tests pass). On by default. */
   builtins: z.boolean().default(true),
+  /** Tinkr for assistants: where the assistant's log is (a path or a glob). Absent: Tinkr looks in logs/, .logs/, transcripts/ and .tinkr/bot-state/. */
+  bot: z.object({ log: z.string().min(1).optional() }).optional(),
 });
 export type Config = z.infer<typeof ConfigSchema>;
 

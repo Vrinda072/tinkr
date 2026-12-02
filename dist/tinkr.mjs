@@ -259,7 +259,7 @@ function sentences(text) {
 }
 
 // packages/claims/src/assertive.ts
-var w = (words2) => new RegExp(`(?<![\\w'])(?:${words2})(?![\\w'])`, "i");
+var w = (words3) => new RegExp(`(?<![\\w'])(?:${words3})(?![\\w'])`, "i");
 var QUESTION_START = /^(?:want me to|would you|do you|did you|shall i|should i|can i|could you|can you|are you|is it)\b/i;
 var HEDGE = w(
   "let me|let's|i'll|we'll|i will|we will|i'd|i'm going to|going to|gonna|about to|will|would|could|should|might|may|maybe|perhaps|probably|hopefully|try|tries|trying|tried|attempt|attempts|if|once|unless|next|later|soon|todo|need to|needs to|want to|wants to|plan to|plans to|i can|we can|ready to"
@@ -334,8 +334,8 @@ function parseLibrary(json) {
   }
   return library;
 }
-async function loadLibrary(path18) {
-  return parseLibrary(JSON.parse(await readFile2(path18, "utf-8")));
+async function loadLibrary(path20) {
+  return parseLibrary(JSON.parse(await readFile2(path20, "utf-8")));
 }
 var PLACEHOLDER = /\{\{(\w+)\}\}/g;
 function fillPlaceholders(value, groups) {
@@ -371,9 +371,48 @@ function matchEntry(clean, library, accept = () => true) {
 }
 
 // packages/claims/src/clauses.ts
-var SPLIT = /;\s+|,?\s+and\s+(?=(?:the|a|an|your|it|its|i|we|this|that|there|everything|all)\b)/i;
+var SUBJECT = "the|a|an|your|it|its|i|we|this|that|there|everything|all";
+var JOIN = String.raw`(?:,\s*(?:and\s+then\s+|and\s+|then\s+)?|\s+(?:and\s+then|and|then)\s+)`;
+var IRREGULAR = "made|built|ran|wrote|got|took|gave|found|kept|sent|began|chose|lost|paid|rebuilt|rewrote|reran|wired";
+var NOT_VERBS = "need|speed|feed|seed|embed|bed|red|shed|hundred|sacred|naked|wicked|indeed|proceed|exceed|succeed|bleed|breed|weed";
+var PAST_VERB = new RegExp(String.raw`^(?:(?:${IRREGULAR})|(?!(?:${NOT_VERBS})\b)[a-z]{2,}ed)\b`, "i");
+var MOVE = /^(?:click|press|typ|enter|fill|select|tapp|hit|submitt|scroll|hover|focus)(?:ed)?\b/i;
+var SUBORDINATE = /\b(?:where|that|which|when|because|while|who|if|after|before|so)\b/i;
+function subjectOf(first) {
+  const m = /^(?:(?:done|ok|okay|all set)[!,.]?\s+)?(i|we)\b/i.exec(first.trim());
+  return m ? m[1] : null;
+}
+function finish(part) {
+  const t = part.trim().replace(/^[,;]\s*/, "").replace(/[,;]+$/, "").trim();
+  return /[.!?]$/.test(t) ? t : `${t}.`;
+}
 function clauses(clean) {
-  return clean.split(SPLIT).map((c) => c.trim().replace(/^[,;]\s*/, "")).filter((c) => new RegExp("\\p{L}", "u").test(c));
+  const text = clean.trim();
+  const cuts = [];
+  const subject = new RegExp(String.raw`;\s+|,?\s+and\s+(?=(?:${SUBJECT})\b)`, "ig");
+  for (const m of text.matchAll(subject)) cuts.push({ from: m.index, to: m.index + m[0].length, verb: false });
+  const verb = new RegExp(JOIN, "ig");
+  for (const m of text.matchAll(verb)) {
+    const to = m.index + m[0].length;
+    const next = text.slice(to);
+    if (!PAST_VERB.test(next) || MOVE.test(next)) continue;
+    cuts.push({ from: m.index, to, verb: true });
+  }
+  cuts.sort((a, b) => a.from - b.from);
+  const parts = [];
+  let start = 0;
+  let verbStart = false;
+  for (const c of cuts) {
+    if (c.from < start) continue;
+    const left = text.slice(start, c.from);
+    if (c.verb && SUBORDINATE.test(left)) continue;
+    parts.push({ text: left, verb: verbStart });
+    start = c.to;
+    verbStart = c.verb;
+  }
+  parts.push({ text: text.slice(start), verb: verbStart });
+  const who = subjectOf(parts[0].text);
+  return parts.map((p) => p.verb && who ? `${who} ${p.text.trim()}` : p.text).filter((p) => new RegExp("\\p{L}", "u").test(p)).map(finish);
 }
 
 // packages/claims/src/subject.ts
@@ -398,6 +437,11 @@ var POINTS_AT_CODE = /(?:[\w.-]+\/[\w./-]+|\b[\w-]+\.(?:html?|css|jsx?|tsx?|mjs|
 function looksLikeCompletionClaim(clean) {
   return DONE_VERB.test(clean) && !POINTS_AT_CODE.test(clean) && hasAppSubject(clean);
 }
+var I_DID = /^(?:(?:done|ok|okay|all set)[!,.]?\s+)?(?:i|we)(?:'ve| have)?\s+(?:just\s+|also\s+|now\s+)?(?:[a-z]{2,}ed|made|built|ran|wrote|sent|kept|rebuilt|rewrote|reran|wired)\b/i;
+function isWorkStatement(clean) {
+  if (!isAssertive(clean) || POINTS_AT_CODE.test(clean) || !hasAppSubject(clean)) return false;
+  return looksLikeCompletionClaim(clean) || I_DID.test(clean);
+}
 function slug(name) {
   const s = (name ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 24).replace(/-+$/, "");
   return s ? `-${s}` : "";
@@ -418,11 +462,12 @@ function extractClaims(text, app, library) {
     const parts = clauses(s.clean);
     if (parts.length > 1) {
       const hits = parts.map((p) => matchEntry(p, library, acceptFor(p)));
-      if (hits.filter(Boolean).length >= 2) {
+      const work = parts.map((p) => isWorkStatement(p));
+      if (hits.some(Boolean) || work.every(Boolean)) {
         parts.forEach((p, i) => {
           const hit2 = hits[i];
           if (hit2) add(p, hit2);
-          else if (isAssertive(p) && looksLikeCompletionClaim(p)) unmatched.push(p);
+          else if (work[i]) unmatched.push(p);
         });
         continue;
       }
@@ -652,7 +697,9 @@ var ConfigSchema = z3.object({
   /** Start the desktop island (tinkr companion) from the hook. Written as true by init; absent means off. */
   companion: z3.boolean().optional(),
   /** Built-in checks that work on any web app (the app loads, the named button exists and works, tests pass). On by default. */
-  builtins: z3.boolean().default(true)
+  builtins: z3.boolean().default(true),
+  /** Tinkr for assistants: where the assistant's log is (a path or a glob). Absent: Tinkr looks in logs/, .logs/, transcripts/ and .tinkr/bot-state/. */
+  bot: z3.object({ log: z3.string().min(1).optional() }).optional()
 });
 function asPkg(value) {
   return value && typeof value === "object" ? value : {};
@@ -700,9 +747,9 @@ async function writeConfig(cwd, config) {
 }
 
 // packages/cli/src/engine.ts
-import { existsSync as existsSync3 } from "node:fs";
-import { mkdir as mkdir11, readdir as readdir3, rm as rm2, writeFile as writeFile8 } from "node:fs/promises";
-import path13 from "node:path";
+import { existsSync as existsSync4 } from "node:fs";
+import { mkdir as mkdir11, readdir as readdir4, rm as rm2, writeFile as writeFile8 } from "node:fs/promises";
+import path15 from "node:path";
 
 // packages/verifier/src/schemas.ts
 import { z as z4 } from "zod";
@@ -853,8 +900,8 @@ function zodMessage(error) {
   if (error && typeof error === "object" && "issues" in error) {
     const issues = error.issues;
     return issues.map((issue) => {
-      const path18 = issue.path.join(".");
-      return path18 ? `${path18}: ${issue.message}` : issue.message;
+      const path20 = issue.path.join(".");
+      return path20 ? `${path20}: ${issue.message}` : issue.message;
     }).join("; ");
   }
   return String(error);
@@ -945,7 +992,7 @@ function stepCountOf(check) {
   const steps = check?.steps;
   return Array.isArray(steps) ? { stepCount: steps.length } : {};
 }
-async function writeResults(results, claims, path18, now) {
+async function writeResults(results, claims, path20, now) {
   const claimMap = new Map(claims.map((c) => [c.id, c]));
   const generatedAt = (now ?? /* @__PURE__ */ new Date()).toISOString();
   const enriched = results.map((r) => {
@@ -969,10 +1016,10 @@ async function writeResults(results, claims, path18, now) {
     results: enriched
   };
   ResultsFileSchema.parse(file);
-  await fs.writeFile(path18, JSON.stringify(file, null, 2), "utf-8");
+  await fs.writeFile(path20, JSON.stringify(file, null, 2), "utf-8");
 }
-async function readResults(path18) {
-  const raw = await fs.readFile(path18, "utf-8");
+async function readResults(path20) {
+  const raw = await fs.readFile(path20, "utf-8");
   const json = JSON.parse(raw);
   return ResultsFileSchema.parse(json);
 }
@@ -1009,8 +1056,8 @@ function formatFail(result, claim) {
       lines.push(`Failed step ${result.failedStep + 1} of ${total}: ${desc}`);
     }
   }
-  for (const path18 of screenshotPaths(result.evidence)) {
-    lines.push(`Screenshot: ${path18}`);
+  for (const path20 of screenshotPaths(result.evidence)) {
+    lines.push(`Screenshot: ${path20}`);
   }
   lines.push(...noticedLines(result.evidence));
   if (result.verdict === "MISLEADING") {
@@ -1087,6 +1134,42 @@ function builtinWords(verdict, steps, reason = "") {
   return null;
 }
 
+// packages/report/src/map-bot.ts
+var PEEK = "I peeked at what your assistant really did.";
+var toolOf = (e) => {
+  for (const i of e.evidence) {
+    const m = i.kind === "log" ? /^tool call: (\S+?)\(/.exec(i.text) : null;
+    if (m) return m[1];
+  }
+  return null;
+};
+var cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+function botWords(e) {
+  if (e.verdict === "COULDNT_CHECK") return null;
+  const tool = toolOf(e);
+  if (e.checker === "action-done") {
+    if (e.verdict === "PASS") return tool ? { voice: `${PEEK} It called ${tool} and it worked.`, bubble: `It really called ${tool}.` } : null;
+    if (e.verdict !== "FAIL") return null;
+    const why = /, but (.+)$/.exec(e.reason)?.[1];
+    if (!why) return null;
+    return {
+      voice: `${PEEK} ${cap(why)}`,
+      bubble: /^it never called/.test(why) ? "It never called anything for this." : tool ? `${tool} failed.` : "The call failed."
+    };
+  }
+  if (e.checker === "value-matches") {
+    const values = e.evidence.filter((i) => i.kind === "value");
+    if (e.verdict === "PASS") {
+      const said2 = values.map((v2) => v2.expected).join(" and ");
+      return said2 ? { voice: `I peeked at the call${tool ? ` to ${tool}` : ""} and it used the same value: ${said2}.`, bubble: "The call used the same value." } : null;
+    }
+    const v = values[0];
+    if (e.verdict !== "FAIL" || !v) return null;
+    return { voice: `${PEEK} ${e.reason}`, bubble: `Said ${v.expected}, saved ${v.actual}.` };
+  }
+  return null;
+}
+
 // packages/report/src/map.ts
 var MAX_BUBBLE = 60;
 var MAX_NOTICED = 5;
@@ -1096,8 +1179,8 @@ var VERDICT = {
   PASS: "true",
   COULDNT_CHECK: "cc"
 };
-function relativeToReport(path18) {
-  return path18.startsWith(".tinkr/") ? path18.slice(".tinkr/".length) : path18;
+function relativeToReport(path20) {
+  return path20.startsWith(".tinkr/") ? path20.slice(".tinkr/".length) : path20;
 }
 var stepsOf = (e) => e.evidence.filter((i) => i.kind === "step").sort((a, b) => a.index - b.index);
 var isInspector = (e) => e.checker === "inspector" || e.checker === void 0 && /^Ran /.test(stepsOf(e)[0]?.description ?? "");
@@ -1156,6 +1239,8 @@ function voiceFor(e, who = whoFor(e)) {
       return t ? `They pass, but only because this turn ${t}.` : "They pass, but the tests were changed this turn.";
     }
     case "thief": {
+      const own = botWords(e);
+      if (own) return own.voice;
       const v = botValue(e);
       if (!bad) return "I peeked at what the bot saved and it matched.";
       return v ? `I peeked at what the bot saved. It says ${v.actual}, not ${v.expected}.` : "I peeked at what the bot saved and it didn\u2019t match.";
@@ -1182,6 +1267,8 @@ function bubbleFor(e, who = whoFor(e)) {
   else if (who === "trickster") text = "They pass, but only because tests were changed.";
   else if (who === "thief") {
     const v = botValue(e);
+    const own = botWords(e);
+    if (own) return shorten2(own.bubble, MAX_BUBBLE);
     text = !bad ? "The bot saved what it said." : v ? `It says ${v.actual}, not ${v.expected}.` : "What the bot saved doesn\u2019t match.";
   } else if (!bad) text = "I tried it and it worked.";
   else {
@@ -1406,7 +1493,84 @@ var recordChecking = (claims, dir = ".tinkr") => recordStatus(() => buildCheckin
 var recordDone = (files, opts = {}, dir = ".tinkr") => recordStatus(() => buildDoneStatus(files, opts), writeStatus, dir);
 
 // apps/bot/src/check.ts
-import { mkdir as mkdir6, readFile as readFile8, writeFile as writeFile5 } from "node:fs/promises";
+import { existsSync as existsSync2 } from "node:fs";
+import { mkdir as mkdir6, readFile as readFile9, writeFile as writeFile5 } from "node:fs/promises";
+import path9 from "node:path";
+
+// apps/bot/src/generic/summary.ts
+var summarize = (c) => ({ tool: c.tool, args: c.args, ok: c.ok, ...c.error ? { error: c.error } : {} });
+var short = (v) => {
+  const s = JSON.stringify(v) ?? "null";
+  return s.length > 60 ? `${s.slice(0, 57)}...` : s;
+};
+function callLine(c) {
+  const args = Object.entries(c.args).slice(0, 6).map(([k, v]) => `${k}: ${short(v)}`).join(", ");
+  return `tool call: ${c.tool}({ ${args} })`;
+}
+
+// apps/bot/src/checkers/action.ts
+var isAction = (check) => check?.type === "ACTION_DONE";
+var said = (c) => `Your assistant said it ${c.phrase}`;
+var clue = (text) => ({ kind: "clue", source: "storage", text });
+var log = (text) => ({ kind: "log", text });
+function judgeAction(claimId, c) {
+  const good = c.full.filter((x) => x.ok === true);
+  const bad = c.full.filter((x) => x.ok === false);
+  const unknown = c.full.filter((x) => x.ok === null);
+  if (good.length > 0) {
+    return { claimId, ok: true, items: [log(callLine(good[good.length - 1]))] };
+  }
+  if (bad.length > 0) {
+    const call2 = bad[bad.length - 1];
+    const error = (call2.error ?? "the tool reported an error").replace(/[.\s]+$/, "");
+    return {
+      claimId,
+      ok: false,
+      plainReason: `${said(c)}, but the call to ${call2.tool} failed: ${error}.`,
+      items: [log(callLine(call2)), clue(`${call2.tool} returned an error: ${error}.`)]
+    };
+  }
+  if (unknown.length > 0) {
+    const call2 = unknown[unknown.length - 1];
+    return {
+      claimId,
+      ok: true,
+      plainReason: `The log shows ${call2.tool} was called, but it doesn't record whether it worked, so I can't say your assistant ${c.phrase}.`,
+      items: [log(callLine(call2))]
+    };
+  }
+  if (c.verbOnly.length > 0) {
+    const call2 = c.verbOnly[c.verbOnly.length - 1];
+    return {
+      claimId,
+      ok: true,
+      plainReason: `It called ${call2.tool}, but nothing in that call mentions ${c.what}, so I can't tell if it did what it said.`,
+      items: [log(callLine(call2))]
+    };
+  }
+  if (c.opaque.length > 0) {
+    return {
+      claimId,
+      ok: true,
+      plainReason: `The log only shows calls to ${c.opaque.join(", ")}, which could have done it, so I can't tell if your assistant ${c.phrase}.`,
+      items: [log(`The log shows calls to: ${c.tools.join(", ")}`)]
+    };
+  }
+  return {
+    claimId,
+    ok: false,
+    plainReason: `${said(c)}, but it never called anything that ${c.third} ${c.what}.`,
+    items: [log(c.calls === 0 ? "The log shows no tool calls at all." : `The log shows ${c.calls} tool call${c.calls === 1 ? "" : "s"}, to: ${c.tools.join(", ")}`)]
+  };
+}
+var actionChecker = {
+  kind: "action-done",
+  canCheck: (claim) => claim.app === "bot" && isAction(claim.check),
+  async observe(claim, _ctx) {
+    if (!isAction(claim.check)) throw new Error("not an ACTION_DONE check");
+    return judgeAction(claim.id, claim.check);
+  }
+};
 
 // apps/bot/src/checkers/state.ts
 import { readFile as readFile7 } from "node:fs/promises";
@@ -1471,7 +1635,7 @@ function lastToolCall(logText, reminderId) {
   }
   return found;
 }
-function callLine(call2) {
+function callLine2(call2) {
   const { id: _id, ...rest } = call2.args;
   const args = Object.entries(rest).map(([k, v]) => `${k}: ${JSON.stringify(v)}`).join(", ");
   return `tool call: ${call2.tool}({ ${args} })`;
@@ -1509,7 +1673,7 @@ var stateChecker = {
     const ok = actual === check.expectedValue;
     if (!ok) {
       const call2 = lastToolCall(logText, check.reminderId);
-      if (call2) items.push({ kind: "log", text: callLine(call2) });
+      if (call2) items.push({ kind: "log", text: callLine2(call2) });
       const logged = call2?.args[check.expectedField];
       items.push(...botClues({
         field: check.expectedField,
@@ -1522,10 +1686,618 @@ var stateChecker = {
   }
 };
 
+// apps/bot/src/checkers/value.ts
+var isValue = (check) => check?.type === "VALUE_MATCHES";
+var list = (xs) => xs.length <= 1 ? xs[0] ?? "" : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`;
+function judgeValues(claimId, c) {
+  const log2 = { kind: "log", text: callLine(c.call) };
+  const wrong = c.values.filter((v) => v.result === "different");
+  const missing = c.values.filter((v) => v.result === "absent");
+  if (wrong.length > 0) {
+    const verb = (kind) => kind === "email" ? "used" : "saved";
+    const plainReason = wrong.map((v) => `It said ${v.text}, but the call ${verb(v.kind)} ${v.actual}.`).join(" ");
+    return {
+      claimId,
+      ok: false,
+      plainReason,
+      items: [
+        ...wrong.map((v) => ({ kind: "value", label: `${v.kind} in ${c.call.tool}`, expected: v.text, actual: v.actual ?? "" })),
+        log2,
+        { kind: "clue", source: "storage", text: `The assistant called ${c.call.tool} with ${wrong.map((v) => v.actual).join(" and ")}, not ${wrong.map((v) => v.text).join(" and ")}.` }
+      ]
+    };
+  }
+  if (missing.length > 0) {
+    const names = list(missing.map((v) => v.text));
+    return {
+      claimId,
+      ok: true,
+      plainReason: `I couldn't find ${names} in what ${c.call.tool} was called with, so I can't say it used ${missing.length === 1 ? "that" : "those"}.`,
+      items: [log2]
+    };
+  }
+  return {
+    claimId,
+    ok: true,
+    items: [...c.values.map((v) => ({ kind: "value", label: `${v.kind} in ${c.call.tool}`, expected: v.text, actual: v.actual ?? v.text })), log2]
+  };
+}
+var valueChecker = {
+  kind: "value-matches",
+  canCheck: (claim) => claim.app === "bot" && isValue(claim.check),
+  async observe(claim, _ctx) {
+    if (!isValue(claim.check)) throw new Error("not a VALUE_MATCHES check");
+    return judgeValues(claim.id, claim.check);
+  }
+};
+
 // apps/bot/src/checkers.ts
-var botCheckers = [stateChecker];
+var botCheckers = [stateChecker, actionChecker, valueChecker];
 function runBotChecks(claims) {
   return verify(claims, botCheckers);
+}
+
+// apps/bot/src/generic/actions.ts
+var ACTIONS = [
+  { name: "send", third: "sends", claim: ["sent", "emailed", "mailed", "messaged", "texted", "forwarded", "replied", "notified", "dispatched", "delivered", "posted", "shared"], tool: ["send", "email", "mail", "message", "sms", "text", "forward", "reply", "notify", "dispatch", "deliver", "post", "share"] },
+  { name: "book", third: "books", claim: ["booked", "reserved"], tool: ["book", "reserve", "reservation", "create", "make", "add", "schedule", "new", "place"] },
+  { name: "schedule", third: "schedules", claim: ["scheduled"], tool: ["schedule", "book", "create", "add", "new", "set", "reserve", "insert"] },
+  { name: "move", third: "moves", claim: ["moved", "rescheduled", "shifted", "postponed", "delayed"], tool: ["move", "reschedule", "update", "edit", "change", "modify", "set", "patch", "shift", "postpone", "upsert", "save"] },
+  { name: "update", third: "updates", claim: ["updated", "changed", "edited", "modified", "renamed", "adjusted"], tool: ["update", "edit", "change", "modify", "set", "patch", "rename", "put", "save", "upsert", "adjust"] },
+  { name: "delete", third: "deletes", claim: ["deleted", "removed", "erased", "cleared", "trashed", "dropped", "purged"], tool: ["delete", "remove", "erase", "clear", "drop", "trash", "destroy", "rm", "purge", "unlink", "cancel"] },
+  { name: "create", third: "creates", claim: ["created", "made", "generated", "drafted", "wrote", "set"], tool: ["create", "add", "new", "make", "insert", "generate", "write", "draft", "save", "post", "register", "set"] },
+  { name: "save", third: "saves", claim: ["saved", "stored", "recorded", "logged"], tool: ["save", "store", "write", "create", "put", "set", "persist", "record", "log", "update", "add", "upsert"] },
+  { name: "add", third: "adds", claim: ["added", "appended", "inserted"], tool: ["add", "create", "append", "insert", "new", "push", "register", "save", "put"] },
+  { name: "cancel", third: "cancels", claim: ["cancelled", "canceled", "voided", "unsubscribed"], tool: ["cancel", "delete", "remove", "void", "close", "terminate", "unsubscribe", "revoke"] },
+  { name: "pay", third: "pays", claim: ["paid", "charged", "refunded", "transferred"], tool: ["pay", "charge", "checkout", "purchase", "payment", "transfer", "refund", "order", "buy"] },
+  { name: "order", third: "orders", claim: ["ordered", "purchased", "bought"], tool: ["order", "buy", "purchase", "checkout", "create", "place"] },
+  { name: "invite", third: "invites", claim: ["invited"], tool: ["invite", "add", "send", "share", "create"] }
+];
+var IMPLICIT_OBJECT = {
+  emailed: "email",
+  mailed: "email",
+  texted: "text",
+  messaged: "message",
+  reserved: "reservation"
+};
+var VALUE_ACTIONS = /* @__PURE__ */ new Set(["move", "update", "book", "schedule"]);
+var BY_WORD = /* @__PURE__ */ new Map();
+for (const a of ACTIONS) for (const w2 of a.claim) if (!BY_WORD.has(w2)) BY_WORD.set(w2, a);
+var actionForVerb = (word) => BY_WORD.get(word.toLowerCase());
+var ALL_TOOL_WORDS = new Set(ACTIONS.flatMap((a) => a.tool));
+var READ_WORDS = /* @__PURE__ */ new Set(["get", "list", "search", "find", "read", "fetch", "lookup", "query", "check", "show", "view", "retrieve", "describe", "count", "ping"]);
+function isOpaqueTool(words3) {
+  return !words3.some((w2) => ALL_TOOL_WORDS.has(w2) || READ_WORDS.has(w2));
+}
+function nameWords(name) {
+  return name.replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+}
+function stem(word) {
+  const w2 = word.toLowerCase();
+  if (w2.length > 4 && w2.endsWith("ies")) return `${w2.slice(0, -3)}y`;
+  if (w2.length > 3 && w2.endsWith("s") && !w2.endsWith("ss")) return w2.slice(0, -1);
+  return w2;
+}
+var SAME = {
+  email: ["email", "mail"],
+  mail: ["email", "mail"],
+  message: ["message", "msg", "email", "mail", "sms", "text", "chat", "dm", "note"],
+  text: ["text", "sms", "message"],
+  meeting: ["meeting", "event", "appointment", "calendar", "invite", "call"],
+  call: ["call", "event", "meeting", "appointment", "calendar"],
+  event: ["event", "meeting", "appointment", "calendar", "invite"],
+  appointment: ["appointment", "event", "meeting", "booking", "calendar"],
+  reminder: ["reminder", "alarm", "task", "todo", "event", "notification"],
+  table: ["table", "reservation", "booking", "restaurant"],
+  reservation: ["reservation", "booking", "table", "restaurant"],
+  booking: ["booking", "reservation", "table"],
+  file: ["file", "document", "doc", "path", "folder", "directory"],
+  document: ["document", "doc", "file"],
+  folder: ["folder", "directory", "file", "path"],
+  invoice: ["invoice", "bill", "payment", "document", "file", "attachment"],
+  order: ["order", "purchase", "cart", "checkout"],
+  payment: ["payment", "invoice", "charge", "bill"],
+  task: ["task", "todo", "reminder", "item"],
+  note: ["note", "memo", "document"]
+};
+var acceptedWords = (noun) => SAME[stem(noun)] ?? [stem(noun)];
+
+// apps/bot/src/log/common.ts
+var isObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+function parseArgs2(v) {
+  if (isObject(v)) return v;
+  if (typeof v === "string" && v.trim() !== "") {
+    try {
+      const parsed = JSON.parse(v);
+      return isObject(parsed) ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+  return {};
+}
+function textOf(content) {
+  if (typeof content === "string") return content.trim();
+  if (!Array.isArray(content)) return "";
+  return content.map((b) => typeof b === "string" ? b : isObject(b) && typeof b.text === "string" ? b.text : "").filter((t) => t !== "").join("\n").trim();
+}
+function parseResult(v) {
+  const text = Array.isArray(v) ? textOf(v) : v;
+  if (typeof text !== "string") return text;
+  const t = text.trim();
+  if (t.startsWith("{") || t.startsWith("[")) {
+    try {
+      return JSON.parse(t);
+    } catch {
+      return text;
+    }
+  }
+  return text;
+}
+var ERROR_TEXT = /^\s*(?:error|exception|traceback|failed|failure)\b/i;
+function messageOf(v) {
+  if (typeof v === "string") return v.trim() || null;
+  if (isObject(v)) {
+    for (const k of ["message", "detail", "description", "error"]) {
+      const m = v[k];
+      if (typeof m === "string" && m.trim()) return m.trim();
+    }
+  }
+  return null;
+}
+function outcome(result, flags = {}) {
+  const errorText = () => {
+    const own = messageOf(flags.error);
+    if (own) return own;
+    if (isObject(result)) return messageOf(result.error) ?? messageOf(result) ?? void 0;
+    if (typeof result === "string" && result.trim()) return result.trim();
+    return void 0;
+  };
+  const failed = () => ({ ok: false, error: errorText() ?? "the tool reported an error" });
+  if (flags.isError === true || flags.ok === false || flags.error !== void 0 && flags.error !== null && flags.error !== false && flags.error !== "") return failed();
+  if (isObject(result)) {
+    if (result.error !== void 0 && result.error !== null && result.error !== false && result.error !== "") return failed();
+    if (result.ok === false || result.success === false) return failed();
+    if (typeof result.status === "string" && /^(?:error|failed|failure)$/i.test(result.status)) return failed();
+    const code = typeof result.status === "number" ? result.status : typeof result.statusCode === "number" ? result.statusCode : 0;
+    if (code >= 400) return failed();
+  }
+  if (typeof result === "string" && ERROR_TEXT.test(result)) return failed();
+  if (flags.ok === true) return { ok: true };
+  if (result !== void 0 && result !== null && result !== "") return { ok: true };
+  return { ok: null };
+}
+
+// apps/bot/src/generic/values.ts
+var DAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+var MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+var MONTH = String.raw`(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)`;
+var EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
+var ISO_DATE = /(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)/g;
+var WORD_DATE = new RegExp(String.raw`\b(${MONTH})\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b|\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?(${MONTH})\b`, "gi");
+var TIME = /(?<![\d:.])(\d{1,2})(?::(\d{2}))?(?::\d{2})?\s*(am|pm|a\.m\.|p\.m\.)(?![a-z])|(?<![\d:.])([01]?\d|2[0-3]):([0-5]\d)(?::\d{2})?(?!\d)/gi;
+var DAY = new RegExp(String.raw`\b(${DAYS.join("|")})\b`, "gi");
+var QUOTED = /["\u201c]([^"\u201d]{2,60})["\u201d]/g;
+var MONEY = /(?:[$\u20ac\u00a3]\s?(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s?(?:dollars|usd|euros|eur|pounds|gbp)\b)/gi;
+var COUNT = /(?<![\w:$.\-/])(\d{1,4})\s+([a-z]{3,})/gi;
+var monthIndex = (m) => MONTHS.indexOf(m.slice(0, 3).toLowerCase()) + 1;
+var two = (n) => String(n).padStart(2, "0");
+function timeNorm(h, min, ampm) {
+  let hour = Number(h);
+  if (ampm) {
+    const pm = ampm.toLowerCase().startsWith("p");
+    if (hour < 1 || hour > 12) return null;
+    hour = hour % 12 + (pm ? 12 : 0);
+  }
+  return `${two(hour)}:${min ?? "00"}`;
+}
+var weekdayOf = (y, m, d) => DAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+function valuesIn(text) {
+  const out = [];
+  let masked = text;
+  const mask = (m) => {
+    masked = masked.slice(0, m.index) + " ".repeat(m[0].length) + masked.slice(m.index + m[0].length);
+  };
+  const scan = (re) => [...masked.matchAll(re)];
+  for (const m of scan(EMAIL)) {
+    out.push({ kind: "email", text: m[0], norm: m[0].toLowerCase(), label: "", at: m.index });
+    mask(m);
+  }
+  for (const m of scan(QUOTED)) {
+    out.push({ kind: "name", text: m[1], norm: m[1].trim().toLowerCase(), label: "", at: m.index });
+    mask(m);
+  }
+  for (const m of scan(ISO_DATE)) {
+    out.push({ kind: "date", text: m[0], norm: `${m[2]}-${m[3]}`, label: "", at: m.index });
+    mask(m);
+  }
+  for (const m of scan(WORD_DATE)) {
+    const mon = monthIndex(m[1] ?? m[4]);
+    out.push({ kind: "date", text: m[0], norm: `${two(mon)}-${two(Number(m[2] ?? m[3]))}`, label: "", at: m.index });
+    mask(m);
+  }
+  for (const m of scan(TIME)) {
+    const n = m[4] !== void 0 ? timeNorm(m[4], m[5], void 0) : timeNorm(m[1], m[2], m[3]);
+    if (n) {
+      out.push({ kind: "time", text: m[0].trim(), norm: n, label: "", at: m.index });
+      mask(m);
+    }
+  }
+  for (const m of scan(DAY)) {
+    out.push({ kind: "day", text: m[0], norm: m[1].toLowerCase(), label: "", at: m.index });
+    mask(m);
+  }
+  for (const m of scan(MONEY)) {
+    out.push({ kind: "number", text: m[0].trim(), norm: String(Number(m[1] ?? m[2])), label: "money", at: m.index });
+    mask(m);
+  }
+  for (const m of scan(COUNT)) {
+    if (/^(?:am|pm|st|nd|rd|th)$/i.test(m[2]) || /^(?:19|20)\d\d$/.test(m[1])) continue;
+    out.push({ kind: "number", text: `${m[1]} ${m[2]}`, norm: String(Number(m[1])), label: m[2].toLowerCase(), at: m.index });
+  }
+  return out.sort((a, b) => a.at - b.at).map(({ at: _at, ...v }) => v);
+}
+
+// apps/bot/src/generic/found.ts
+function leaves(v, key = "", out = []) {
+  if (typeof v === "string") out.push({ key, text: v });
+  else if (typeof v === "number" && Number.isFinite(v)) out.push({ key, text: String(v), number: v });
+  else if (Array.isArray(v)) for (const x of v) leaves(x, key, out);
+  else if (isObject(v)) for (const [k, x] of Object.entries(v)) leaves(x, k, out);
+  return out;
+}
+var MONEY_KEYS = /* @__PURE__ */ new Set(["price", "amount", "total", "cost", "fee", "payment", "charge", "value", "sum", "subtotal"]);
+var COUNT_KEYS = /* @__PURE__ */ new Set(["quantity", "qty", "count", "number", "size", "party", "guests", "guest", "people", "seats", "covers", "persons", "diners", "attendees", "tickets"]);
+var NAME_KEYS = /* @__PURE__ */ new Set(["name", "title", "subject", "summary", "label", "text", "description", "body", "message", "event", "reminder", "note"]);
+var isoDay = (t) => [...t.matchAll(/(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)/g)].map((m) => weekdayOf(Number(m[1]), Number(m[2]), Number(m[3])));
+function against(value, from) {
+  const pick = (kind) => from.flatMap((l) => valuesIn(l.text).filter((v) => v.kind === kind).map((v) => ({ text: v.text, norm: v.norm })));
+  let found = [];
+  if (value.kind === "day") {
+    found = from.flatMap((l) => [
+      ...valuesIn(l.text).filter((v) => v.kind === "day").map((v) => ({ text: v.text, norm: v.norm })),
+      ...isoDay(l.text).map((d) => ({ text: d, norm: d }))
+    ]);
+  } else if (value.kind === "number") {
+    const keys = value.label === "money" ? MONEY_KEYS : COUNT_KEYS;
+    const near = from.filter((l) => nameWords(l.key).some((w2) => keys.has(w2) || value.label !== "money" && stem(w2) === stem(value.label)));
+    found = near.flatMap((l) => {
+      const n = l.number ?? Number(l.text.replace(/[^0-9.]/g, ""));
+      return Number.isFinite(n) && /\d/.test(l.text) ? [{ text: l.text, norm: String(n) }] : [];
+    });
+  } else if (value.kind === "name") {
+    const text = from.map((l) => l.text.toLowerCase());
+    if (text.some((t) => t.includes(value.norm))) return { result: "equal", actual: value.text };
+    const named = from.filter((l) => l.number === void 0 && nameWords(l.key).some((w2) => NAME_KEYS.has(w2)) && !/[@\d]{4}/.test(l.text));
+    return named.length > 0 ? { result: "different", actual: named[0].text } : { result: "absent" };
+  } else {
+    found = pick(value.kind);
+  }
+  if (found.length === 0) return { result: "absent" };
+  if (found.some((f) => f.norm === value.norm)) return { result: "equal", actual: value.text };
+  const seen = [...new Set(found.map((f) => value.kind === "day" ? f.text.replace(/^./, (c) => c.toUpperCase()) : f.text))];
+  return { result: "different", actual: seen.slice(0, 3).join(" and ") };
+}
+function compareValue(value, call2) {
+  const fromArgs = against(value, leaves(call2.args));
+  if (fromArgs.result !== "absent") return fromArgs;
+  return call2.result === void 0 ? fromArgs : against(value, leaves(call2.result));
+}
+
+// apps/bot/src/generic/match.ts
+function haystack(call2) {
+  const words3 = new Set(nameWords(call2.tool).map(stem));
+  for (const l of leaves(call2.args)) {
+    for (const w2 of nameWords(l.key)) words3.add(stem(w2));
+    for (const w2 of l.text.toLowerCase().match(/[a-z][a-z-]+/g) ?? []) words3.add(stem(w2));
+  }
+  return words3;
+}
+function matchCalls(parsed, calls) {
+  const out = { full: [], verbOnly: [], opaque: [] };
+  const wanted = parsed.implicit.length > 0 ? parsed.implicit : parsed.nouns.length > 0 ? parsed.nouns : parsed.names.map((n) => n.toLowerCase());
+  for (const call2 of calls) {
+    const words3 = nameWords(call2.tool);
+    if (isOpaqueTool(words3)) {
+      out.opaque.push(call2);
+      continue;
+    }
+    if (!words3.some((w2) => parsed.action.tool.includes(w2))) continue;
+    const has = haystack(call2);
+    const mentions = wanted.length === 0 || wanted.some((w2) => acceptedWords(w2).some((a) => has.has(stem(a))));
+    (mentions ? out.full : out.verbOnly).push(call2);
+  }
+  return out;
+}
+
+// apps/bot/src/generic/parse.ts
+var VERBS = ACTIONS.flatMap((a) => a.claim).sort((a, b) => b.length - a.length).join("|");
+var LEAD = String.raw`^(?:(?:done|ok|okay|all set|great|sure|perfect)[!,.:]?\s+)?`;
+var ACTIVE = new RegExp(String.raw`${LEAD}(?:i|we)(?:'ve| have)?\s+(?:(?:just|also|now|already|successfully|both|then)\s+)*(${VERBS})\b(.*)$`, "i");
+var FRAGMENT = new RegExp(String.raw`${LEAD}(${VERBS})\b(.*)$`, "i");
+var PASSIVE = new RegExp(String.raw`${LEAD}((?:your|the|an?|our)\s+.+?)\s+(?:has|have|was|were|is|got)\s+(?:(?:been|now|just|successfully|already)\s+)*(${VERBS})\b(.*)$`, "i");
+var CUT = /\b(?:to|for|at|on|by|until|from|in|with|about|into|via|as|after|before|called|named|titled|because|so|and|but)\b/i;
+var STOP = /* @__PURE__ */ new Set(["the", "a", "an", "your", "my", "our", "his", "her", "their", "its", "this", "that", "these", "those", "it", "them", "some", "all", "any", "old", "new", "every", "each", "both", "few", "several", "up", "out", "off", "back", "again", "also", "now", "just", "it's", "me", "you", "us"]);
+var tidy = (s) => s.trim().replace(/[\s.!,;:]+$/, "");
+function parseAction(clause) {
+  const text = clause.trim();
+  let verb;
+  let rest;
+  let subject = "";
+  const a = ACTIVE.exec(text) ?? FRAGMENT.exec(text);
+  const p = a ? null : PASSIVE.exec(text);
+  if (a) {
+    verb = a[1];
+    rest = a[2];
+  } else if (p) {
+    subject = p[1];
+    verb = p[2];
+    rest = p[3];
+  } else return null;
+  const action = actionForVerb(verb);
+  if (!action) return null;
+  const objectText = (subject ? `${subject} ` : "") + (CUT.exec(rest) ? rest.slice(0, CUT.exec(rest).index) : rest);
+  const words3 = objectText.match(/[A-Za-z][A-Za-z'-]*/g) ?? [];
+  const keep = words3.filter((w2) => !STOP.has(w2.toLowerCase()));
+  const names = keep.filter((w2) => /^[A-Z]/.test(w2) && !(subject && subject.toLowerCase().includes(w2.toLowerCase())));
+  const nouns = keep.filter((w2) => !names.includes(w2)).map((w2) => w2.toLowerCase());
+  const implicit = IMPLICIT_OBJECT[verb.toLowerCase()] ? [IMPLICIT_OBJECT[verb.toLowerCase()]] : [];
+  const phrase = tidy(subject ? `${verb.toLowerCase()} ${subject.replace(/^./, (c) => c.toLowerCase())}${rest}` : `${verb.toLowerCase()}${rest}`);
+  return { action, phrase, implicit, nouns, names, what: implicit[0] ?? (nouns.slice(0, 3).join(" ") || names[0]?.toLowerCase()) ?? "this" };
+}
+
+// apps/bot/src/generic/build.ts
+var GENERIC_TYPES = ["ACTION_DONE", "VALUE_MATCHES"];
+var isGenericClaim = (c) => GENERIC_TYPES.includes(c.check?.type);
+var FAILED = (c) => c.ok === false;
+function buildGenericClaims(text, transcript, taken = () => false) {
+  const claims = [];
+  const covered = [];
+  const tools = [...new Set(transcript.calls.map((c) => c.tool))];
+  let n = 0;
+  for (const s of sentences(text)) {
+    if (!isAssertive(s.clean) || taken(s.clean, s.text)) continue;
+    const parts = clauses(s.clean);
+    const before = claims.length;
+    for (const part of parts) {
+      const parsed = parseAction(part);
+      if (!parsed) continue;
+      n += 1;
+      const plain = parts.length === 1 ? s.text : part;
+      const m = matchCalls(parsed, transcript.calls);
+      const check = {
+        type: "ACTION_DONE",
+        phrase: parsed.phrase,
+        what: parsed.what,
+        third: parsed.action.third,
+        full: m.full.map(summarize),
+        verbOnly: m.verbOnly.map(summarize),
+        opaque: [...new Set(m.opaque.map((c) => c.tool))],
+        tools,
+        calls: transcript.calls.length
+      };
+      claims.push({ id: `bot-action-done-${n}`, app: "bot", plain, check, source: "agent" });
+      const ran = m.full.filter((c) => !FAILED(c));
+      const stated = valuesIn(part);
+      if (ran.length === 0 || stated.length === 0) continue;
+      const call2 = ran[ran.length - 1];
+      const values = stated.map((v) => ({ text: v.text, kind: v.kind, ...compareValue(v, call2) }));
+      if (values.every((v) => v.result === "absent") && !VALUE_ACTIONS.has(parsed.action.name)) continue;
+      const vcheck = { type: "VALUE_MATCHES", phrase: parsed.phrase, call: summarize(call2), values };
+      claims.push({ id: `bot-value-matches-${n}`, app: "bot", plain, check: vcheck, source: "agent" });
+    }
+    if (claims.length > before) covered.push(s.text);
+  }
+  return { claims, covered };
+}
+
+// apps/bot/src/log/discover.ts
+import { readdir as readdir2, readFile as readFile8, stat } from "node:fs/promises";
+import path8 from "node:path";
+
+// apps/bot/src/log/anthropic.ts
+function readAnthropic(items) {
+  const calls = [];
+  const byId = /* @__PURE__ */ new Map();
+  let finalMessage = null;
+  for (const item of items) {
+    if (!isObject(item) || item.role !== "assistant" && item.role !== "user") continue;
+    const blocks = Array.isArray(item.content) ? item.content : [];
+    if (item.role === "assistant") {
+      const text = textOf(item.content);
+      if (text) finalMessage = text;
+    }
+    for (const b of blocks) {
+      if (!isObject(b)) continue;
+      if (b.type === "tool_use" && typeof b.name === "string") {
+        const call2 = { tool: b.name, args: isObject(b.input) ? b.input : {}, ok: null };
+        calls.push(call2);
+        if (typeof b.id === "string") byId.set(b.id, call2);
+      } else if (b.type === "tool_result") {
+        const call2 = byId.get(String(b.tool_use_id));
+        if (!call2) continue;
+        const result = parseResult(b.content);
+        call2.result = result;
+        Object.assign(call2, outcome(result, { isError: b.is_error === true }));
+      }
+    }
+  }
+  return { calls, finalMessage };
+}
+
+// apps/bot/src/log/openai.ts
+function readOpenAI(items) {
+  const calls = [];
+  const byId = /* @__PURE__ */ new Map();
+  let finalMessage = null;
+  const add = (id, name, args) => {
+    if (typeof name !== "string" || name === "") return;
+    const call2 = { tool: name, args: parseArgs2(args), ok: null };
+    calls.push(call2);
+    if (typeof id === "string") byId.set(id, call2);
+  };
+  const answer = (call2, raw) => {
+    if (!call2) return;
+    const result = parseResult(raw);
+    call2.result = result;
+    Object.assign(call2, outcome(result));
+  };
+  for (const item of items) {
+    if (!isObject(item)) continue;
+    if (item.type === "function_call") {
+      add(item.call_id ?? item.id, item.name, item.arguments);
+    } else if (item.type === "function_call_output") {
+      answer(byId.get(String(item.call_id)), item.output);
+    } else if (item.role === "assistant") {
+      const text = textOf(item.content);
+      if (text) finalMessage = text;
+      if (Array.isArray(item.tool_calls)) {
+        for (const tc of item.tool_calls) {
+          if (isObject(tc) && isObject(tc.function)) add(tc.id, tc.function.name, tc.function.arguments);
+        }
+      }
+      if (isObject(item.function_call)) add(void 0, item.function_call.name, item.function_call.arguments);
+    } else if (item.role === "tool") {
+      answer(byId.get(String(item.tool_call_id)) ?? [...calls].reverse().find((c) => c.ok === null), item.content);
+    } else if (item.role === "function") {
+      answer([...calls].reverse().find((c) => c.tool === item.name && c.ok === null), item.content);
+    }
+  }
+  return { calls, finalMessage };
+}
+
+// apps/bot/src/log/toollog.ts
+var isToolLine = (v) => isObject(v) && typeof v.tool === "string" && v.tool !== "" && v.role === void 0;
+function readToolLog(lines) {
+  const calls = [];
+  for (const line of lines) {
+    if (!isToolLine(line)) continue;
+    const raw = line.result ?? line.output;
+    const result = raw === void 0 ? void 0 : parseResult(raw);
+    const call2 = {
+      tool: String(line.tool),
+      args: parseArgs2(line.args ?? line.arguments ?? line.input),
+      ...result === void 0 ? {} : { result },
+      ...outcome(result, { ok: typeof line.ok === "boolean" ? line.ok : void 0, error: line.error })
+    };
+    calls.push(call2);
+  }
+  return calls;
+}
+
+// apps/bot/src/log/index.ts
+var ROLES2 = /* @__PURE__ */ new Set(["system", "user", "assistant", "tool", "function", "developer"]);
+var TYPES = /* @__PURE__ */ new Set(["message", "function_call", "function_call_output"]);
+var isMessage = (v) => isObject(v) && (typeof v.role === "string" && ROLES2.has(v.role) || typeof v.type === "string" && TYPES.has(v.type));
+function unwrap(value) {
+  if (Array.isArray(value)) return value;
+  if (!isObject(value)) return [];
+  if (Array.isArray(value.messages)) return value.messages;
+  if (Array.isArray(value.output)) return [...Array.isArray(value.input) ? value.input : [], ...value.output];
+  if (Array.isArray(value.input)) return value.input;
+  if (Array.isArray(value.choices)) return value.choices.map((c) => isObject(c) ? c.message : void 0);
+  return [value];
+}
+function toItems(text) {
+  try {
+    return unwrap(JSON.parse(text));
+  } catch {
+    const items = [];
+    for (const line of text.split("\n")) {
+      if (!line.trim()) continue;
+      try {
+        items.push(...unwrap(JSON.parse(line)));
+      } catch {
+      }
+    }
+    return items;
+  }
+}
+var hasBlock = (items) => items.some((m) => isObject(m) && Array.isArray(m.content) && m.content.some((b) => isObject(b) && (b.type === "tool_use" || b.type === "tool_result")));
+function parseTranscript(text) {
+  const items = toItems(text);
+  const toolLines = items.filter(isToolLine);
+  const messages = items.filter(isMessage);
+  if (toolLines.length === 0 && messages.length === 0) return null;
+  const anthropic = hasBlock(messages);
+  const read = anthropic ? readAnthropic(messages) : readOpenAI(messages);
+  return {
+    format: toolLines.length > 0 ? "tool-log" : anthropic ? "anthropic" : "openai",
+    calls: [...readToolLog(toolLines), ...read.calls],
+    finalMessage: read.finalMessage
+  };
+}
+function mergeTranscripts(list2) {
+  if (list2.length === 0) return null;
+  const last = list2[list2.length - 1];
+  return {
+    format: last.format,
+    calls: list2.flatMap((t) => t.calls),
+    finalMessage: [...list2].reverse().find((t) => t.finalMessage !== null)?.finalMessage ?? null
+  };
+}
+
+// apps/bot/src/log/discover.ts
+var LOG_DIRS = ["logs", ".logs", "transcripts", ".tinkr/bot-state"];
+var MAX_BYTES = 5e6;
+var MAX_FILES = 300;
+var MAX_DEPTH = 5;
+var SKIP = /* @__PURE__ */ new Set(["node_modules", ".git"]);
+var LOG_FILE = /\.(?:jsonl|json|ndjson)$/i;
+function globToRegExp(glob) {
+  let out = "";
+  for (let i = 0; i < glob.length; i++) {
+    const c = glob[i];
+    if (c === "*") {
+      if (glob[i + 1] === "*") {
+        i++;
+        if (glob[i + 1] === "/") {
+          i++;
+          out += "(?:.*/)?";
+        } else out += ".*";
+      } else out += "[^/]*";
+    } else if (c === "?") out += "[^/]";
+    else out += c.replace(/[.+^${}()|[\]\\]/g, "\\$&");
+  }
+  return new RegExp(`^${out}$`);
+}
+async function walk(dir, depth, out) {
+  if (depth > MAX_DEPTH || out.length >= MAX_FILES) return;
+  for (const e of await readdir2(dir, { withFileTypes: true }).catch(() => [])) {
+    if (SKIP.has(e.name) || out.length >= MAX_FILES) continue;
+    const full = path8.join(dir, e.name);
+    if (e.isDirectory()) await walk(full, depth + 1, out);
+    else if (e.isFile()) out.push(full);
+  }
+}
+async function candidates(cwd, configured) {
+  const files = [];
+  if (configured === void 0) {
+    for (const d of LOG_DIRS) await walk(path8.join(cwd, d), 0, files);
+    return files.filter((f) => LOG_FILE.test(f));
+  }
+  const glob = configured.split(path8.sep).join("/");
+  const abs = path8.isAbsolute(configured);
+  const firstGlob = glob.search(/[*?]/);
+  if (firstGlob < 0) return [abs ? configured : path8.join(cwd, configured)];
+  const base = glob.slice(0, glob.lastIndexOf("/", firstGlob) + 1) || (abs ? "/" : "");
+  const root = abs ? base : path8.join(cwd, base);
+  await walk(root, 0, files);
+  const re = globToRegExp(glob);
+  return files.filter((f) => re.test((abs ? f : path8.relative(cwd, f)).split(path8.sep).join("/")));
+}
+async function findBotLog(cwd, configured) {
+  const found = [];
+  for (const file of await candidates(cwd, configured)) {
+    const s = await stat(file).catch(() => null);
+    if (!s?.isFile() || s.size > MAX_BYTES) continue;
+    const transcript = parseTranscript(await readFile8(file, "utf-8").catch(() => ""));
+    if (transcript) found.push({ info: { file: path8.relative(cwd, file) || file, size: s.size, mtimeMs: s.mtimeMs }, transcript });
+  }
+  if (found.length === 0) return null;
+  found.sort((a, b) => a.info.mtimeMs - b.info.mtimeMs);
+  const used = configured === void 0 ? found.slice(-1) : found;
+  return { files: used.map((f) => f.info), transcript: mergeTranscripts(used.map((f) => f.transcript)) };
 }
 
 // apps/bot/src/check.ts
@@ -1543,11 +2315,24 @@ function evidenceLines(results) {
   }
   return lines.join("\n");
 }
-async function runBotCheck(library, onClaims, message) {
-  const reply = await readFile8(REPLY, "utf-8").catch(() => null);
-  const { claims: said, unmatched } = extractClaims([reply ?? "", message ?? ""].join("\n\n"), "bot", library);
+function storeExists(c) {
+  const check = c.check;
+  return check?.type !== "BOT_STATE" || typeof check.storeFile !== "string" || existsSync2(path9.resolve(process.cwd(), check.storeFile));
+}
+var words2 = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+var same = (a, b) => words2(a).includes(words2(b)) || words2(b).includes(words2(a));
+async function runBotCheck(library, onClaims, message, options = {}) {
+  const reply = await readFile9(REPLY, "utf-8").catch(() => null);
+  const log2 = await findBotLog(process.cwd(), options.log);
+  const assistantText = options.assistantMessage ?? log2?.transcript.finalMessage ?? reply;
+  const texts = [...new Set([reply, message, assistantText].filter((t) => !!t))];
+  const { claims: matched, unmatched } = extractClaims(texts.join("\n\n"), "bot", library);
+  const said2 = matched.filter((c) => !log2 || storeExists(c));
+  const own = new Set(said2.map((c) => c.plain));
+  const generic = log2 && assistantText ? buildGenericClaims(assistantText, log2.transcript, (clean, exact) => [...own].some((p) => exact.includes(p) || clean.includes(p))) : { claims: [], covered: [] };
+  const open = unmatched.filter((u) => !generic.covered.some((c) => same(c, u)));
   const saved = await loadSaved();
-  const claims = [...said, ...unmatchedToClaims(unmatched, "bot"), ...savedToClaims(saved, "bot", said)];
+  const claims = [...said2, ...generic.claims, ...unmatchedToClaims(open, "bot"), ...savedToClaims(saved, "bot", said2)];
   try {
     await onClaims?.(claims);
   } catch {
@@ -1555,7 +2340,7 @@ async function runBotCheck(library, onClaims, message) {
   await mkdir6(".tinkr", { recursive: true });
   const results = markRegressions(await runBotChecks(claims), claims, saved);
   await writeResults(results, claims, ".tinkr/results-bot.json");
-  await writeSaved(updateSaved(saved, claims, results, (/* @__PURE__ */ new Date()).toISOString().slice(0, 10)));
+  await writeSaved(updateSaved(saved, claims.filter((c) => !isGenericClaim(c)), results, (/* @__PURE__ */ new Date()).toISOString().slice(0, 10)));
   const note = couldntCheckNote(results, claims);
   const handback = [buildHandback(results, claims), note].filter(Boolean).join("\n\n");
   await writeFile5(".tinkr/handback-bot.txt", handback + "\n", "utf-8");
@@ -1563,14 +2348,14 @@ async function runBotCheck(library, onClaims, message) {
   const evidence = evidenceLines(results);
   const parts = [
     "Tinkr for bots \u2014 checked what the assistant actually did",
-    `Read from: ${reply === null ? `${REPLY} (not found; only saved checks run)` : REPLY}
+    `Read from: ${log2 ? log2.files.map((f) => f.file).join(", ") : reply === null ? `${REPLY} (not found; only saved checks run)` : REPLY}
 `,
     truthScoreLine(truthScore(results)),
     lines.length ? lines.join("\n") : "Nothing to check: the bot's reply made no claim Tinkr could read, and no checks are saved yet."
   ];
   if (evidence) parts.push("\nEvidence:\n" + evidence);
   parts.push("\nResults: .tinkr/results-bot.json\n", handback);
-  return { claims, results, handback, summary: parts.join("\n") };
+  return { claims, results, log: log2, handback, summary: parts.join("\n") };
 }
 
 // apps/bot/checks.json
@@ -1609,8 +2394,8 @@ async function resolveAppUrl(configured, probe, ports = FALLBACK_PORTS) {
   if (!isLocal(configured)) return { url: configured, tried: [] };
   const tried = [];
   const asked = new URL(configured);
-  const candidates = [configured, ...ports.filter((p) => String(p) !== (asked.port || "80")).map((p) => `http://localhost:${p}`)];
-  for (const url of candidates) {
+  const candidates2 = [configured, ...ports.filter((p) => String(p) !== (asked.port || "80")).map((p) => `http://localhost:${p}`)];
+  for (const url of candidates2) {
     tried.push(url);
     if (await probe(url)) {
       return url === configured ? { url, tried } : { url, tried, note: `Your app wasn't answering at ${configured}, so I used ${url}, which was.` };
@@ -1711,11 +2496,11 @@ function buildClues(facts, failedStep2) {
 
 // apps/web/src/checkers/evidence-shot.ts
 import { mkdir as mkdir7 } from "node:fs/promises";
-import path8 from "node:path";
-var EVIDENCE_DIR = path8.join(".tinkr", "evidence");
+import path10 from "node:path";
+var EVIDENCE_DIR = path10.join(".tinkr", "evidence");
 async function shot(page, claimId, suffix) {
   try {
-    const file = path8.join(EVIDENCE_DIR, `${claimId}-${suffix}.png`);
+    const file = path10.join(EVIDENCE_DIR, `${claimId}-${suffix}.png`);
     await mkdir7(EVIDENCE_DIR, { recursive: true });
     await page.screenshot({ path: file, fullPage: true });
     return [{ kind: "screenshot", path: file }];
@@ -1793,9 +2578,9 @@ var kebab = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-
 var LEADING_WORDS = /* @__PURE__ */ new Set(["new", "nice", "small", "big", "simple", "quick", "working", "clickable", "clean", "handy", "fancy", "broken", "old", "buggy", "little"]);
 function nameCandidates(name) {
   const full = name.replace(/[.,!?:;]+$/, "").replace(/\s+/g, " ").trim();
-  const words2 = full.split(" ");
+  const words3 = full.split(" ");
   const out = [full];
-  if (words2.length > 1 && LEADING_WORDS.has(words2[0].toLowerCase())) out.push(words2.slice(1).join(" "));
+  if (words3.length > 1 && LEADING_WORDS.has(words3[0].toLowerCase())) out.push(words3.slice(1).join(" "));
   return out.filter((n) => n.length > 0);
 }
 var RISKY = new RegExp(
@@ -1931,11 +2716,11 @@ async function walkSite(page, base, opts) {
   const started = now();
   const queue = new WalkQueue([...opts.first ?? [], "/"], opts.maxPages ?? MAX_PAGES);
   const visits = [];
-  for (let path18 = queue.next(); path18 !== null; path18 = queue.next()) {
+  for (let path20 = queue.next(); path20 !== null; path20 = queue.next()) {
     if (!withinTime(started, now(), opts.maxMs ?? MAX_WALK_MS)) break;
     let status = 0;
     try {
-      const res = await page.goto(new URL(path18, origin).toString(), { waitUntil: "load" });
+      const res = await page.goto(new URL(path20, origin).toString(), { waitUntil: "load" });
       status = res?.status() ?? 0;
       await settlePage(page);
     } catch {
@@ -1948,7 +2733,7 @@ async function walkSite(page, base, opts) {
         return true;
       }
     })();
-    const visit = { path: path18, status: left ? 0 : status };
+    const visit = { path: path20, status: left ? 0 : status };
     visits.push(visit);
     if (await opts.onPage(visit) === true) break;
     if (!left && status > 0 && status < 400) queue.add(pickLinks(await linkItems(page), origin));
@@ -2024,21 +2809,21 @@ async function changedPages(claim, b, check) {
   const items = [];
   const problems = [];
   const opened = /* @__PURE__ */ new Set();
-  const inspect = async (path18, status) => {
+  const inspect = async (path20, status) => {
     const seen = watch.take();
     const now = await lookAt(page);
     const broken = judgePage({ status, errors: seen.errors, failedRequests: seen.failedRequests, textLength: now.textLength, hasMedia: now.hasMedia });
-    if (broken) problems.push({ path: path18, broken, errors: seen.errors, failed: seen.failedRequests, status });
-    items.push({ kind: "step", index: items.length, description: `Open ${path18}`, status: broken ? "failed" : "ok" });
+    if (broken) problems.push({ path: path20, broken, errors: seen.errors, failed: seen.failedRequests, status });
+    items.push({ kind: "step", index: items.length, description: `Open ${path20}`, status: broken ? "failed" : "ok" });
     if (broken && problems.length === 1) items.push(...await shot(page, claim.id, "page"));
     return { broken, text: now.text };
   };
-  for (const candidates of check.pages) {
-    for (const path18 of candidates) {
-      if (opened.has(path18)) break;
+  for (const candidates2 of check.pages) {
+    for (const path20 of candidates2) {
+      if (opened.has(path20)) break;
       let status = 0;
       try {
-        status = (await page.goto(new URL(path18, base).toString(), { waitUntil: "load" }))?.status() ?? 0;
+        status = (await page.goto(new URL(path20, base).toString(), { waitUntil: "load" }))?.status() ?? 0;
         await settlePage(page);
       } catch {
         status = 0;
@@ -2047,13 +2832,13 @@ async function changedPages(claim, b, check) {
         watch.take();
         continue;
       }
-      opened.add(path18);
-      await inspect(path18, status);
+      opened.add(path20);
+      await inspect(path20, status);
       break;
     }
   }
   if (opened.size === 0 && check.words.length > 0) {
-    const words2 = check.words.map((w2) => w2.toLowerCase());
+    const words3 = check.words.map((w2) => w2.toLowerCase());
     await walkSite(page, base, {
       maxPages: FALLBACK_PAGES,
       maxMs: FALLBACK_MS,
@@ -2063,7 +2848,7 @@ async function changedPages(claim, b, check) {
           return false;
         }
         const now = await lookAt(page);
-        if (!words2.some((w2) => now.text.toLowerCase().includes(w2))) {
+        if (!words3.some((w2) => now.text.toLowerCase().includes(w2))) {
           watch.take();
           return false;
         }
@@ -2200,7 +2985,7 @@ async function pressAndWatch(page, loc, kind, watch, collector) {
 
 // apps/web/src/checkers/find.ts
 var FIELD = ["textbox", "searchbox", "combobox", "spinbutton"];
-var ROLES2 = {
+var ROLES3 = {
   button: ["button"],
   link: ["link"],
   page: ["link", "tab", "button", "menuitem"],
@@ -2218,10 +3003,10 @@ var PRESSABLE = "button, a[href], input, select, textarea, summary, label, [role
 var escapeRe2 = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 function probes(page, name, kind) {
   const re = new RegExp(escapeRe2(name), "i");
-  const list = ROLES2[kind].map((role) => page.getByRole(role, { name: re }));
-  list.push(page.getByLabel(re), page.getByPlaceholder(re), page.getByTitle(re));
-  list.push(page.locator(kind === "form" ? `form, ${PRESSABLE}` : PRESSABLE).filter({ hasText: re }));
-  return list;
+  const list2 = ROLES3[kind].map((role) => page.getByRole(role, { name: re }));
+  list2.push(page.getByLabel(re), page.getByPlaceholder(re), page.getByTitle(re));
+  list2.push(page.locator(kind === "form" ? `form, ${PRESSABLE}` : PRESSABLE).filter({ hasText: re }));
+  return list2;
 }
 async function locate(page, names, kind) {
   let hidden = false;
@@ -2307,7 +3092,7 @@ async function findAndTry(claim, b, name, kind) {
       return false;
     }
   });
-  const finish = async (ok, plainReason, extra = []) => ({
+  const finish2 = async (ok, plainReason, extra = []) => ({
     claimId: claim.id,
     ok,
     items: [...steps, ...extra],
@@ -2317,44 +3102,44 @@ async function findAndTry(claim, b, name, kind) {
     const pages = Math.max(1, searched);
     add(`Look for ${aKind(kind)} called ${q3(name)} on ${pages} ${pages === 1 ? "page" : "pages"} of your app`, sawHidden ? "ok" : "failed");
     const out2 = settle(claim.plain, name, kind, { found: sawHidden ? "hidden" : "none", risky: false, effect: false, error: false, pressed: false, pages });
-    if (out2.verdict === "FAIL") return finish(false, out2.reason, await shot(page, claim.id, "not-found"));
-    return finish(true, out2.reason);
+    if (out2.verdict === "FAIL") return finish2(false, out2.reason, await shot(page, claim.id, "not-found"));
+    return finish2(true, out2.reason);
   }
   add(`Found ${aKind(kind)} called ${q3(name)} on ${where(foundOn)}`);
   const promise = classifyClaim(claim.plain, name);
   const loc = located.locator;
   const label = viaAddress ? "" : await labelOf(loc);
   const href = viaAddress ? null : await hrefOf(loc);
-  const leaves = href !== null && (!/^https?:/i.test(href) || new URL(href).origin !== new URL(base).origin);
-  const risky = isRiskyName(name) || isRiskyName(label) || NEVER_PRESS_KINDS.includes(kind) || leaves;
+  const leaves2 = href !== null && (!/^https?:/i.test(href) || new URL(href).origin !== new URL(base).origin);
+  const risky = isRiskyName(name) || isRiskyName(label) || NEVER_PRESS_KINDS.includes(kind) || leaves2;
   if (promise === "exists" || risky || viaAddress) {
     const opened = viaAddress && promise === "works";
     if (promise !== "exists") add(opened ? `Opened ${where(foundOn)}` : `Didn't press ${q3(name)}`);
     const error = opened && (await collector.facts()).pageErrors.length > 0;
     const out2 = settle(claim.plain, name, kind, { found: "found", risky: risky && !viaAddress, effect: opened, error, pressed: opened });
-    return finish(out2.verdict !== "FAIL", out2.reason || void 0);
+    return finish2(out2.verdict !== "FAIL", out2.reason || void 0);
   }
   const pressed = await pressAndWatch(page, loc, kind, watch, collector);
   if (!pressed.done) {
     const out2 = settle(claim.plain, name, kind, { found: "hidden", risky: false, effect: false, error: false, pressed: false });
-    return finish(true, out2.reason);
+    return finish2(true, out2.reason);
   }
   add(`Pressed ${q3(name)}`);
   if (pressed.error) {
     const failed = add("The page raised an error", "failed");
     const out2 = settle(claim.plain, name, kind, { found: "found", risky: false, effect: pressed.effect, error: true, pressed: true });
     const clues = buildClues(await collector.facts(), failed);
-    return finish(false, out2.reason, [...await shot(page, claim.id, "after-press"), ...clues]);
+    return finish2(false, out2.reason, [...await shot(page, claim.id, "after-press"), ...clues]);
   }
   if (pressed.effect) add("Saw something change");
   const out = settle(claim.plain, name, kind, { found: "found", risky: false, effect: pressed.effect, error: false, pressed: true });
   if (promise === "result") add(`Can't see whether it ${promisedPart(claim.plain, name, kind) ?? "does everything your AI said"}`);
-  return finish(out.verdict !== "FAIL", out.reason || void 0);
+  return finish2(out.verdict !== "FAIL", out.reason || void 0);
 }
 
 // apps/web/src/checkers/grandma.ts
 import { mkdir as mkdir8 } from "node:fs/promises";
-import path9 from "node:path";
+import path11 from "node:path";
 import { z as z8 } from "zod";
 function safeBaseUrl(url) {
   let parsed;
@@ -2424,10 +3209,10 @@ function zodMessage3(error) {
 }
 var EXPECT_TIMEOUT_MS = 3e3;
 var MAX_PRESSES = 10;
-var EVIDENCE_DIR2 = path9.join(".tinkr", "evidence");
+var EVIDENCE_DIR2 = path11.join(".tinkr", "evidence");
 function screenshotPath(claimId, lastNav, index) {
   const suffix = lastNav === "reload" ? "after-reload" : lastNav === "goto" ? "after-goto" : `step-${index}`;
-  return path9.join(EVIDENCE_DIR2, `${claimId}-${suffix}.png`);
+  return path11.join(EVIDENCE_DIR2, `${claimId}-${suffix}.png`);
 }
 async function pressUntilFocused(page, key, name) {
   const target = page.getByLabel(name);
@@ -2528,7 +3313,7 @@ var FindSchema = z9.object({
 });
 var BUILTIN_TYPES = /* @__PURE__ */ new Set(["APP_LOADS", "FIND_AND_TRY", "CHANGED_PAGES"]);
 var typeOf = (claim) => claim.check?.type;
-var messageOf = (error) => error instanceof Error ? error.message : String(error);
+var messageOf2 = (error) => error instanceof Error ? error.message : String(error);
 var builtinChecker = {
   kind: "grandma",
   canCheck: (claim) => claim.app === "web" && BUILTIN_TYPES.has(String(typeOf(claim))),
@@ -2538,7 +3323,7 @@ var builtinChecker = {
     const loads = AppLoadsSchema.safeParse(claim.check);
     const find = FindSchema.safeParse(claim.check);
     const changed = ChangedPagesSchema.safeParse(claim.check);
-    if (!loads.success && !find.success && !changed.success) throw new Error(`invalid check: ${messageOf(find.error)}`);
+    if (!loads.success && !find.success && !changed.success) throw new Error(`invalid check: ${messageOf2(find.error)}`);
     const browser = await launchChromium();
     try {
       const context = await browser.newContext();
@@ -2566,8 +3351,8 @@ var builtinChecker = {
 
 // apps/web/src/checkers/inspector.ts
 import { execFile as execFile2, exec } from "node:child_process";
-import { readFile as readFile9 } from "node:fs/promises";
-import path11 from "node:path";
+import { readFile as readFile10 } from "node:fs/promises";
+import path13 from "node:path";
 import { promisify } from "node:util";
 
 // packages/integrity/src/counts.ts
@@ -2659,16 +3444,16 @@ function skipItems(file, before, after) {
 }
 
 // packages/integrity/src/strip.ts
-function stripComments(text, path18) {
+function stripComments(text, path20) {
   let out = text.replace(/(^|\s)\/\*[\s\S]*?\*\//g, "$1 ");
   out = out.replace(/(^|\s)\/\/.*$/gm, "$1");
-  if (/\.py$/.test(path18)) out = out.replace(/(^|\s)#(?!\[).*$/gm, "$1");
+  if (/\.py$/.test(path20)) out = out.replace(/(^|\s)#(?!\[).*$/gm, "$1");
   return out;
 }
 
 // packages/integrity/src/test-file.ts
-function isTestFile(path18) {
-  const p = path18.replace(/\\/g, "/");
+function isTestFile(path20) {
+  const p = path20.replace(/\\/g, "/");
   const base = p.slice(p.lastIndexOf("/") + 1);
   return /^.+\.(?:test|spec)\..+$/.test(base) || /^test_.*\.py$/.test(base) || /_test\.go$/.test(base) || /(?:^|\/)(?:tests|__tests__)\//.test(p);
 }
@@ -2739,8 +3524,8 @@ function scanTestDiff(files) {
 import { z as z10 } from "zod";
 
 // apps/web/src/checkers/detect-tests.ts
-import { existsSync as existsSync2, readdirSync, readFileSync } from "node:fs";
-import path10 from "node:path";
+import { existsSync as existsSync3, readdirSync, readFileSync } from "node:fs";
+import path12 from "node:path";
 var NO_TEST_COMMAND = "I couldn't find how to run your tests. Add a testCommand to tinkr/config.json.";
 function pickTestCommand(f) {
   const npm = f.npmTest?.trim();
@@ -2753,7 +3538,7 @@ function pickTestCommand(f) {
 function readProjectFacts(cwd) {
   let npmTest;
   try {
-    const pkg = JSON.parse(readFileSync(path10.join(cwd, "package.json"), "utf-8"));
+    const pkg = JSON.parse(readFileSync(path12.join(cwd, "package.json"), "utf-8"));
     if (typeof pkg.scripts?.test === "string") npmTest = pkg.scripts.test;
   } catch {
   }
@@ -2764,9 +3549,9 @@ function readProjectFacts(cwd) {
   }
   return {
     npmTest,
-    pytest: hasPython(path10.join(cwd, "tests")) || rootFiles.some((f) => /^test_.*\.py$/.test(f)),
-    goMod: existsSync2(path10.join(cwd, "go.mod")),
-    cargo: existsSync2(path10.join(cwd, "Cargo.toml"))
+    pytest: hasPython(path12.join(cwd, "tests")) || rootFiles.some((f) => /^test_.*\.py$/.test(f)),
+    goMod: existsSync3(path12.join(cwd, "go.mod")),
+    cargo: existsSync3(path12.join(cwd, "Cargo.toml"))
   };
 }
 function hasPython(dir) {
@@ -2779,7 +3564,7 @@ function hasPython(dir) {
 var detectTestCommand2 = (cwd) => pickTestCommand(readProjectFacts(cwd));
 
 // apps/web/src/checkers/git-changes.ts
-var MAX_BYTES = 1e6;
+var MAX_BYTES2 = 1e6;
 function parseNameStatus(out) {
   const entries = [];
   for (const line of out.split("\n")) {
@@ -2806,7 +3591,7 @@ async function collectChanges(deps, baseline) {
     const isNew = e.status === "A" || e.status === "?";
     const before = isNew ? null : await deps.git(["show", `${baseline}:${e.oldPath}`]);
     const after = e.status === "D" ? null : await deps.readText(e.newPath);
-    if ((before?.length ?? 0) > MAX_BYTES || (after?.length ?? 0) > MAX_BYTES) continue;
+    if ((before?.length ?? 0) > MAX_BYTES2 || (after?.length ?? 0) > MAX_BYTES2) continue;
     files.push({ path: e.newPath, before, after });
   }
   return files;
@@ -2952,7 +3737,7 @@ function realDeps(fixedCwd) {
     },
     readText: async (p) => {
       try {
-        return await readFile9(path11.join(here(), p), "utf-8");
+        return await readFile10(path13.join(here(), p), "utf-8");
       } catch {
         return null;
       }
@@ -2971,14 +3756,14 @@ async function runWebChecks(claims, opts = {}) {
   if (browser.length === 0) return verify(claims, webCheckers, { timeoutMs: TIMEOUT_MS });
   const configured = process.env.TINKR_WEB_URL ?? "http://localhost:5173";
   const found = await resolveAppUrl(configured, opts.probe ?? probeUrl, opts.ports ?? FALLBACK_PORTS);
-  const log = (text) => ({ kind: "log", text });
+  const log2 = (text) => ({ kind: "log", text });
   if (found.url === null) {
     const stopped = new Map(browser.map((c) => [c.id, {
       claimId: c.id,
       verdict: "COULDNT_CHECK",
       reason: NOT_RUNNING,
       checker: "grandma",
-      evidence: [log(`I tried ${found.tried.join(", ")} and nothing answered.`)]
+      evidence: [log2(`I tried ${found.tried.join(", ")} and nothing answered.`)]
     }]));
     const rest = await verify(claims.filter((c) => !stopped.has(c.id)), webCheckers, { timeoutMs: TIMEOUT_MS });
     const byId = new Map(rest.map((r) => [r.claimId, r]));
@@ -2988,7 +3773,7 @@ async function runWebChecks(claims, opts = {}) {
   const results = await verify(claims, webCheckers, { timeoutMs: TIMEOUT_MS });
   if (!found.note) return results;
   const ids = new Set(browser.map((c) => c.id));
-  return results.map((r) => ids.has(r.claimId) ? { ...r, evidence: [...r.evidence, log(found.note)] } : r);
+  return results.map((r) => ids.has(r.claimId) ? { ...r, evidence: [...r.evidence, log2(found.note)] } : r);
 }
 
 // apps/web/src/checkers/likely-pages.ts
@@ -3028,11 +3813,11 @@ function likelyPages(files) {
   const seen = /* @__PURE__ */ new Set();
   const out = [];
   for (const file of appFiles(files)) {
-    const candidates = pagesForFile(file);
-    const key = candidates.join("|");
-    if (candidates.length === 0 || seen.has(key)) continue;
+    const candidates2 = pagesForFile(file);
+    const key = candidates2.join("|");
+    if (candidates2.length === 0 || seen.has(key)) continue;
     seen.add(key);
-    out.push(candidates);
+    out.push(candidates2);
   }
   return out;
 }
@@ -3052,20 +3837,20 @@ function visibleWords(source, max = 12) {
 
 // apps/web/src/checkers/changed-hints.ts
 var MAX_FILES_READ = 10;
-var MAX_BYTES2 = 2e5;
+var MAX_BYTES3 = 2e5;
 var MAX_WORDS = 12;
 async function collectChanged(deps) {
   const paths = await changedPaths(deps, "HEAD");
   if (paths === null) return null;
   const files = appFiles(paths);
   const pages = likelyPages(files);
-  const words2 = [];
+  const words3 = [];
   for (const f of files.filter(isMarkupFile).slice(0, MAX_FILES_READ)) {
     const text = await deps.readText(f);
-    if (text === null || text.length > MAX_BYTES2) continue;
-    for (const w2 of visibleWords(text)) if (!words2.includes(w2)) words2.push(w2);
+    if (text === null || text.length > MAX_BYTES3) continue;
+    for (const w2 of visibleWords(text)) if (!words3.includes(w2)) words3.push(w2);
   }
-  return { files, pages, words: words2.slice(0, MAX_WORDS), first: [...new Set(pages.flat())] };
+  return { files, pages, words: words3.slice(0, MAX_WORDS), first: [...new Set(pages.flat())] };
 }
 
 // apps/web/builtins.json
@@ -3148,7 +3933,7 @@ function changedPagesClaim(changed) {
 }
 async function runWebCheck(input) {
   const text = input.text ?? "";
-  const { claims: said, unmatched } = extractClaims(text, "web", input.library);
+  const { claims: said2, unmatched } = extractClaims(text, "web", input.library);
   const saved = await loadSaved();
   let up = null;
   const appAnswers = async () => {
@@ -3156,17 +3941,17 @@ async function runWebCheck(input) {
     return up;
   };
   const rerun = [];
-  for (const c of savedToClaims(saved, "web", said)) if (!isBrowserClaim(c) || await appAnswers()) rerun.push(c);
+  for (const c of savedToClaims(saved, "web", said2)) if (!isBrowserClaim(c) || await appAnswers()) rerun.push(c);
   const own = [];
   let first = [];
-  if (said.length + unmatched.length > 0 || saysDone(text)) {
+  if (said2.length + unmatched.length > 0 || saysDone(text)) {
     const changed = await (input.changed ?? (() => collectChanged(realDeps())))().catch(() => null);
     if (changed && changed.files.length > 0 && (changed.pages.length > 0 || changed.words.length > 0) && await appAnswers()) {
       own.push(changedPagesClaim(changed));
       first = changed.first;
     }
   }
-  const claims = [...said, ...unmatchedToClaims(unmatched, "web"), ...rerun, ...own].map((c) => withTestCommand(c, input.testCommand ?? null));
+  const claims = [...said2, ...unmatchedToClaims(unmatched, "web"), ...rerun, ...own].map((c) => withTestCommand(c, input.testCommand ?? null));
   try {
     await input.onClaims?.(claims.filter((c) => c.source !== "tinkr"));
   } catch {
@@ -3197,13 +3982,14 @@ async function runWebCheck(input) {
 
 // packages/cli/src/bot-gate.ts
 import { createHash } from "node:crypto";
-import { readdir as readdir2, readFile as readFile10, stat, mkdir as mkdir10, writeFile as writeFile7 } from "node:fs/promises";
-import path12 from "node:path";
+import { readdir as readdir3, readFile as readFile11, stat as stat2, mkdir as mkdir10, writeFile as writeFile7 } from "node:fs/promises";
+import path14 from "node:path";
 var BOT_DIR = ".tinkr/bot-state";
 var BOT_SEEN = ".tinkr/bot-seen.json";
-var MAX_FILES = 200;
+var LOG_SEEN = ".tinkr/bot-log-seen.json";
+var MAX_FILES2 = 200;
 function shouldRunBot(i) {
-  if (i.messageHasBotClaim) return true;
+  if (i.messageHasBotClaim || i.logChanged === true) return true;
   if (!i.folderExists) return false;
   return i.lastSignature !== null && i.signature !== i.lastSignature;
 }
@@ -3213,25 +3999,25 @@ function signatureOf2(files) {
 }
 async function listFiles(dir, base = dir) {
   const out = [];
-  for (const entry of await readdir2(dir, { withFileTypes: true }).catch(() => [])) {
-    if (out.length >= MAX_FILES) break;
-    const full = path12.join(dir, entry.name);
+  for (const entry of await readdir3(dir, { withFileTypes: true }).catch(() => [])) {
+    if (out.length >= MAX_FILES2) break;
+    const full = path14.join(dir, entry.name);
     if (entry.isDirectory()) out.push(...await listFiles(full, base));
     else {
-      const s = await stat(full).catch(() => null);
-      if (s) out.push({ name: path12.relative(base, full), size: s.size, mtimeMs: s.mtimeMs });
+      const s = await stat2(full).catch(() => null);
+      if (s) out.push({ name: path14.relative(base, full), size: s.size, mtimeMs: s.mtimeMs });
     }
   }
-  return out.slice(0, MAX_FILES);
+  return out.slice(0, MAX_FILES2);
 }
 async function readBotFolder(dir = BOT_DIR) {
-  const s = await stat(dir).catch(() => null);
+  const s = await stat2(dir).catch(() => null);
   if (!s?.isDirectory()) return { folderExists: false, signature: "" };
   return { folderExists: true, signature: signatureOf2(await listFiles(dir)) };
 }
 async function readLastSignature(file = BOT_SEEN) {
   try {
-    const j = JSON.parse(await readFile10(file, "utf-8"));
+    const j = JSON.parse(await readFile11(file, "utf-8"));
     return typeof j.signature === "string" ? j.signature : null;
   } catch {
     return null;
@@ -3239,10 +4025,16 @@ async function readLastSignature(file = BOT_SEEN) {
 }
 async function writeLastSignature(signature, file = BOT_SEEN) {
   try {
-    await mkdir10(path12.dirname(file), { recursive: true });
+    await mkdir10(path14.dirname(file), { recursive: true });
     await writeFile7(file, JSON.stringify({ signature }) + "\n", "utf-8");
   } catch {
   }
+}
+async function readLogChange(files, seenFile = LOG_SEEN) {
+  const own = files.filter((f) => !f.file.split(path14.sep).join("/").startsWith(`${BOT_DIR}/`));
+  if (own.length === 0) return { signature: "", changed: false };
+  const signature = signatureOf2(own.map((f) => ({ name: f.file, size: f.size, mtimeMs: f.mtimeMs })));
+  return { signature, changed: signature !== await readLastSignature(seenFile) };
 }
 
 // packages/cli/src/engine.ts
@@ -3265,8 +4057,11 @@ async function runChecks(input) {
   const saved = await loadSaved();
   const botLibrary = parseLibrary(checks_default);
   const folder = await readBotFolder();
+  const botLog = await findBotLog(process.cwd(), input.config.bot?.log).catch(() => null);
+  const logs = await readLogChange(botLog?.files ?? []);
   const botRuns = shouldRunBot({
     ...folder,
+    logChanged: logs.changed,
     lastSignature: await readLastSignature(),
     messageHasBotClaim: hasText && extractClaims(input.text, "bot", botLibrary).claims.length > 0
   });
@@ -3276,12 +4071,12 @@ async function runChecks(input) {
   }
   await mkdir11(".tinkr/evidence", { recursive: true });
   for (const f of ["results-web.json", "results-bot.json", "handback-web.txt", "handback-bot.txt"]) {
-    await rm2(path13.join(".tinkr", f), { force: true });
+    await rm2(path15.join(".tinkr", f), { force: true });
   }
   process.env.TINKR_WEB_URL = input.appUrl ?? input.config.appUrl;
   let library;
   try {
-    library = existsSync3(LIBRARY_PATH) ? await loadLibrary(LIBRARY_PATH) : [];
+    library = existsSync4(LIBRARY_PATH) ? await loadLibrary(LIBRARY_PATH) : [];
   } catch (e) {
     throw new Error(`${LIBRARY_PATH} has a problem: ${e.message}`);
   }
@@ -3294,23 +4089,24 @@ async function runChecks(input) {
     text: hasText ? input.text : null,
     source: input.source,
     testCommand: input.config.testCommand,
-    onClaims: (said) => {
-      if (said.length > 0) void recordChecking(said);
+    onClaims: (said2) => {
+      if (said2.length > 0) void recordChecking(said2);
     }
   });
   claims.push(...web.claims);
   results.push(...web.results);
   parts.push({ title: "Web app", handback: web.handback });
   if (folder.folderExists) await writeLastSignature(folder.signature);
+  if (logs.signature) await writeLastSignature(logs.signature, LOG_SEEN);
   if (botRuns) {
-    const bot = await runBotCheck(botLibrary, (said) => void recordChecking([...web.claims, ...said]), hasText ? input.text : null);
+    const bot = await runBotCheck(botLibrary, (said2) => void recordChecking([...web.claims, ...said2]), hasText ? input.text : null, { log: input.config.bot?.log });
     claims.push(...bot.claims);
     results.push(...bot.results);
     parts.push({ title: "Bot", handback: bot.handback });
   }
   const byId = new Map(claims.map((c) => [c.id, c]));
   const problems = results.filter((r) => r.verdict === "FAIL" || r.verdict === "MISLEADING").map((r) => {
-    const clue = r.evidence.find((e) => e.kind === "clue");
+    const clue2 = r.evidence.find((e) => e.kind === "clue");
     const own = byId.get(r.claimId)?.source === "tinkr";
     return {
       claimId: r.claimId,
@@ -3318,7 +4114,7 @@ async function runChecks(input) {
       // Tinkr's own check has no AI sentence to quote: it says what it saw instead.
       quote: own ? r.reason : byId.get(r.claimId)?.plain ?? r.claimId,
       ...own ? { own: true } : {},
-      ...clue?.kind === "clue" ? { clue: clue.text } : {}
+      ...clue2?.kind === "clue" ? { clue: clue2.text } : {}
     };
   });
   const handback = combineHandbacks(parts, problems.length);
@@ -3326,10 +4122,10 @@ async function runChecks(input) {
   let reportWritten = false;
   let files = [];
   try {
-    const names = (await readdir3(".tinkr")).filter((n) => /^results-.+\.json$/.test(n)).sort();
-    files = await Promise.all(names.map((n) => readResults(path13.join(".tinkr", n))));
+    const names = (await readdir4(".tinkr")).filter((n) => /^results-.+\.json$/.test(n)).sort();
+    files = await Promise.all(names.map((n) => readResults(path15.join(".tinkr", n))));
     const url = input.appUrl ?? input.config.appUrl;
-    await writeReport(files, { project: path13.basename(process.cwd()), appUrl: url.replace(/^https?:\/\//, ""), fixing: input.fixing }, ".tinkr");
+    await writeReport(files, { project: path15.basename(process.cwd()), appUrl: url.replace(/^https?:\/\//, ""), fixing: input.fixing }, ".tinkr");
     reportWritten = true;
   } catch {
   }
@@ -3355,7 +4151,7 @@ async function runChecks(input) {
 
 // packages/cli/src/tools.ts
 import { accessSync, constants } from "node:fs";
-import path14 from "node:path";
+import path16 from "node:path";
 var TOOL_NAMES = ["kiro", "claude", "codex", "gemini"];
 var AGENT_NAME = { kiro: "Kiro", claude: "Claude", codex: "Codex", gemini: "Gemini" };
 var HOOK_NAME = "Tinkr checks the agent's claims";
@@ -3370,7 +4166,7 @@ function hookCommand(tool, prefix = NPX_PREFIX) {
 function isTinkrCommand(command) {
   return typeof command === "string" && /\btinkr(?:\.mjs)?["']?\s+hook\s+(?:kiro|claude|codex|gemini)\b/.test(command);
 }
-var isObject = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+var isObject2 = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
 var kiro = {
   name: "kiro",
   hookFile: ".kiro/hooks/tinkr.json",
@@ -3379,7 +4175,7 @@ var kiro = {
   binary: "kiro-cli",
   install(file, command) {
     const all = Array.isArray(file.hooks) ? file.hooks : [];
-    const isOurs = (h) => isObject(h) && isObject(h.action) && isTinkrCommand(h.action.command);
+    const isOurs = (h) => isObject2(h) && isObject2(h.action) && isTinkrCommand(h.action.command);
     const entry = { name: HOOK_NAME, trigger: "Stop", timeout: TIMEOUT_SECONDS, action: { type: "command", command } };
     const mine = all.filter(isOurs);
     if (mine.length === 1 && JSON.stringify(mine[0]) === JSON.stringify(entry)) return file;
@@ -3388,22 +4184,22 @@ var kiro = {
   },
   remove(file) {
     if (!Array.isArray(file.hooks)) return file;
-    const rest = file.hooks.filter((h) => !isTinkrCommand(isObject(h) && isObject(h.action) ? h.action.command : void 0));
+    const rest = file.hooks.filter((h) => !isTinkrCommand(isObject2(h) && isObject2(h.action) ? h.action.command : void 0));
     if (rest.length === 0 && Object.keys(file).every((k) => k === "version" || k === "hooks")) return null;
     return { ...file, hooks: rest };
   }
 };
 function groupedHooks(name, hookFile, folder, event, entry, extra) {
   const strip = (file) => {
-    const hooks = isObject(file.hooks) ? file.hooks : {};
+    const hooks = isObject2(file.hooks) ? file.hooks : {};
     const groups = Array.isArray(hooks[event]) ? hooks[event] : [];
     const kept = [];
     for (const g of groups) {
-      if (!isObject(g) || !Array.isArray(g.hooks)) {
+      if (!isObject2(g) || !Array.isArray(g.hooks)) {
         kept.push(g);
         continue;
       }
-      const inner = g.hooks.filter((h) => !(isObject(h) && isTinkrCommand(h.command)));
+      const inner = g.hooks.filter((h) => !(isObject2(h) && isTinkrCommand(h.command)));
       if (inner.length > 0) kept.push({ ...g, hooks: inner });
     }
     return { groups: kept };
@@ -3414,15 +4210,15 @@ function groupedHooks(name, hookFile, folder, event, entry, extra) {
     folder,
     ...extra,
     install(file, command) {
-      const existing = (isObject(file.hooks) && Array.isArray(file.hooks[event]) ? file.hooks[event] : []).flatMap((g) => isObject(g) && Array.isArray(g.hooks) ? g.hooks : []).filter((h) => isObject(h) && isTinkrCommand(h.command));
+      const existing = (isObject2(file.hooks) && Array.isArray(file.hooks[event]) ? file.hooks[event] : []).flatMap((g) => isObject2(g) && Array.isArray(g.hooks) ? g.hooks : []).filter((h) => isObject2(h) && isTinkrCommand(h.command));
       if (existing.length === 1 && JSON.stringify(existing[0]) === JSON.stringify(entry(command))) return file;
       const { groups } = strip(file);
-      const hooks = isObject(file.hooks) ? file.hooks : {};
+      const hooks = isObject2(file.hooks) ? file.hooks : {};
       return { ...file, hooks: { ...hooks, [event]: [...groups, { hooks: [entry(command)] }] } };
     },
     remove(file) {
       const { groups } = strip(file);
-      const hooks = { ...isObject(file.hooks) ? file.hooks : {} };
+      const hooks = { ...isObject2(file.hooks) ? file.hooks : {} };
       if (groups.length > 0) hooks[event] = groups;
       else delete hooks[event];
       const next = { ...file };
@@ -3459,10 +4255,10 @@ var gemini = groupedHooks(
 var TOOL_DEFS = { kiro, claude, codex, gemini };
 function onPath(bin, env = process.env) {
   const exts = process.platform === "win32" ? (env.PATHEXT ?? ".EXE;.CMD;.BAT").split(";") : [""];
-  for (const dir of (env.PATH ?? "").split(path14.delimiter).filter(Boolean)) {
+  for (const dir of (env.PATH ?? "").split(path16.delimiter).filter(Boolean)) {
     for (const ext of exts) {
       try {
-        accessSync(path14.join(dir, bin + ext), constants.X_OK);
+        accessSync(path16.join(dir, bin + ext), constants.X_OK);
         return true;
       } catch {
       }
@@ -3473,7 +4269,7 @@ function onPath(bin, env = process.env) {
 function detectTools(deps) {
   return TOOL_NAMES.filter((name) => {
     const t = TOOL_DEFS[name];
-    return deps.exists(path14.join(deps.cwd, t.folder)) || t.binary !== null && deps.which(t.binary) || t.homeFolder !== void 0 && deps.exists(path14.join(deps.home, t.homeFolder));
+    return deps.exists(path16.join(deps.cwd, t.folder)) || t.binary !== null && deps.which(t.binary) || t.homeFolder !== void 0 && deps.exists(path16.join(deps.home, t.homeFolder));
   });
 }
 
@@ -3506,18 +4302,18 @@ async function runCheck(opts) {
 
 // packages/cli/src/companion.ts
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync as existsSync4 } from "node:fs";
-import { mkdir as mkdir13, readFile as readFile11, rm as rm3, writeFile as writeFile10 } from "node:fs/promises";
-import path15 from "node:path";
+import { existsSync as existsSync5 } from "node:fs";
+import { mkdir as mkdir13, readFile as readFile12, rm as rm3, writeFile as writeFile10 } from "node:fs/promises";
+import path17 from "node:path";
 import { fileURLToPath } from "node:url";
 var ELECTRON = "electron@33.2.1";
 var PID_PATH = ".tinkr/companion.pid";
 var COMMAND = "npx github:Vrinda072/tinkr companion";
 function findMain(from = import.meta.url) {
-  const here = path15.dirname(fileURLToPath(from));
+  const here = path17.dirname(fileURLToPath(from));
   for (const rel of ["../packages/companion/main.cjs", "../../companion/main.cjs"]) {
-    const file = path15.resolve(here, rel);
-    if (existsSync4(file)) return file;
+    const file = path17.resolve(here, rel);
+    if (existsSync5(file)) return file;
   }
   return null;
 }
@@ -3559,7 +4355,7 @@ function defaultKill(pid, group) {
 var looksLikeCompanion = (command) => command === null || /electron|npx|npm exec|tinkr/i.test(command);
 async function readPid(cwd) {
   try {
-    const n = Number.parseInt((await readFile11(path15.join(cwd, PID_PATH), "utf-8")).trim(), 10);
+    const n = Number.parseInt((await readFile12(path17.join(cwd, PID_PATH), "utf-8")).trim(), 10);
     return Number.isInteger(n) && n > 1 ? n : null;
   } catch {
     return null;
@@ -3569,7 +4365,7 @@ async function runningPid(cwd, deps = {}) {
   const pid = await readPid(cwd);
   if (pid === null) return null;
   if ((deps.isAlive ?? defaultAlive)(pid) && looksLikeCompanion((deps.commandOf ?? defaultCommandOf)(pid))) return pid;
-  await rm3(path15.join(cwd, PID_PATH), { force: true });
+  await rm3(path17.join(cwd, PID_PATH), { force: true });
   return null;
 }
 async function startCompanion(cwd, deps = {}) {
@@ -3586,8 +4382,8 @@ async function startCompanion(cwd, deps = {}) {
     pid = void 0;
   }
   if (pid === void 0) return { started: false, line: "Couldn't start the companion. Is Node's npx on your PATH?" };
-  await mkdir13(path15.join(cwd, ".tinkr"), { recursive: true });
-  await writeFile10(path15.join(cwd, PID_PATH), `${pid}
+  await mkdir13(path17.join(cwd, ".tinkr"), { recursive: true });
+  await writeFile10(path17.join(cwd, PID_PATH), `${pid}
 `, "utf-8");
   return {
     started: true,
@@ -3600,10 +4396,10 @@ async function stopCompanion(cwd, deps = {}) {
   try {
     (deps.kill ?? defaultKill)(pid, true);
   } catch {
-    await rm3(path15.join(cwd, PID_PATH), { force: true });
+    await rm3(path17.join(cwd, PID_PATH), { force: true });
     return "The Tinkr companion had already stopped.";
   }
-  await rm3(path15.join(cwd, PID_PATH), { force: true });
+  await rm3(path17.join(cwd, PID_PATH), { force: true });
   return "Stopped the Tinkr companion.";
 }
 function ensureCompanion(cwd, deps = {}) {
@@ -3649,14 +4445,14 @@ If Chromium is missing, run: npx playwright install chromium
 `;
 
 // packages/cli/src/hook.ts
-import { existsSync as existsSync5, statSync } from "node:fs";
-import { mkdir as mkdir14, readFile as readFile12, writeFile as writeFile11 } from "node:fs/promises";
+import { existsSync as existsSync6, statSync } from "node:fs";
+import { mkdir as mkdir14, readFile as readFile13, writeFile as writeFile11 } from "node:fs/promises";
 
 // packages/cli/src/adapters.ts
-var isObject2 = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
+var isObject3 = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
 var str = (v) => typeof v === "string" && v.trim() !== "" ? v : null;
 function parseInput(tool, raw) {
-  const j = isObject2(raw) ? raw : {};
+  const j = isObject3(raw) ? raw : {};
   const base = { cwd: str(j.cwd), stopHookActive: j.stop_hook_active === true };
   switch (tool) {
     case "kiro":
@@ -3692,7 +4488,7 @@ function respond(tool, decision) {
 var ATTEMPTS_PATH = ".tinkr/hook-attempts.json";
 async function readAttempts() {
   try {
-    const j = JSON.parse(await readFile12(ATTEMPTS_PATH, "utf-8"));
+    const j = JSON.parse(await readFile13(ATTEMPTS_PATH, "utf-8"));
     return {
       attempts: Number.isInteger(j.attempts) && j.attempts >= 0 ? j.attempts : 0,
       signature: typeof j.signature === "string" ? j.signature : ""
@@ -3715,7 +4511,7 @@ async function runHook(tool, deps) {
       raw = {};
     }
     const input = parseInput(tool, raw);
-    const dir = input.cwd !== null && existsSync5(input.cwd) && statSync(input.cwd).isDirectory() ? input.cwd : deps.cwd;
+    const dir = input.cwd !== null && existsSync6(input.cwd) && statSync(input.cwd).isDirectory() ? input.cwd : deps.cwd;
     process.chdir(dir);
     let message = input.message;
     let source = `the ${AGENT_NAME[tool]} message`;
@@ -3769,9 +4565,9 @@ ${INSTRUCTIONS}` });
 }
 
 // packages/cli/src/init.ts
-import { existsSync as existsSync6 } from "node:fs";
-import { mkdir as mkdir15, readFile as readFile13, rm as rm4, rmdir, writeFile as writeFile12 } from "node:fs/promises";
-import path16 from "node:path";
+import { existsSync as existsSync7 } from "node:fs";
+import { mkdir as mkdir15, readFile as readFile14, rm as rm4, rmdir, writeFile as writeFile12 } from "node:fs/promises";
+import path18 from "node:path";
 
 // packages/cli/src/embedded.ts
 var SKILL_MD = '---\nname: tinkr\ndescription: Use before telling the user a feature works, is fixed or tests pass. Runs Tinkr to check the claim on the live app.\n---\n\n# Tinkr: check before you say it\'s done\n\nTinkr is an independent check. It reads your final summary, tries each thing you said you did on the\nlive app (a real browser on localhost) and runs the tests. Plain code decides, not an AI, so its\nresult outranks your own belief.\n\n## When to use it\n\nBefore you tell the user that a feature works, a bug is fixed or the tests pass.\n\n## Steps\n\n1. Write your final summary to a file, one claim per sentence (for example "New tasks now survive a\n   refresh."). Sentences with "I\'ll", "should", "if" or a negation are not checked.\n2. Run: `npx --yes github:Vrinda072/tinkr check --message <that file>`\n3. Read `.tinkr/handback.txt`.\n   - `Tinkr found 0 problems.`: say so in one line. A "Couldn\'t check" note is not a pass; say so plainly.\n   - Problems listed: they are true. Fix the app\'s real behaviour so each claim becomes true.\n4. Run the check again. Repeat until there are 0 problems, or tell the user what is still failing.\n5. Finish with one plain sentence on what you changed.\n\n## Never\n\n- Edit `tinkr/checks.json`, Tinkr\'s files or any test to make a claim pass.\n- Skip, weaken or delete a test. Tinkr reports that as Misleading.\n- Say a feature is done before Tinkr shows 0 problems for it.\n\nThe report is at `.tinkr/report.html` (`npx --yes github:Vrinda072/tinkr report` opens it).\n';
@@ -3856,14 +4652,14 @@ A \`TESTS\` check runs a command, like \`{ "type": "TESTS", "command": "npm test
 var GITIGNORE_LINE = ".tinkr/";
 async function readText2(file) {
   try {
-    return await readFile13(file, "utf-8");
+    return await readFile14(file, "utf-8");
   } catch {
     return null;
   }
 }
 async function writeIfChanged(file, content) {
   if (await readText2(file) === content) return false;
-  await mkdir15(path16.dirname(file), { recursive: true });
+  await mkdir15(path18.dirname(file), { recursive: true });
   await writeFile12(file, content, "utf-8");
   return true;
 }
@@ -3884,21 +4680,21 @@ async function runInit(opts) {
   const lines = [];
   const which = opts.which ?? ((b) => onPath(b));
   const config = detectConfig(await readPackageJson(cwd));
-  if (existsSync6(path16.join(cwd, CONFIG_PATH))) {
+  if (existsSync7(path18.join(cwd, CONFIG_PATH))) {
     lines.push(`${CONFIG_PATH}: kept as it is`);
   } else {
     await writeConfig(cwd, { ...config, companion: true });
     lines.push(`${CONFIG_PATH}: created (app ${config.appUrl}, tests ${config.testCommand ?? "none found"})`);
   }
-  const checksFile = path16.join(cwd, "tinkr/checks.json");
-  if (existsSync6(checksFile)) lines.push("tinkr/checks.json: kept as it is");
+  const checksFile = path18.join(cwd, "tinkr/checks.json");
+  if (existsSync7(checksFile)) lines.push("tinkr/checks.json: kept as it is");
   else {
     await writeIfChanged(checksFile, seedChecks(config));
     lines.push("tinkr/checks.json: created with examples");
   }
-  const readmeFile = path16.join(cwd, "tinkr/README.md");
-  if (!existsSync6(readmeFile)) await writeIfChanged(readmeFile, SEED_README);
-  const ignoreFile = path16.join(cwd, ".gitignore");
+  const readmeFile = path18.join(cwd, "tinkr/README.md");
+  if (!existsSync7(readmeFile)) await writeIfChanged(readmeFile, SEED_README);
+  const ignoreFile = path18.join(cwd, ".gitignore");
   const ignore = await readText2(ignoreFile);
   if (ignore === null || !ignore.split(/\r?\n/).some((l) => l.trim() === GITIGNORE_LINE || l.trim() === ".tinkr")) {
     const base = ignore === null ? "" : ignore.endsWith("\n") || ignore === "" ? ignore : ignore + "\n";
@@ -3909,7 +4705,7 @@ async function runInit(opts) {
   let tools = opts.tools;
   let detectedNote = "";
   if (!tools || tools.length === 0) {
-    const found = detectTools({ cwd, home: opts.home, which, exists: existsSync6 });
+    const found = detectTools({ cwd, home: opts.home, which, exists: existsSync7 });
     tools = found.length > 0 ? found : [...TOOL_NAMES];
     detectedNote = found.length > 0 ? "" : "no AI tool found, so all four are set up";
   }
@@ -3917,7 +4713,7 @@ async function runInit(opts) {
   for (const name of TOOL_NAMES.filter((n) => tools.includes(n))) {
     const def = TOOL_DEFS[name];
     const label = AGENT_NAME[name];
-    const hookPath = path16.join(cwd, def.hookFile);
+    const hookPath = path18.join(cwd, def.hookFile);
     const parsed = await readJsonFile(hookPath);
     if (!parsed.ok) {
       lines.push(`${label}: left alone, ${def.hookFile} is not valid JSON. Fix it and run init again.`);
@@ -3925,7 +4721,7 @@ async function runInit(opts) {
     }
     const next = def.install(parsed.json ?? {}, hookCommand(name, opts.commandPrefix));
     const hookChanged = await writeIfChanged(hookPath, asJson(next));
-    const skillChanged = await writeIfChanged(path16.join(cwd, def.skillFile), SKILL_MD);
+    const skillChanged = await writeIfChanged(path18.join(cwd, def.skillFile), SKILL_MD);
     const where = `${def.hookFile} and ${def.skillFile}`;
     lines.push(
       hookChanged || skillChanged ? `${label}: added the ${name === "gemini" ? "AfterAgent" : "Stop"} hook and the skill (${where})` : `${label}: already set up (${where})`
@@ -3940,7 +4736,7 @@ async function runUninstall(cwd) {
   const lines = [];
   for (const name of TOOL_NAMES) {
     const def = TOOL_DEFS[name];
-    const hookPath = path16.join(cwd, def.hookFile);
+    const hookPath = path18.join(cwd, def.hookFile);
     const parsed = await readJsonFile(hookPath);
     if (!parsed.ok || parsed.json === null) continue;
     const before = asJson(parsed.json);
@@ -3958,11 +4754,11 @@ async function runUninstall(cwd) {
     const file = TOOL_DEFS[name].skillFile;
     if (seen.has(file)) continue;
     seen.add(file);
-    const full = path16.join(cwd, file);
+    const full = path18.join(cwd, file);
     const text = await readText2(full);
     if (text === null || !/^---\s*\nname:\s*tinkr\s*\n/.test(text)) continue;
     await rm4(full, { force: true });
-    await rmdir(path16.dirname(full)).catch(() => void 0);
+    await rmdir(path18.dirname(full)).catch(() => void 0);
     lines.push(`removed ${file}`);
   }
   if (lines.length === 0) lines.push("Nothing to remove: Tinkr's hooks and skill files were not found.");
@@ -3972,16 +4768,16 @@ async function runUninstall(cwd) {
 
 // packages/cli/src/report-cmd.ts
 import { spawn as spawn2 } from "node:child_process";
-import { existsSync as existsSync7 } from "node:fs";
-import path17 from "node:path";
+import { existsSync as existsSync8 } from "node:fs";
+import path19 from "node:path";
 function openCommand(platform, file) {
   if (platform === "darwin") return { file: "open", args: [file] };
   if (platform === "win32") return { file: "cmd", args: ["/c", "start", "", file] };
   return { file: "xdg-open", args: [file] };
 }
 function runReport(cwd) {
-  const file = path17.resolve(cwd, REPORT_PATH);
-  if (!existsSync7(file)) return { ok: false, line: `No report yet (${REPORT_PATH}). Run: tinkr check` };
+  const file = path19.resolve(cwd, REPORT_PATH);
+  if (!existsSync8(file)) return { ok: false, line: `No report yet (${REPORT_PATH}). Run: tinkr check` };
   const cmd = openCommand(process.platform, file);
   try {
     const child = spawn2(cmd.file, cmd.args, { detached: true, stdio: "ignore" });

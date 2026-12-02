@@ -8,6 +8,7 @@ import path from "node:path";
 
 export const BOT_DIR = ".tinkr/bot-state";
 export const BOT_SEEN = ".tinkr/bot-seen.json";
+export const LOG_SEEN = ".tinkr/bot-log-seen.json";
 const MAX_FILES = 200;
 
 export interface GateInput {
@@ -18,10 +19,12 @@ export interface GateInput {
   lastSignature: string | null;
   /** The AI's message makes a claim about the bot. */
   messageHasBotClaim: boolean;
+  /** An assistant log outside the state folder is new or changed since the last check (see readBotLogs). */
+  logChanged?: boolean;
 }
 
 export function shouldRunBot(i: GateInput): boolean {
-  if (i.messageHasBotClaim) return true;
+  if (i.messageHasBotClaim || i.logChanged === true) return true;
   if (!i.folderExists) return false;
   // The first time Tinkr sees a folder it only notes it down: nothing proves anyone is working on it yet.
   return i.lastSignature !== null && i.signature !== i.lastSignature;
@@ -69,4 +72,16 @@ export async function writeLastSignature(signature: string, file = BOT_SEEN): Pr
   } catch {
     // Remembering is a bonus; failing to means the bot is simply checked again next time.
   }
+}
+
+/**
+ * The assistant's own logs (logs/, transcripts/, a configured path) are different from the state folder: nobody
+ * writes them for Tinkr, so a log Tinkr has not seen yet is worth reading. Files inside the state folder follow
+ * the folder rule above. Returns the fingerprint of the logs and whether it differs from the last check.
+ */
+export async function readLogChange(files: readonly { file: string; size: number; mtimeMs: number }[], seenFile = LOG_SEEN): Promise<{ signature: string; changed: boolean }> {
+  const own = files.filter((f) => !f.file.split(path.sep).join("/").startsWith(`${BOT_DIR}/`));
+  if (own.length === 0) return { signature: "", changed: false };
+  const signature = signatureOf(own.map((f) => ({ name: f.file, size: f.size, mtimeMs: f.mtimeMs })));
+  return { signature, changed: signature !== (await readLastSignature(seenFile)) };
 }

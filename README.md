@@ -29,10 +29,16 @@ How it decides: an LLM *compiles* claims into steps, the ghosts *observe* with d
 browser checks, and plain code *judges*. Tinkr never says "true" about something it didn't
 test; it says "couldn't check" and why.
 
-Built on one engine (Kiroween 2026, Skeleton Crew):
+Built on one engine (Kiroween 2026, Skeleton Crew): one shared verifier and two separate apps.
 
-- **Tinkr for apps** (`apps/web`): checks what your AI built in your web app.
-- **Tinkr for bots** (`apps/bot`): checks what your AI assistant actually did, not what it said.
+- **Tinkr for apps** (`apps/web`) is for coding agents. When your AI says it built or fixed something in your web
+  app, Tinkr opens the live app and tries it.
+- **Tinkr for bots** (`apps/bot`) is for AI assistants. When an assistant says "I sent the email", "I moved your
+  reminder to Friday" or "I booked the table for 7pm", Tinkr reads the assistant's own log of what it did and compares.
+  It tells you if the assistant never made the call, if the call failed, or if it saved Thursday after saying Friday.
+  There is nothing to set up. Tinkr finds logs in OpenAI, Anthropic or plain JSONL format under `logs/`, `.logs/`,
+  `transcripts/` or `.tinkr/bot-state/`, or at the path you put in `tinkr/config.json` as `"bot": { "log": "chats/*.jsonl" }`.
+  With no log it stays quiet. It says True only for what the log shows.
 
 ## Install
 

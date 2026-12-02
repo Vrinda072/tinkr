@@ -284,3 +284,12 @@ Record outside help here for the submission write-up.
   is shared by "the app loads" and "find and try", and a new quiet built-in, "pages your AI changed still load",
   speaks only when a changed page is really broken. Alerts and pop-outs stay for FAIL and MISLEADING only. Report
   sentence fixed ("One of the 3 things it said isn’t true.").
+- Dec 2, Kiro run 29 (spec `.kiro/specs/bot-anywhere/`): app 2 (Tinkr for AI assistants) works on
+  any real assistant with no setup. It reads the assistant's recorded tool calls (OpenAI, Anthropic
+  or a plain JSONL log, found in logs/ or transcripts/ or set in config) and checks "I sent / booked
+  / moved ..." against them: no matching call, a failed call, or a different saved value is False.
+  Also: sentences joined by "and" are split so a check only ever covers the part it matched.
+  Claude Code reran tests and typecheck. Known follow-up: a claim with both an action and a value
+  shows two verdicts; it should show one.
+- Dec 2, Claude Code: website mockup (`design/mockups/website.html`) in the island style; the live
+  island is the interactive hero (Make the AI fib, Meet the crew, Open the roof, Fix everything).
