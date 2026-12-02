@@ -263,3 +263,8 @@ Record outside help here for the submission write-up.
   tray menu, click-through except on the crew, auto-start from the hook. Claude Code reran tests
   and typecheck. The builder then asked for a tiny island in a corner instead of crew walking along
   the bottom; that change follows in the next run.
+- Dec 2, Kiro run 26: the companion becomes a tiny version of the island in the bottom-right corner
+  (200 x 200, draggable). Only the crew member who found a problem comes out of the island with a
+  speech bubble and "Show me"; several problems page "1 of 3". Clicking the island opens it with
+  the whole crew around it. Claude Code reran tests and typecheck, then started it on the
+  builder's screen.

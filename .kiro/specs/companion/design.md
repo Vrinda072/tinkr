@@ -11,13 +11,13 @@ packages/companion/
   main.cjs                        Electron entry; loads src/app.js, hands it `require("electron")`
   preload.cjs                     contextBridge: onStatus, onFiles, setInteractive, openReport, ...
   src/state.js                    pure state machine (tested)
-  src/paths.js                    pure: ignore rules, window bounds (tested)
+  src/paths.js                    pure: ignore rules, window sizes and bounds, drag (tested)
+  src/settings.js                 pure: the saved island position (tested)
+  src/layout.js                   pure: where the island and crew go per size (tested)
   src/watch.js                    debouncer (injected timers) + recursive fs.watch glue
   src/icon.js                     gold star PNG drawn at runtime (tested)
-  src/app.js                      window, tray, IPC, status + file watching
-  renderer/index.html, boot.js    page, import map, fonts, bubble CSS
-  renderer/crew.js                builder functions copied from template.html
-  renderer/main.js                scene loop, hit testing, bubbles, sound
+  src/app.js                      window, tray, IPC, drag, settings, status + file watching
+  renderer/                       the island and crew (see "Renderer")
 ```
 
 ## Status file
@@ -38,41 +38,73 @@ A hook that lets the agent stop with problems left calls `setFixing(false)` on t
 
 State is a plain object; every function returns a new one. Time is an argument.
 
+Modes: `quiet`, `watching`, `checking`, `alert`, `open`, `allGood`. While `open`, `after` holds the mode to go
+back to, and status and file events update `after` instead of `mode`.
+
 | Event | Effect |
 |---|---|
-| `onStatus(s, status, now, {initial})` | `checking`: mode checking, clear results, problems and queue. `done`: mode done, queue = one line per result then the summary, problems = crew with false or misleading. Duplicate (`phase`+`at`) ignored. `initial` loads a recent `done` silently (problems only). |
-| `onFiles(s, now)` | Not while checking. Mode watching until `now+8000`; says "Your AI is working..." only when a burst starts. |
-| `onClick(s, who, now)` | Speaks the member's latest finding or idle line for 4s and waves. |
-| `tick(s, now, {hovering})` | Ends watching, advances the queue (3.5s per line), schedules problem reminders, ends celebration, times out checking. A bubble with "Show me" is held while hovered. |
-| `view(s, now)` | What to draw: bubbles, who has "!", who has a check, who hops, who gathers, who waves. |
+| `onStatus(s, status, now, {initial})` | `checking`: clear results and problems, mode checking. `done`: `problems` = one entry per crew member with a false or misleading result (their `bubble`); any problem gives `alert` (page 0, auto on, pop cue); all true gives `allGood` (5s, burst, chime cue); otherwise `quiet`. Duplicate (`phase`+`at`) ignored. `initial` loads a recent `done` silently: problems give `alert` with `dismissed`, so only the island "!" shows. |
+| `onFiles(s, now)` | Not while checking. Sets `watchUntil` (8s). From quiet or allGood the mode becomes `watching`; in alert or open only the star pulse changes. |
+| `onIslandClick(s, now)` | In alert with the character sent away: bring them back (auto paging off). In alert with someone out: nothing. Otherwise: `open`. |
+| `onClose(s, now)` | Alert: send the character back (`dismissed`, island "!"). Open: back to `after`. Escape and both close buttons use it. |
+| `onPage(s, delta, now)` | Alert only: previous or next problem, clamped, stops automatic paging. |
+| `onClick(s, who, now)` | Open only: a bubble with their problem, finding or idle line for 4s. |
+| `tick(s, now, {hovering})` | Ends watching and allGood, pages automatically every 5s (the last one stays), times out checking after 5 minutes, ends the click bubble (held while the pointer is on a "Show me" bubble). |
+| `view(s, now)` | `size` (tiny, alert, open), `pulse`, `spin`, `glow`, `sparkle`, `burst` counter, `label`, `out` (who stands outside the island), `card` (name, text, "n of m", can prev/next), `islandBang`, `bang`, `bubble`, `cue` (sound and counter). |
 
-Summary text: `All N check out.` only when every result is true. With false or misleading results:
-`Your AI said N things. M aren't true.` plus `Your AI is fixing them.` when `fixing`, else
-`See the report.`. With only `cc` besides true: `Your AI said N things. K couldn't be checked.`
+Summary text: `All N check out` only when every result is true. The "!" on the island stays from the moment the
+character is sent away until the next `checking` status.
 
 ## Window and input
 
-Main creates a `BrowserWindow` (`transparent`, `frame:false`, `hasShadow:false`, `skipTaskbar`,
-`focusable:false` so a click never steals focus from the editor, always on top at the `screen-saver` level,
-`setVisibleOnAllWorkspaces(true, {visibleOnFullScreen:true})`, `app.dock.hide()`). The renderer
-raycasts crew meshes and checks `elementFromPoint` for bubbles on every pointer move, and sends
-`interactive` only when the answer changes; main then calls `setIgnoreMouseEvents(!interactive,
-{forward:true})`. Linux cannot forward moves, so there the window takes clicks only while a bubble is
-on screen.
+`paths.js` holds the sizes (tiny 200 x 200, alert 420 x 340, open 520 x 420) and `windowBounds`, which hangs the
+window up and to the left of an anchor (its bottom-right corner) and keeps it inside the work area. The
+default anchor is 24px in from the primary work area's corner. Dragging calls `dragAnchor`; the anchor is saved
+by `settings.js` (`companion-settings.json` in `app.getPath("userData")`) and checked with `anchorOnScreen` on start.
+
+Main creates a `BrowserWindow` (`transparent`, `frame:false`, `hasShadow:false`, `skipTaskbar`, `focusable:false`
+so a click never steals focus from the editor, always on top at the `screen-saver` level,
+`setVisibleOnAllWorkspaces(true, {visibleOnFullScreen:true})`, `app.dock.hide()`). The renderer tells main the
+size it needs (`tinkr:size`). The window only shrinks after every character is back in the island. Only while open
+does main make the window focusable, so Escape reaches the page.
+
+The renderer raycasts the island (invisible shapes on their own layer), the star and the characters who are out,
+and checks `elementFromPoint` for `[data-hit]` elements on every pointer move. It sends `interactive` only when
+the answer changes; main then calls `setIgnoreMouseEvents(!interactive, {forward:true})`. A press on the island
+that moves more than 4px drags the window (`tinkr:drag`, `tinkr:drag-end`); otherwise it is a click.
+Linux cannot forward moves, so there the window takes clicks only while a bubble is on screen.
+
+## Renderer
+
+```
+renderer/kit.js        M, glow, mesh, group, canvasTex, pumpkin (copied from the template)
+renderer/island.js     rock and lawn, trees, pond, pumpkin patch, hit shapes, where each member lives
+renderer/buildings.js  house, tower, graveyard and crypt
+renderer/crew.js       the six characters and the "!" sprite
+renderer/stage.js      transparent canvas, island scene (orthographic, tilted), crew scene (pixel units)
+renderer/sparkles.js   the burst from the star
+renderer/ui.js         label, island "!", the card, name labels, bubble
+renderer/input.js      pointer, drag, Escape
+renderer/main.js       the loop
+src/layout.js          where the island and the crew go per size (pure, tested)
+```
+
+The scene code is copied from `template.html`, not imported. Left out: sky, moon, clouds, rain, lightning, sky
+lanterns, lantern posts, floating islets, leaves, the witch, string lights, fog, bats, smoke, flagstones, point
+lights and shadows. Windows, the crypt door and the star keep their emissive glow. The house has no interior at
+this size, so Grandma stands on the porch.
+
+A character who comes out is moved from the island into the pixel scene and tweened from its place on the
+island (projected live, so it follows the turning island) to its slot, growing from island scale to 55px per
+unit (about 110px tall) beside the island, or 40px per unit around the open island. The star always stays above the
+island (drawn 2.4 times larger) unless it is the one with the problem.
 
 ## Loading three.js
 
 Main resolves the `three` package with `require.resolve` from the companion folder (hoisted
 `node_modules`, also inside an `npx` install) and gives the renderer an import map of `file://` URLs
-for `three` and `RoundedBoxGeometry`. If a file is missing the crew are not drawn and the tray still
+for `three` and `RoundedBoxGeometry`. If a file is missing nothing is drawn and the tray still
 works. Nothing is fetched from the network.
-
-## Crew
-
-`renderer/crew.js` copies the builder functions from `packages/report/src/template.html` (`ghostBody`,
-`ghost`, the six `makeChar` bodies, `exclaim`). Differences from the report, all forced by the
-pixel-unit camera: no house or island, the point lights are dropped (they are tuned in island units;
-the emissive materials still glow), and each crew root is scaled by `S` pixels per unit (50).
 
 ## Why plain JavaScript, no Electron dependency
 
@@ -83,4 +115,5 @@ npx or electron.
 
 The page tells main it is listening (`tinkr:ready`) before main sends the status that already exists
 (`initial: true`, shown silently) and starts the watchers, because the page's modules load after
-`did-finish-load`. `TINKR_COMPANION_SHOT=<file>` is a developer hook: save a PNG of the strip and quit.
+`did-finish-load`. `TINKR_COMPANION_SHOT=<file>` is a developer hook: save a PNG of the window and quit
+(`TINKR_COMPANION_SHOT_CLICK=x,y` clicks there first, to see the alert or open view).

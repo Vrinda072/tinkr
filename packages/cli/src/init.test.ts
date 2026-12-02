@@ -156,7 +156,7 @@ describe("init: merging", () => {
 
   it("tells the person where the crew will appear and how to see them now", async () => {
     const lines = await init(["claude"]);
-    expect(lines).toContain("The Tinkr crew will appear at the bottom of your screen the first time your AI finishes. To see them now, run: npx github:Vrinda072/tinkr companion");
+    expect(lines).toContain("The Tinkr island will appear in the bottom-right corner of your screen the first time your AI finishes. To see it now, run: npx github:Vrinda072/tinkr companion");
   });
 
   it("replaces an old npx command with the local one, without duplicating", async () => {

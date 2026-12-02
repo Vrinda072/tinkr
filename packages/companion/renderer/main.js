@@ -1,153 +1,164 @@
-// The scene: the crew standing on the bottom edge of the screen (orthographic camera in pixel units), the bubbles, and
-// the pointer test that makes the window click-through everywhere except on a crew member or a bubble.
+// The loop: the tiny island, the star, and the crew members who are out. State comes from ../src/state.js; this file only draws it.
 
 import * as THREE from "three";
 import { angLerp, idle, stillPose, waving } from "./animate.js";
-import { createBubbles } from "./bubbles.js";
-import { buildCrew, exclaim, tickMark } from "./crew.js";
+import { buildCrew, exclaim } from "./crew.js";
+import { createInput } from "./input.js";
+import { buildIsland, HIT_LAYER } from "./island.js";
+import { createSparkles } from "./sparkles.js";
 import { createSound } from "./sound.js";
-import { createState, onClick, onFiles, onStatus, tick, view } from "../src/state.js";
+import { createStage } from "./stage.js";
+import { createUi } from "./ui.js";
+import { approach, ease, ISLAND, OUT_SCALE, slotFor } from "../src/layout.js";
+import { CREW, createState, onClick, onClose, onFiles, onIslandClick, onPage, onStatus, tick, view } from "../src/state.js";
 
-const S = 48;               // pixels per model unit: a ghost with her bun is about 90px tall
-const STAR_S = S * 0.42;
-const STAR_Y = 125, FEET = 8;
-const ORDER = ["grandma", "thief", "listener", "owl", "trickster"];
 const api = window.tinkr;
-const stage = document.getElementById("stage");
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
+const stage = createStage(document.getElementById("stage"));
+const sparkles = createSparkles(stage.islandScene);
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, premultipliedAlpha: true });
-renderer.setClearColor(0x000000, 0);
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.95;
-stage.appendChild(renderer.domElement);
+/* ---- the island, turning and bobbing ---- */
+const pivot = new THREE.Group();
+const { root: island, places } = buildIsland();
+pivot.add(island);
+stage.islandScene.add(pivot);
 
-const scene = new THREE.Scene();
-scene.add(new THREE.AmbientLight("#d6ccff", 1.1));
-const key = new THREE.DirectionalLight("#ffffff", 1.6); key.position.set(-0.4, 0.7, 1); scene.add(key);
-const fill = new THREE.DirectionalLight("#c4b0ff", 0.6); fill.position.set(0.8, 0.2, 1); scene.add(fill);
-const camera = new THREE.OrthographicCamera(0, 1, 1, 0, -1000, 1000);
-
-let W = innerWidth, H = innerHeight;
-function resize() {
-  W = innerWidth; H = innerHeight;
-  renderer.setSize(W, H);
-  Object.assign(camera, { left: 0, right: W, top: H, bottom: 0 });
-  camera.updateProjectionMatrix();
-}
-addEventListener("resize", resize);
-resize();
-
-/* ---- the crew ---- */
+/* ---- the crew: at home on the island, or out in the pixel scene ---- */
 const chars = buildCrew();
-const shadowMat = new THREE.MeshBasicMaterial({ color: 0x0b0618, transparent: true, opacity: 0.28, depthWrite: false });
-const clickables = [];
-for (const [id, c] of Object.entries(chars)) {
+const shadowMat = new THREE.MeshBasicMaterial({ color: 0x0b0618, transparent: true, opacity: 0.3, depthWrite: false });
+for (const id of CREW) {
+  const c = chars[id], place = places[id];
+  c.homeScale = id === "star" ? 2.4 : 1;
+  c.anchor = new THREE.Object3D();
+  c.anchor.position.set(place.x, place.y, place.z); c.anchor.rotation.y = place.rotY;
+  place.parent.add(c.anchor);
   c.holder = new THREE.Group();
-  c.holder.scale.setScalar(id === "star" ? STAR_S : S);
-  c.holder.add(c.root);
   if (id !== "star") {
-    const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.7, 24), shadowMat);
-    shadow.scale.set(1, 0.22, 1); shadow.position.set(0, 0.03, -0.3);
-    c.holder.add(shadow);
+    const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.7, 20), shadowMat);
+    shadow.scale.set(1, 0.22, 1); shadow.position.set(0, 0.03, -0.3); c.shadow = shadow; c.holder.add(shadow);
   }
-  c.alarm = exclaim(); c.alarm.position.y = c.headY + 0.55; c.alarm.visible = false; c.body.add(c.alarm);
-  c.tick = tickMark(); c.tick.position.set(0.55, c.headY + 0.25, 0); c.tick.visible = false; c.body.add(c.tick);
-  c.x = W / 2; c.y = id === "star" ? STAR_Y : FEET;
-  scene.add(c.holder);
-  c.root.traverse((o) => { if (o.isMesh) clickables.push(o); });
-}
-chars.star.alarm.visible = false;
-
-function homeX(i) {
-  const span = Math.min(W * 0.9, 1100);
-  return W / 2 - span / 2 + (span * (i + 0.5)) / ORDER.length;
+  c.alarm = exclaim(); c.alarm.position.y = c.headY + 0.45; c.alarm.scale.setScalar(0.45); c.alarm.visible = false; c.body.add(c.alarm);
+  c.meshes = [];
+  c.root.traverse((o) => { if (o.isMesh) { c.meshes.push(o); if (id === "star") o.layers.enable(HIT_LAYER); } });
+  c.p = 0; c.at = "home"; c.slot = { x: 0, y: 0 }; c.outPx = OUT_SCALE.alert; c.face = 0;
+  c.anchor.add(c.root); c.root.scale.setScalar(c.homeScale);
 }
 
-/* ---- state, input, sound ---- */
+/* ---- state, sound, ui ---- */
 let state = createState();
 const sound = createSound();
 api.onStatus(({ raw, initial }) => { state = onStatus(state, raw, Date.now(), { initial }); });
 api.onFiles(() => { state = onFiles(state, Date.now()); });
 api.onSound((on) => sound.setOn(on));
-const bubbles = createBubbles(document.getElementById("bubbles"), { openReport: () => api.openReport() });
-
-const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
-let pointer = null, interactive = false, overBubble = false;
-function crewAt(p) {
-  if (!p) return null;
-  ndc.set((p.x / W) * 2 - 1, -(p.y / H) * 2 + 1);
-  ray.setFromCamera(ndc, camera);
-  const hit = ray.intersectObjects(clickables, false)[0];
-  return hit ? hit.object.userData.charId : null;
-}
-function pointerMoved(e) {
-  pointer = { x: e.clientX, y: e.clientY };
-  overBubble = !!document.elementFromPoint(e.clientX, e.clientY)?.closest(".bubble");
-  const id = crewAt(pointer), want = id !== null || overBubble;
-  document.body.style.cursor = id ? "pointer" : "";
-  if (want !== interactive) { interactive = want; api.setInteractive(want); }
-}
-addEventListener("mousemove", pointerMoved);
-document.addEventListener("mouseleave", () => { pointer = null; overBubble = false; if (interactive) { interactive = false; api.setInteractive(false); } });
-addEventListener("click", (e) => {
-  if (e.target.closest?.(".bubble")) return;
-  const id = crewAt({ x: e.clientX, y: e.clientY });
-  if (id) state = onClick(state, id, Date.now());
+const ui = createUi({
+  openReport: () => api.openReport(),
+  onPage: (d) => { state = onPage(state, d, Date.now()); },
+  onClose: () => { state = onClose(state, Date.now()); },
+  onPick: (who) => { state = onClick(state, who, Date.now()); },
 });
 
-/* ---- the loop (30 frames a second is plenty for a strip along the edge) ---- */
-let last = performance.now(), t = 0, spoke = null;
+/* ---- hit testing ---- */
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function hit(x, y) {
+  ndc.set((x / stage.view.W) * 2 - 1, -(y / stage.view.H) * 2 + 1);
+  ray.layers.enableAll(); ray.setFromCamera(ndc, stage.crewCam);
+  const out = CREW.filter((id) => chars[id].at === "out" && chars[id].p > 0.3);
+  const crewHit = ray.intersectObjects(out.flatMap((id) => chars[id].meshes), false)[0];
+  if (crewHit) return crewHit.object.userData.charId;
+  ray.layers.set(HIT_LAYER); ray.setFromCamera(ndc, stage.islandCam);
+  const h = ray.intersectObject(pivot, true)[0];
+  return h ? (h.object.userData.charId === "star" ? "star" : "island") : null;
+}
+createInput({
+  api, hit,
+  onIsland: (target) => {
+    const now = Date.now();
+    state = state.mode === "open" ? (target === "star" ? onClick(state, "star", now) : state) : onIslandClick(state, now);
+  },
+  onCrew: (who) => { if (state.mode === "open") state = onClick(state, who, Date.now()); },
+  onEscape: () => { state = onClose(state, Date.now()); },
+});
+
+/* ---- the loop (30 frames a second is plenty) ---- */
+const cur = { ...ISLAND.tiny };
+const world = new THREE.Vector3(), starWorld = new THREE.Vector3();
+let last = performance.now(), t = 0, lastSize = "", lastBig = "alert", lastCue = 0, lastBurst = 0, aura = 0;
+
+function place(c, id, v, dt, reduce) {
+  const wantOut = v.out.includes(id);
+  const slot = wantOut ? slotFor(v.size, id, stage.view.W) : null;
+  if (slot) { c.slot = slot; c.outPx = id === "star" ? OUT_SCALE.star : OUT_SCALE[v.size]; c.face = v.size === "open" ? Math.sign(260 - slot.x) * 0.5 : 0.5; }
+  c.p = reduce ? (slot ? 1 : 0) : approach(c.p, slot ? 1 : 0, dt / 0.55);
+  if (c.p === 0 && c.at === "out") { c.anchor.add(c.root); c.root.position.set(0, 0, 0); c.root.rotation.set(0, 0, 0); c.root.scale.setScalar(c.homeScale); stage.crewScene.remove(c.holder); c.at = "home"; }
+  if (c.p > 0 && c.at === "home") { c.holder.add(c.root); c.root.scale.setScalar(1); c.root.position.set(0, 0, 0); stage.crewScene.add(c.holder); c.at = "out"; }
+  if (c.at === "out") {
+    const e = ease(c.p);
+    c.anchor.getWorldPosition(world);
+    const from = stage.toScreen(world), px = (1 - e) * stage.view.k * c.homeScale + e * c.outPx;
+    c.holder.position.set(from.x + (c.slot.x - from.x) * e, from.y + (c.slot.y - from.y) * e + Math.sin(e * Math.PI) * 26, 0);
+    c.holder.scale.setScalar(px);
+    if (c.shadow) c.shadow.visible = e > 0.6;
+  }
+}
+
 function frame(ms) {
   requestAnimationFrame(frame);
   if (ms - last < 32) return;
   const dt = Math.min((ms - last) / 1000, 0.1); last = ms; t += dt;
   const reduce = motion.matches, now = Date.now();
 
-  state = tick(state, now, { hovering: overBubble });
+  state = tick(state, now, { hovering: !!document.querySelector("#say:hover, #card:hover") });
   const v = view(state, now);
-  if (state.speaking !== spoke) { spoke = state.speaking; if (spoke?.sound) sound.play(spoke.sound); }
+  if (v.cue.n !== lastCue) { lastCue = v.cue.n; if (v.cue.sound) sound.play(v.cue.sound); }
 
-  for (const [id, c] of Object.entries(chars)) {
-    const i = ORDER.indexOf(id), isStar = id === "star";
-    const waves = v.waving.includes(id), hops = v.hop.includes(id) && !reduce;
+  // the window is only as big as it needs to be, and shrinks after everyone is back in
+  const anyOut = CREW.some((id) => chars[id].p > 0);
+  if (v.size !== "tiny") lastBig = v.size;
+  const size = v.size === "tiny" && anyOut ? lastBig : v.size;
+  if (size !== lastSize) { lastSize = size; api.setSize(size); }
+
+  const goal = ISLAND[size];
+  for (const key of ["k", "right", "bottom"]) cur[key] = reduce ? goal[key] : cur[key] + (goal[key] - cur[key]) * Math.min(1, dt * 9);
+  stage.setIsland(cur.k, cur.right, cur.bottom);
+
+  if (!reduce) { pivot.rotation.y += dt * 0.16; pivot.position.y = Math.sin(t * 0.9) * 0.7; }
+  pivot.updateMatrixWorld(true);
+
+  aura += ((v.glow ? 0.5 : 0) - aura) * Math.min(1, dt * 4);
+  stage.aura.material.opacity = aura;
+
+  const speaker = v.bubble?.who;
+  for (const id of CREW) {
+    const c = chars[id];
     c.body.position.set(0, 0, 0); c.body.rotation.set(0, 0, 0);
-
-    const target = isStar
-      ? W / 2 + (v.gather || reduce ? 0 : Math.sin(t * 0.1) * Math.min(W * 0.2, 300))
-      : v.gather ? W / 2 + (i - 2) * 130 : homeX(i) + (reduce ? 0 : Math.sin(t * 0.15 + c.phase) * 50);
-    const dx = target - c.x;
-    c.x += reduce ? dx : dx * Math.min(1, dt * 2);
-    c.holder.position.set(c.x, c.y, 0);
-
-    if (waves) { if (reduce) stillPose(c, true); else waving(c, t, v.celebrating); }
+    place(c, id, v, dt, reduce);
+    if (id === "star") {
+      const k = v.pulse ? (reduce ? 1 : 0.5 + 0.5 * Math.sin(t * 6)) : 0;
+      c.starMat.emissiveIntensity = 1.1 + k * 1.8 + aura * 1.2;
+      c.halo.scale.setScalar(4.5 * (1 + k * 0.6 + aura * 0.5));
+      if (!reduce) { c.g.rotation.y += dt * (v.spin ? 7 : 0.6); c.body.position.y = Math.sin(t * 1.1) * 0.35; }
+      else c.g.rotation.y = 0;
+      if (speaker === id) { if (reduce) stillPose(c, true); }
+    } else if (speaker === id) { if (reduce) stillPose(c, true); else waving(c, t, false); }
     else if (reduce) stillPose(c, false);
     else idle(c, t, dt);
-    if (hops) c.body.position.y += Math.abs(Math.sin(t * 8 + c.phase)) * 0.5;
-
-    const face = waves || isStar || v.facingUp || Math.abs(dx) < 1.5 ? 0 : Math.sign(dx) * 0.9;
-    c.root.rotation.y = isStar ? 0 : angLerp(c.root.rotation.y, face, 0.12);
-    if (v.facingUp && !waves) c.body.rotation.x = -0.45;
-
-    const bang = v.bang.includes(id);
-    c.alarm.visible = bang && !isStar;
-    if (c.alarm.visible) {
-      const k = (t + c.phase * 3) % 8, pop = !reduce && k < 0.7 ? Math.sin((k / 0.7) * Math.PI) : 0;
-      c.body.position.y += pop * 0.3; c.alarm.scale.setScalar(0.4 + pop * 0.1);
-    }
-    c.tick.visible = v.checks.includes(id);
+    if (c.at === "out" && id !== "star") c.root.rotation.y = angLerp(c.root.rotation.y, c.face * ease(c.p), 0.2);
+    c.alarm.visible = v.bang.includes(id) && c.at === "out" && c.p > 0.9;
     if (c.eyes) { const blink = !reduce && (t + c.phase) % 4.2 < 0.12; c.eyes.forEach((e) => (e.scale.y = blink ? 0.15 : id === "owl" ? 1 : 1.35)); }
   }
 
-  let slot = 0;
-  bubbles.sync(v.bubbles.map((b) => {
-    const c = chars[b.who] ?? chars.star;
-    const tier = b.kind === "checking" ? (slot++ % 2) * 50 : 0;
-    const top = b.who === "star" ? STAR_Y + 34 : c.headY * S + FEET + 18;
-    return { ...b, x: c.x, bottom: top + tier };
-  }), W);
-  renderer.render(scene, camera);
+  chars.star.anchor.getWorldPosition(starWorld);
+  if (v.burst !== lastBurst) { lastBurst = v.burst; if (!reduce) sparkles.burst(starWorld); }
+  sparkles.update(dt);
+
+  const starAt = chars.star.at === "out" ? chars.star.holder.position : stage.toScreen(starWorld);
+  ui.sync(v, {
+    W: stage.view.W, H: stage.view.H, originX: stage.view.W - cur.right, star: { x: starAt.x, y: starAt.y },
+    arrived: CREW.every((id) => !v.out.includes(id) || chars[id].p > 0.95),
+    headOf: (who) => { const c = chars[who]; return c.at === "out" ? { x: c.holder.position.x, top: c.holder.position.y + (who === "star" ? 40 : (c.headY + 0.8) * c.outPx) } : null; },
+    feetOf: (who) => ({ x: chars[who].holder.position.x, y: chars[who].holder.position.y }),
+  });
+  stage.render();
 }
 requestAnimationFrame(frame);
 api.ready();

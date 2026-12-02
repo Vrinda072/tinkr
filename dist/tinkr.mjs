@@ -495,7 +495,7 @@ var ConfigSchema = z3.object({
   appUrl: z3.string().min(1).default("http://localhost:3000"),
   testCommand: z3.string().min(1).nullable().default(null),
   alerts: z3.enum(["notify", "all", "off"]).default("notify"),
-  /** Start the desktop crew (tinkr companion) from the hook. Written as true by init; absent means off. */
+  /** Start the desktop island (tinkr companion) from the hook. Written as true by init; absent means off. */
   companion: z3.boolean().optional()
 });
 function asPkg(value) {
@@ -2373,7 +2373,7 @@ async function startCompanion(cwd, deps = {}) {
 `, "utf-8");
   return {
     started: true,
-    line: `The Tinkr crew are starting. They will appear at the bottom of your screen (the first start downloads Electron, so give it a minute). To stop them, run: ${COMMAND} stop`
+    line: `The Tinkr island is starting. It will appear in the bottom-right corner of your screen (the first start downloads Electron, so give it a minute). To stop it, run: ${COMMAND} stop`
   };
 }
 async function stopCompanion(cwd, deps = {}) {
@@ -2409,9 +2409,10 @@ Commands:
   check       Check the claims once and show the result.
                 --message <file>                   a file with the agent's last message
                 --app-url <url>                    use this app URL (localhost only)
-  companion   Start the Tinkr crew at the bottom of your screen. They watch your AI work,
-              check what it says, and pop up when something is wrong. Runs until you stop it.
-                companion stop                     stop the crew
+  companion   Start the tiny Tinkr island in a corner of your screen. It watches your AI work,
+              checks what it says, and a crew member comes out when something is wrong.
+              Runs until you stop it.
+                companion stop                     stop the island
   report      Open the last report (.tinkr/report.html) in your browser.
   hook <tool> What the hooks call (kiro, claude, codex or gemini). Reads the tool's JSON
               from stdin. You don't run this yourself.
@@ -2714,7 +2715,7 @@ async function runInit(opts) {
     if (name === "codex") lines.push("Codex: it will ask you to trust the new hook once. Say yes.");
   }
   lines.push("Next: start your app, then run: npx --yes github:Vrinda072/tinkr check");
-  lines.push("The Tinkr crew will appear at the bottom of your screen the first time your AI finishes. To see them now, run: npx github:Vrinda072/tinkr companion");
+  lines.push("The Tinkr island will appear in the bottom-right corner of your screen the first time your AI finishes. To see it now, run: npx github:Vrinda072/tinkr companion");
   return lines;
 }
 async function runUninstall(cwd) {

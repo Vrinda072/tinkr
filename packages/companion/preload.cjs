@@ -14,6 +14,11 @@ contextBridge.exposeInMainWorld("tinkr", {
   onFiles: on("tinkr:files"),
   onSound: on("tinkr:sound"),
   setInteractive: (value) => ipcRenderer.send("tinkr:interactive", value === true),
+  /** "tiny", "alert" or "open": main resizes the window, keeping its bottom-right corner. */
+  setSize: (size) => ipcRenderer.send("tinkr:size", String(size)),
+  /** Dragging the island: how far the pointer moved since the last call, in screen pixels. */
+  drag: (dx, dy) => ipcRenderer.send("tinkr:drag", { dx: Number(dx) || 0, dy: Number(dy) || 0 }),
+  dragEnd: () => ipcRenderer.send("tinkr:drag-end"),
   /** The page is listening: main may now send the current status. */
   ready: () => ipcRenderer.send("tinkr:ready"),
   openReport: () => ipcRenderer.send("tinkr:open-report"),

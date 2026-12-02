@@ -3,48 +3,15 @@
 // Differences from the report, forced by a flat screen strip: no house or island to sit in, the point lights are
 // dropped (they are tuned in island units; the emissive materials still glow), and each member is placed by main.js.
 
+// The crew's models, colours and accessories. The builder functions are copied from
+// packages/report/src/template.html (ghostBody, ghost, the makeChar bodies, exclaim); do not import the template.
+// Differences from the report: the point lights are dropped (they are tuned in island units; the emissive
+// materials still glow), and main.js places each member (on the island, or out beside it).
+
 import * as THREE from "three";
-import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { M, canvasTex, dark, glow, group, mesh, pumpkin, rbox } from "./kit.js";
 
 export const COLORS = { star: "#f4c542", grandma: "#e07aa0", listener: "#55c48a", owl: "#8487e6", trickster: "#f08552", thief: "#a07ee6" };
-
-const M = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0.02, ...o });
-const glow = (color, k = 2) => new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: k, roughness: 0.5 });
-function mesh(geo, mat, x = 0, y = 0, z = 0, parent, shadow = true) {
-  const m = new THREE.Mesh(geo, mat);
-  m.position.set(x, y, z);
-  m.castShadow = shadow;
-  parent.add(m);
-  return m;
-}
-const rbox = (w, h, d, r = 0.06) => new RoundedBoxGeometry(w, h, d, 3, Math.min(r, Math.min(w, h, d) / 2 - 0.001));
-const group = (x = 0, y = 0, z = 0, ry = 0, parent) => { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; parent.add(g); return g; };
-const rand = (a, b) => a + Math.random() * (b - a);
-function canvasTex(w, h, draw) {
-  const c = document.createElement("canvas"); c.width = w; c.height = h;
-  draw(c.getContext("2d"), w, h);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-const dark = M("#1a1030", { roughness: 0.4 });
-
-/* jack-o-lanterns (the Trickster juggles three) */
-const pumpkinGeo = (() => {
-  const geo = new THREE.SphereGeometry(0.5, 28, 16), p = geo.attributes.position;
-  for (let i = 0; i < p.count; i++) { const vx = p.getX(i), vz = p.getZ(i), th = Math.atan2(vz, vx), k = 0.92 + 0.08 * Math.abs(Math.sin(th * 4)); p.setXYZ(i, vx * k, p.getY(i) * 0.78, vz * k); }
-  geo.computeVertexNormals(); return geo;
-})();
-const pumpkinMat = M("#e2631b", { roughness: 0.6 }), stemMat = M("#3d5a1e"), faceMat = glow("#ffb347", 3);
-const mouthGeo = (() => { const s = new THREE.Shape(); s.moveTo(-0.2, 0); s.lineTo(-0.12, -0.06); s.lineTo(-0.06, 0); s.lineTo(0, -0.07); s.lineTo(0.06, 0); s.lineTo(0.12, -0.06); s.lineTo(0.2, 0); s.lineTo(0, -0.13); s.closePath(); return new THREE.ShapeGeometry(s); })();
-function pumpkin(x, y, z, s, parent) {
-  const g = group(x, y, z, rand(-0.6, 0.6) + Math.PI / 4, parent); g.scale.setScalar(s);
-  mesh(pumpkinGeo, pumpkinMat, 0, 0.39, 0, g);
-  mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.18, 6), stemMat, 0, 0.82, 0, g);
-  for (const k of [-1, 1]) { const e = mesh(new THREE.CircleGeometry(0.09, 3), faceMat, k * 0.15, 0.48, 0.46, g, false); e.rotation.z = Math.PI / 2; }
-  mesh(mouthGeo, faceMat, 0, 0.36, 0.47, g, false);
-  return g;
-}
 
 function ghostBody(color) {
   const pts = [];
@@ -79,16 +46,6 @@ export function exclaim() {
   const tex = canvasTex(128, 128, (g) => { g.fillStyle = "#ff7590"; g.beginPath(); g.arc(64, 64, 56, 0, 7); g.fill(); g.fillStyle = "#fff"; g.font = "bold 92px Georgia, serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("!", 64, 70); });
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, toneMapped: false })); s.scale.setScalar(0.62); s.renderOrder = 10; return s;
 }
-/** The small green check for a true result (same badge, the report's True green). */
-export function tickMark() {
-  const tex = canvasTex(128, 128, (g) => {
-    g.fillStyle = "#8af0b6"; g.beginPath(); g.arc(64, 64, 56, 0, 7); g.fill();
-    g.strokeStyle = "#0e3a22"; g.lineWidth = 15; g.lineCap = "round"; g.lineJoin = "round";
-    g.beginPath(); g.moveTo(36, 66); g.lineTo(56, 87); g.lineTo(93, 42); g.stroke();
-  });
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, toneMapped: false })); s.scale.setScalar(0.5); s.renderOrder = 10; return s;
-}
-
 function makeChar(id, build) {
   const root = new THREE.Group();
   const body = new THREE.Group(); root.add(body);
@@ -160,10 +117,11 @@ export function buildCrew() {
     sh.closePath();
     const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.4, bevelEnabled: true, bevelThickness: 0.15, bevelSize: 0.12, bevelSegments: 4 }); geo.center();
     const g = new THREE.Group(); c.body.add(g); c.g = g;
-    mesh(geo, new THREE.MeshStandardMaterial({ color: "#f4c542", emissive: "#f4a72a", emissiveIntensity: 1.1, roughness: 0.35, metalness: 0.2 }), 0, 0, 0, g, false);
+    c.starMat = new THREE.MeshStandardMaterial({ color: "#f4c542", emissive: "#f4a72a", emissiveIntensity: 1.1, roughness: 0.35, metalness: 0.2 });
+    mesh(geo, c.starMat, 0, 0, 0, g, false);
     for (const s of [-1, 1]) mesh(new THREE.SphereGeometry(0.09, 10, 8), M("#2a1a08"), s * 0.24, 0.1, 0.38, g, false);
     const halo = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, toneMapped: false, map: canvasTex(128, 128, (x) => { const gr = x.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, "rgba(255,214,110,.6)"); gr.addColorStop(1, "rgba(255,214,110,0)"); x.fillStyle = gr; x.fillRect(0, 0, 128, 128); }) }));
-    halo.scale.setScalar(4.5); c.body.add(halo);
+    halo.scale.setScalar(4.5); c.body.add(halo); c.halo = halo;
     c.headY = 1.3;
   });
   return chars;
