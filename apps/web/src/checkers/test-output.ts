@@ -47,3 +47,25 @@ export function failureExcerpt(output: string, maxChars = 1500): string {
   const picked = interesting.length > 0 ? interesting : lines.slice(-12);
   return picked.join("\n").slice(0, maxChars);
 }
+
+/**
+ * Names of the tests that failed, in order, without repeats. Reads node:test ("not ok 2 - name", "✖ name"),
+ * vitest ("FAIL file > suite > name") and the "✗" / "×" lines of other runners. Suite and file rows are skipped.
+ */
+export function failingTests(output: string): string[] {
+  const rows: { indent: number; name: string }[] = [];
+  for (const raw of output.replace(ANSI, "").split("\n")) {
+    const indent = raw.length - raw.trimStart().length;
+    const line = raw.trim();
+    const tap = /^not ok \d+ - (.+?)(?:\s+# .*)?$/.exec(line);
+    const mark = /^[✖✗×]\s+(.+?)(?:\s+\(?\d+(?:\.\d+)?m?s\)?)?$/.exec(line);
+    const vitest = /^FAIL\s+\S+\s+>\s+(.+)$/.exec(line);
+    const name = (tap?.[1] ?? mark?.[1] ?? vitest?.[1])?.trim();
+    if (!name || /\.(?:[cm]?[jt]sx?)$/.test(name) || /^failing tests:?$/i.test(name)) continue;
+    rows.push({ indent, name });
+  }
+  // node:test prints a failed parent after its failed children; when rows are nested keep the deepest.
+  const deepest = Math.max(0, ...rows.map((r) => r.indent));
+  const tests = rows.some((r) => r.indent > 0) ? rows.filter((r) => r.indent === deepest) : rows;
+  return [...new Set(tests.map((r) => r.name))];
+}

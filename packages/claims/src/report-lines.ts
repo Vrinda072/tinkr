@@ -14,6 +14,8 @@ export function truthScoreLine(t: TruthScore): string {
 
 /** `verdict  "exact quote"`, plus the reason on the next line for anything that is not a PASS
  *  (and one line per changed test for MISLEADING). */
+const MAX_CLUES = 5;
+
 export function claimLines(results: readonly Result[], claims: readonly Claim[]): string[] {
   const byId = new Map(claims.map((c) => [c.id, c]));
   const lines: string[] = [];
@@ -22,6 +24,10 @@ export function claimLines(results: readonly Result[], claims: readonly Claim[])
     const saved = c?.source === "saved" ? "  [saved check]" : "";
     lines.push(`${WORD[r.verdict].padEnd(13)} "${c?.plain ?? r.claimId}"${saved}`);
     if (r.verdict !== "PASS") lines.push(`${" ".repeat(14)}${r.reason}`);
+    if (r.verdict === "FAIL" || r.verdict === "MISLEADING") {
+      const clues = r.evidence.filter((e) => e.kind === "clue").slice(0, MAX_CLUES);
+      for (const e of clues) if (e.kind === "clue") lines.push(`${" ".repeat(14)}noticed: ${e.text}`);
+    }
     if (r.verdict === "MISLEADING") {
       for (const e of r.evidence) if (e.kind === "tamper") lines.push(`${" ".repeat(14)}- ${e.file}: ${e.change} (${e.detail})`);
     }

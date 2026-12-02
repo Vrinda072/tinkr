@@ -12,6 +12,8 @@ import type {
   EvidenceItem,
   Observation,
 } from "@tinkr/verifier";
+import { buildClues } from "./clues.js";
+import { startCollecting } from "./collect.js";
 
 // --- Safety (R8.1) ---------------------------------------------------------
 // Only localhost / loopback is allowed in this build. Anything else throws
@@ -154,6 +156,7 @@ export const grandmaChecker: Checker = {
     const context = await browser.newContext();
     const page = await context.newPage();
 
+    const collector = startCollecting(page);
     const items: EvidenceItem[] = [];
     let ok = true;
     let lastNav: "goto" | "reload" | undefined;
@@ -170,8 +173,10 @@ export const grandmaChecker: Checker = {
           // let them throw so the verifier records COULDNT_CHECK.
           if (step.do === "goto") {
             await page.goto(new URL(step.path, baseUrl).toString());
+            await collector.snapshot("start", i);
             lastNav = "goto";
           } else {
+            await collector.snapshot("before-reload", i);
             await page.reload();
             lastNav = "reload";
           }
@@ -193,6 +198,7 @@ export const grandmaChecker: Checker = {
                 .first()
                 .waitFor({ state: "visible", timeout: EXPECT_TIMEOUT_MS });
             }
+            if (step.do !== "expect_text") await collector.snapshot("step", i);
           } catch {
             status = "failed";
           }
@@ -206,6 +212,13 @@ export const grandmaChecker: Checker = {
           await mkdir(EVIDENCE_DIR, { recursive: true });
           await page.screenshot({ path: shot, fullPage: true });
           items.push({ kind: "screenshot", path: shot });
+          // Clues come from facts collected on the way; they never change the verdict.
+          try {
+            const expected = step.do === "expect_text" ? step.text : undefined;
+            items.push(...buildClues(await collector.facts(expected), i));
+          } catch {
+            // No clues is fine.
+          }
           break; // stop at the first failed step
         }
       }

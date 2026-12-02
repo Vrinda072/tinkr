@@ -24,6 +24,13 @@ describe("report lines", () => {
     expect(lines).toContain('FAIL          "B works."  [saved check]');
     expect(lines).toContain("              broke");
   });
+  it("prints clues under a FAIL, at most 5, and none under a PASS", () => {
+    const clue = (text: string) => ({ kind: "clue" as const, source: "page" as const, text });
+    const failed = { ...results[1]!, verdict: "FAIL" as const, evidence: Array.from({ length: 7 }, (_, i) => clue(`c${i}`)) };
+    const lines = claimLines([failed, { ...results[0]!, evidence: [clue("hidden")] }], claims);
+    expect(lines.filter((l) => l.includes("noticed: "))).toEqual([0, 1, 2, 3, 4].map((i) => `              noticed: c${i}`));
+    expect(lines.join("\n")).not.toContain("hidden");
+  });
   it("lists couldn't-check quotes for the handback", () => {
     expect(couldntCheckNote(results, claims)).toContain('- "C works." (Tinkr doesn\'t have a check for this yet.)');
     expect(couldntCheckNote([results[0]!], claims)).toBe("");

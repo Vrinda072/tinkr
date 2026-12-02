@@ -105,3 +105,15 @@ describe("writeResults / readResults", () => {
     expect(file.results.map((r) => r.source)).toEqual(["agent", "saved"]);
   });
 });
+
+describe("clue evidence in the results file", () => {
+  it("round-trips a clue item", async () => {
+    const withClue: Result = {
+      ...results[0]!,
+      evidence: [...results[0]!.evidence, { kind: "clue", source: "storage", text: "Nothing was saved." }],
+    };
+    const p = tmpPath("clue");
+    await writeResults([withClue], claims, p, new Date("2026-11-30T20:00:00.000Z"));
+    expect((await readResults(p)).results[0]!.evidence.at(-1)).toEqual({ kind: "clue", source: "storage", text: "Nothing was saved." });
+  });
+});

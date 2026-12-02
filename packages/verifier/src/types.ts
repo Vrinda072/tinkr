@@ -22,7 +22,11 @@ export type EvidenceItem =
   | { kind: "step"; index: number; description: string; status: "ok" | "failed" }
   | { kind: "value"; label: string; expected: string; actual: string }
   | { kind: "log"; text: string }
-  | { kind: "tamper"; file: string; change: TamperChange; detail: string };
+  | { kind: "tamper"; file: string; change: TamperChange; detail: string }
+  // Something the checker noticed that points at why a claim failed. Never changes a verdict.
+  | { kind: "clue"; source: ClueSource; text: string };
+
+export type ClueSource = "console" | "network" | "storage" | "page";
 
 /** How the agent changed a test file in this turn (see @tinkr/integrity). */
 export type TamperChange =

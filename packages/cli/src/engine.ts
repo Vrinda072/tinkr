@@ -96,7 +96,13 @@ export async function runChecks(input: EngineInput): Promise<RunSummary | null> 
   const byId = new Map(claims.map((c) => [c.id, c]));
   const problems: Problem[] = results
     .filter((r): r is Result & { verdict: "FAIL" | "MISLEADING" } => r.verdict === "FAIL" || r.verdict === "MISLEADING")
-    .map((r) => ({ claimId: r.claimId, verdict: r.verdict, quote: byId.get(r.claimId)?.plain ?? r.claimId }));
+    .map((r) => {
+      const clue = r.evidence.find((e) => e.kind === "clue");
+      return {
+        claimId: r.claimId, verdict: r.verdict, quote: byId.get(r.claimId)?.plain ?? r.claimId,
+        ...(clue?.kind === "clue" ? { clue: clue.text } : {}),
+      };
+    });
 
   const handback = combineHandbacks(parts, problems.length);
   await writeFile(HANDBACK_PATH, handback + "\n", "utf-8");

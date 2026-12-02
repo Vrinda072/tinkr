@@ -19,6 +19,7 @@ export interface AlertInput {
 }
 
 const MAX_QUOTE = 100;
+const MAX_ALERT = 180;
 
 function shorten(quote: string): string {
   const one = quote.replace(/\s+/g, " ").trim();
@@ -42,7 +43,10 @@ export function alertText(i: AlertInput): string | null {
   if (n === 1) {
     const p = i.problems[0]!;
     const what = p.verdict === "MISLEADING" ? "Tests were weakened to pass." : "It doesn't.";
-    return `${i.agent} said "${shorten(p.quote)}" ${what}${i.fixing ? ` ${i.agent} is fixing it.` : ""}`;
+    const text = `${i.agent} said "${shorten(p.quote)}" ${what}${i.fixing ? ` ${i.agent} is fixing it.` : ""}`;
+    // The first clue is added only when the whole alert stays short enough to read at a glance.
+    const withClue = p.clue ? `${text} ${p.clue}` : text;
+    return withClue.length < MAX_ALERT ? withClue : text;
   }
   return `${n} claims aren't true.${i.fixing ? ` ${i.agent} is fixing them.` : ""} Run: tinkr report`;
 }

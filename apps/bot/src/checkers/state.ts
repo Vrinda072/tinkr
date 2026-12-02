@@ -6,6 +6,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { z } from "zod";
+import { botClues } from "./clues.js";
 import type {
   CheckContext,
   Checker,
@@ -41,10 +42,14 @@ async function readText(file: string): Promise<string> {
   return readFile(path.resolve(process.cwd(), file), "utf-8");
 }
 
-// Last tool call in the log that touched this reminder, rendered as one line.
-// Returns undefined when the log has no matching call.
-function lastToolCall(logText: string, reminderId: string): string | undefined {
-  let found: string | undefined;
+interface ToolCall {
+  tool: string;
+  args: Record<string, unknown>;
+}
+
+// Last tool call in the log that touched this reminder. Undefined when the log has no matching call.
+function lastToolCall(logText: string, reminderId: string): ToolCall | undefined {
+  let found: ToolCall | undefined;
   for (const line of logText.split("\n")) {
     if (!line.trim()) continue;
     let json: unknown;
@@ -56,13 +61,17 @@ function lastToolCall(logText: string, reminderId: string): string | undefined {
     const parsed = LogLineSchema.safeParse(json);
     if (!parsed.success) continue;
     if (parsed.data.args.id !== reminderId) continue;
-    const { id: _id, ...rest } = parsed.data.args;
-    const args = Object.entries(rest)
-      .map(([k, v]) => `${k}: ${JSON.stringify(v)}`)
-      .join(", ");
-    found = `tool call: ${parsed.data.tool}({ ${args} })`;
+    found = { tool: parsed.data.tool, args: parsed.data.args };
   }
   return found;
+}
+
+function callLine(call: ToolCall): string {
+  const { id: _id, ...rest } = call.args;
+  const args = Object.entries(rest)
+    .map(([k, v]) => `${k}: ${JSON.stringify(v)}`)
+    .join(", ");
+  return `tool call: ${call.tool}({ ${args} })`;
 }
 
 export const stateChecker: Checker = {
@@ -111,7 +120,14 @@ export const stateChecker: Checker = {
 
     if (!ok) {
       const call = lastToolCall(logText, check.reminderId);
-      if (call) items.push({ kind: "log", text: call });
+      if (call) items.push({ kind: "log", text: callLine(call) });
+      const logged = call?.args[check.expectedField];
+      items.push(...botClues({
+        field: check.expectedField,
+        expected: check.expectedValue,
+        actual,
+        call: call ? { tool: call.tool, value: logged === undefined ? undefined : String(logged) } : undefined,
+      }));
     }
 
     return { claimId: claim.id, ok, items };

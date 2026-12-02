@@ -35,6 +35,17 @@ describe("renderReport", () => {
     expect(d.claims[1].sent).toBeNull();
   });
 
+  it("shows clues as plain rows right under the failed step", () => {
+    const step = (index: number, status: "ok" | "failed") => ({ kind: "step" as const, index, description: `Step ${index}`, status });
+    const clue = { kind: "clue" as const, source: "storage" as const, text: "Nothing was saved." };
+    const html = renderReport([file(entry({ verdict: "FAIL", failedStep: 1, evidence: [step(0, "ok"), step(1, "failed"), clue, { kind: "log", text: "later" }] }),
+      entry({ claimId: "p", evidence: [step(0, "ok"), clue] }))]);
+    const d = data(html);
+    expect(d.claims[0].steps).toEqual([["ok", "Step 0"], ["bad", "Step 1"], ["log", "Noticed: Nothing was saved."], ["log", "later"]]);
+    expect(d.claims[0].sent).toContain("What Tinkr noticed:\n- Nothing was saved.");
+    expect(d.claims[1].steps).toEqual([["ok", "Step 0"]]);
+  });
+
   it("shows value and log rows for bot results", () => {
     const html = renderReport([file(entry({ app: "bot", verdict: "FAIL", plain: "I moved it.", evidence: [
       { kind: "value", label: "reminder day", expected: "Friday", actual: "Wednesday" }, { kind: "log", text: "tool call: save_reminder()" }] }))]);

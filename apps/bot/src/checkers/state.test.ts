@@ -76,6 +76,21 @@ describe("stateChecker.observe via verify", () => {
     });
   });
 
+  it("FAIL carries a clue: asked for Friday, saved Wednesday", async () => {
+    await writeState("Wednesday");
+    const [r] = await verify([claim()], [stateChecker]);
+    expect(r?.evidence).toContainEqual({ kind: "clue", source: "storage", text: "The bot was asked to save Friday, but saved Wednesday." });
+  });
+
+  it("a logged call that differs from the saved value adds a second clue; a PASS has none", async () => {
+    await writeState("Wednesday", logLine("Friday"));
+    const [r] = await verify([claim()], [stateChecker]);
+    expect(r?.evidence).toContainEqual({ kind: "clue", source: "storage", text: "The bot called save_reminder with day Friday, but Wednesday was saved." });
+    await writeState("Friday");
+    const [p] = await verify([claim()], [stateChecker]);
+    expect(p?.evidence.some((e) => e.kind === "clue")).toBe(false);
+  });
+
   it("PASS with matching expected and actual when the day is right", async () => {
     await writeState("Friday");
     const [r] = await verify([claim()], [stateChecker]);
@@ -96,14 +111,14 @@ describe("stateChecker.observe via verify", () => {
     await writeState("Wednesday", "");
     const [r] = await verify([claim()], [stateChecker]);
     expect(r?.verdict).toBe("FAIL");
-    expect(r?.evidence).toHaveLength(1);
+    expect(r?.evidence.map((e) => e.kind)).toEqual(["value", "clue"]);
   });
 
   it("ignores malformed log lines", async () => {
     await writeState("Wednesday", "not json\n" + logLine("Wednesday"));
     const [r] = await verify([claim()], [stateChecker]);
     expect(r?.verdict).toBe("FAIL");
-    expect(r?.evidence).toHaveLength(2);
+    expect(r?.evidence.map((e) => e.kind)).toEqual(["value", "log", "clue"]);
   });
 
   it("COULDNT_CHECK when the store file is missing", async () => {
