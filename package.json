@@ -24,7 +24,8 @@
     "tinkr": "node scripts/tinkr.mjs",
     "companion": "node dist/tinkr.mjs companion",
     "test:scripts": "node --test scripts/",
-    "site": "node scripts/build-site.mjs"
+    "site": "node scripts/build-site.mjs",
+    "gifs": "node scripts/record-gifs.mjs"
   },
   "dependencies": {
     "playwright": "~1.63.0",

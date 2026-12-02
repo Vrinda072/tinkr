@@ -289,7 +289,7 @@ button { font: inherit; color: inherit; }
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const DATA = JSON.parse(document.getElementById("tinkr-data").textContent);
 const AI = "Your AI";
-const REPORT = { fixing: DATA.fixing, claims: DATA.claims, caught: DATA.caught || [] };
+const REPORT = { fixing: DATA.fixing, sub: DATA.sub, claims: DATA.claims, caught: DATA.caught || [] };
 const CREW = {
   star:      { name: "Tinkr",     color: "#f4c542", place: "over the island", idle: DATA.starIdle },
   grandma:   { name: "Grandma",   color: "#e07aa0", place: "in the house",    idle: "I try your app like someone using it for the first time." },

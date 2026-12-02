@@ -307,3 +307,14 @@ Record outside help here for the submission write-up.
   share image. Copy checked against what Tinkr does today. Claude Code removed the laptop picture
   from the mockup at the builder's request, rebuilt, and reran unit, typecheck and the site's
   browser test.
+- Dec 2, recorded Dec 3 by Claude Code (missing from the run 28 entry): during Kiro run 28
+  (real-only), Tinkr's own Stop hook, running in this repo, rechecked an earlier "all tests pass"
+  claim and reported "Tests passed, but this turn 2 tests were deleted" in
+  packages/claims/src/saved.test.ts and sentences.test.ts. Kiro had renamed the tests while changing
+  their behaviour; the scanner counts a changed title as a deleted test. Kiro restored the original
+  titles and kept the updated assertions, and Claude Code checked that no assertion was weakened.
+- Dec 3, Kiro run 32 (spec `.kiro/specs/readme/`): README rewritten for judges and first-time
+  visitors with no emojis or decorative symbols, KIRO.md ("How Kiro was used"), and GIFs recorded
+  from the real island by `npm run gifs` (docs/media/island.gif, companion.gif, report.png). Kiro
+  also fixed a real bug: the report showed "undefined" under its title. Claude Code added the run 28
+  test-deletion catch to KIRO.md, checked both files are plain ASCII, and reran tests and typecheck.
