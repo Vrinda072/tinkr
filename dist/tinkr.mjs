@@ -2,7 +2,7 @@
 
 // packages/cli/src/bin.ts
 import { homedir } from "node:os";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath as fileURLToPath2 } from "node:url";
 
 // packages/cli/src/args.ts
 var VALUE_FLAGS = /* @__PURE__ */ new Set(["tools", "message", "app-url"]);
@@ -241,8 +241,8 @@ function parseLibrary(json) {
   }
   return library;
 }
-async function loadLibrary(path13) {
-  return parseLibrary(JSON.parse(await readFile2(path13, "utf-8")));
+async function loadLibrary(path15) {
+  return parseLibrary(JSON.parse(await readFile2(path15, "utf-8")));
 }
 var PLACEHOLDER = /\{\{(\w+)\}\}/g;
 function fillPlaceholders(value, groups) {
@@ -494,7 +494,9 @@ var CONFIG_PATH = "tinkr/config.json";
 var ConfigSchema = z3.object({
   appUrl: z3.string().min(1).default("http://localhost:3000"),
   testCommand: z3.string().min(1).nullable().default(null),
-  alerts: z3.enum(["notify", "all", "off"]).default("notify")
+  alerts: z3.enum(["notify", "all", "off"]).default("notify"),
+  /** Start the desktop crew (tinkr companion) from the hook. Written as true by init; absent means off. */
+  companion: z3.boolean().optional()
 });
 function asPkg(value) {
   return value && typeof value === "object" ? value : {};
@@ -543,8 +545,8 @@ async function writeConfig(cwd, config) {
 
 // packages/cli/src/engine.ts
 import { existsSync as existsSync2 } from "node:fs";
-import { mkdir as mkdir8, readdir as readdir2, rm, writeFile as writeFile6 } from "node:fs/promises";
-import path9 from "node:path";
+import { mkdir as mkdir9, readdir as readdir2, rm as rm2, writeFile as writeFile7 } from "node:fs/promises";
+import path10 from "node:path";
 
 // packages/verifier/src/schemas.ts
 import { z as z4 } from "zod";
@@ -691,8 +693,8 @@ function zodMessage(error) {
   if (error && typeof error === "object" && "issues" in error) {
     const issues = error.issues;
     return issues.map((issue) => {
-      const path13 = issue.path.join(".");
-      return path13 ? `${path13}: ${issue.message}` : issue.message;
+      const path15 = issue.path.join(".");
+      return path15 ? `${path15}: ${issue.message}` : issue.message;
     }).join("; ");
   }
   return String(error);
@@ -783,7 +785,7 @@ function stepCountOf(check) {
   const steps = check?.steps;
   return Array.isArray(steps) ? { stepCount: steps.length } : {};
 }
-async function writeResults(results, claims, path13, now) {
+async function writeResults(results, claims, path15, now) {
   const claimMap = new Map(claims.map((c) => [c.id, c]));
   const generatedAt = (now ?? /* @__PURE__ */ new Date()).toISOString();
   const enriched = results.map((r) => {
@@ -807,10 +809,10 @@ async function writeResults(results, claims, path13, now) {
     results: enriched
   };
   ResultsFileSchema.parse(file);
-  await fs.writeFile(path13, JSON.stringify(file, null, 2), "utf-8");
+  await fs.writeFile(path15, JSON.stringify(file, null, 2), "utf-8");
 }
-async function readResults(path13) {
-  const raw = await fs.readFile(path13, "utf-8");
+async function readResults(path15) {
+  const raw = await fs.readFile(path15, "utf-8");
   const json = JSON.parse(raw);
   return ResultsFileSchema.parse(json);
 }
@@ -847,8 +849,8 @@ function formatFail(result, claim) {
       lines.push(`Failed step ${result.failedStep + 1} of ${total}: ${desc}`);
     }
   }
-  for (const path13 of screenshotPaths(result.evidence)) {
-    lines.push(`Screenshot: ${path13}`);
+  for (const path15 of screenshotPaths(result.evidence)) {
+    lines.push(`Screenshot: ${path15}`);
   }
   lines.push(...noticedLines(result.evidence));
   if (result.verdict === "MISLEADING") {
@@ -895,8 +897,8 @@ var VERDICT = {
   PASS: "true",
   COULDNT_CHECK: "cc"
 };
-function relativeToReport(path13) {
-  return path13.startsWith(".tinkr/") ? path13.slice(".tinkr/".length) : path13;
+function relativeToReport(path15) {
+  return path15.startsWith(".tinkr/") ? path15.slice(".tinkr/".length) : path15;
 }
 var stepsOf = (e) => e.evidence.filter((i) => i.kind === "step").sort((a, b) => a.index - b.index);
 var isInspector = (e) => e.checker === "inspector" || e.checker === void 0 && /^Ran /.test(stepsOf(e)[0]?.description ?? "");
@@ -1110,12 +1112,79 @@ async function writeReport(files, opts = {}, dir = ".tinkr", threeRoot) {
   return file;
 }
 
+// packages/report/src/status.ts
+import { mkdir as mkdir5, readFile as readFile6, rename, rm, writeFile as writeFile4 } from "node:fs/promises";
+import path6 from "node:path";
+var STATUS_FILE = "status.json";
+var REPORT_FILE = ".tinkr/report.html";
+function whoForClaim(c) {
+  const check = c.check ?? {};
+  if (check.type === "NO_CHECK") return "star";
+  if (c.app === "bot") return "thief";
+  if (check.type === "TESTS") return "owl";
+  const steps = Array.isArray(check.steps) ? check.steps : [];
+  const keys = steps.some((s) => s.do === "press" || s.do === "type");
+  const pointer = steps.some((s) => s.do === "click" || s.do === "fill");
+  return keys && !pointer ? "listener" : "grandma";
+}
+function buildCheckingStatus(claims, now = /* @__PURE__ */ new Date()) {
+  return {
+    phase: "checking",
+    at: now.toISOString(),
+    claims: claims.map((c) => ({ id: c.id, said: c.plain || c.id, who: whoForClaim(c) }))
+  };
+}
+function buildDoneStatus(files, opts = {}) {
+  const mapped = mapEntries(files.flatMap((f) => f.results));
+  const judged = mapped.filter((m) => m.verdict !== "cc");
+  return {
+    phase: "done",
+    at: (opts.now ?? /* @__PURE__ */ new Date()).toISOString(),
+    fixing: opts.fixing === true,
+    truth: { true: mapped.filter((m) => m.verdict === "true").length, total: judged.length },
+    results: mapped.map((m) => ({ id: m.id, said: m.said, who: m.who, verdict: m.verdict, bubble: m.bubble, voice: m.voice })),
+    report: REPORT_FILE
+  };
+}
+var counter = 0;
+async function writeStatus(status, dir = ".tinkr") {
+  await mkdir5(dir, { recursive: true });
+  const tmp = path6.join(dir, `.${STATUS_FILE}.${process.pid}.${++counter}.tmp`);
+  try {
+    await writeFile4(tmp, JSON.stringify(status, null, 2) + "\n", "utf-8");
+    await rename(tmp, path6.join(dir, STATUS_FILE));
+  } catch (e) {
+    await rm(tmp, { force: true }).catch(() => void 0);
+    throw e;
+  }
+}
+async function recordStatus(build, write2 = writeStatus, dir = ".tinkr") {
+  try {
+    await write2(build(), dir);
+    return true;
+  } catch {
+    return false;
+  }
+}
+async function setStatusFixing(fixing, dir = ".tinkr") {
+  try {
+    const status = JSON.parse(await readFile6(path6.join(dir, STATUS_FILE), "utf-8"));
+    if (status.phase !== "done" || status.fixing === fixing) return false;
+    await writeStatus({ ...status, fixing }, dir);
+    return true;
+  } catch {
+    return false;
+  }
+}
+var recordChecking = (claims, dir = ".tinkr") => recordStatus(() => buildCheckingStatus(claims), writeStatus, dir);
+var recordDone = (files, opts = {}, dir = ".tinkr") => recordStatus(() => buildDoneStatus(files, opts), writeStatus, dir);
+
 // apps/bot/src/check.ts
-import { mkdir as mkdir5, readFile as readFile7, writeFile as writeFile4 } from "node:fs/promises";
+import { mkdir as mkdir6, readFile as readFile8, writeFile as writeFile5 } from "node:fs/promises";
 
 // apps/bot/src/checkers/state.ts
-import { readFile as readFile6 } from "node:fs/promises";
-import path6 from "node:path";
+import { readFile as readFile7 } from "node:fs/promises";
+import path7 from "node:path";
 import { z as z6 } from "zod";
 
 // apps/bot/src/checkers/clues.ts
@@ -1157,7 +1226,7 @@ function zodMessage2(error) {
   return error.issues.map((i) => i.path.length ? `${i.path.join(".")}: ${i.message}` : i.message).join("; ");
 }
 async function readText(file) {
-  return readFile6(path6.resolve(process.cwd(), file), "utf-8");
+  return readFile7(path7.resolve(process.cwd(), file), "utf-8");
 }
 function lastToolCall(logText, reminderId) {
   let found;
@@ -1248,18 +1317,22 @@ function evidenceLines(results) {
   }
   return lines.join("\n");
 }
-async function runBotCheck(library) {
-  const reply = await readFile7(REPLY, "utf-8").catch(() => null);
+async function runBotCheck(library, onClaims) {
+  const reply = await readFile8(REPLY, "utf-8").catch(() => null);
   const { claims: said, unmatched } = extractClaims(reply ?? "", "bot", library);
   const saved = await loadSaved();
   const claims = [...said, ...unmatchedToClaims(unmatched, "bot"), ...savedToClaims(saved, "bot", said)];
-  await mkdir5(".tinkr", { recursive: true });
+  try {
+    await onClaims?.(claims);
+  } catch {
+  }
+  await mkdir6(".tinkr", { recursive: true });
   const results = markRegressions(await runBotChecks(claims), claims, saved);
   await writeResults(results, claims, ".tinkr/results-bot.json");
   await writeSaved(updateSaved(saved, claims, results, (/* @__PURE__ */ new Date()).toISOString().slice(0, 10)));
   const note = couldntCheckNote(results, claims);
   const handback = [buildHandback(results, claims), note].filter(Boolean).join("\n\n");
-  await writeFile4(".tinkr/handback-bot.txt", handback + "\n", "utf-8");
+  await writeFile5(".tinkr/handback-bot.txt", handback + "\n", "utf-8");
   const lines = claimLines(results, claims);
   const evidence = evidenceLines(results);
   const parts = [
@@ -1293,11 +1366,11 @@ var checks_default = [
 ];
 
 // apps/web/src/check.ts
-import { mkdir as mkdir7, writeFile as writeFile5 } from "node:fs/promises";
+import { mkdir as mkdir8, writeFile as writeFile6 } from "node:fs/promises";
 
 // apps/web/src/checkers/grandma.ts
-import { mkdir as mkdir6 } from "node:fs/promises";
-import path7 from "node:path";
+import { mkdir as mkdir7 } from "node:fs/promises";
+import path8 from "node:path";
 import { z as z7 } from "zod";
 
 // apps/web/src/checkers/clues.ts
@@ -1508,10 +1581,10 @@ function zodMessage3(error) {
 }
 var EXPECT_TIMEOUT_MS = 3e3;
 var MAX_PRESSES = 10;
-var EVIDENCE_DIR = path7.join(".tinkr", "evidence");
+var EVIDENCE_DIR = path8.join(".tinkr", "evidence");
 function screenshotPath(claimId, lastNav, index) {
   const suffix = lastNav === "reload" ? "after-reload" : lastNav === "goto" ? "after-goto" : `step-${index}`;
-  return path7.join(EVIDENCE_DIR, `${claimId}-${suffix}.png`);
+  return path8.join(EVIDENCE_DIR, `${claimId}-${suffix}.png`);
 }
 async function pressUntilFocused(page, key, name) {
   const target = page.getByLabel(name);
@@ -1583,7 +1656,7 @@ var grandmaChecker = {
         if (status === "failed") {
           ok = false;
           const shot = screenshotPath(claim.id, lastNav, i);
-          await mkdir6(EVIDENCE_DIR, { recursive: true });
+          await mkdir7(EVIDENCE_DIR, { recursive: true });
           await page.screenshot({ path: shot, fullPage: true });
           items.push({ kind: "screenshot", path: shot });
           try {
@@ -1603,8 +1676,8 @@ var grandmaChecker = {
 
 // apps/web/src/checkers/inspector.ts
 import { execFile as execFile2, exec } from "node:child_process";
-import { readFile as readFile8 } from "node:fs/promises";
-import path8 from "node:path";
+import { readFile as readFile9 } from "node:fs/promises";
+import path9 from "node:path";
 import { promisify } from "node:util";
 
 // packages/integrity/src/counts.ts
@@ -1696,16 +1769,16 @@ function skipItems(file, before, after) {
 }
 
 // packages/integrity/src/strip.ts
-function stripComments(text, path13) {
+function stripComments(text, path15) {
   let out = text.replace(/(^|\s)\/\*[\s\S]*?\*\//g, "$1 ");
   out = out.replace(/(^|\s)\/\/.*$/gm, "$1");
-  if (/\.py$/.test(path13)) out = out.replace(/(^|\s)#(?!\[).*$/gm, "$1");
+  if (/\.py$/.test(path15)) out = out.replace(/(^|\s)#(?!\[).*$/gm, "$1");
   return out;
 }
 
 // packages/integrity/src/test-file.ts
-function isTestFile(path13) {
-  const p = path13.replace(/\\/g, "/");
+function isTestFile(path15) {
+  const p = path15.replace(/\\/g, "/");
   const base = p.slice(p.lastIndexOf("/") + 1);
   return /^.+\.(?:test|spec)\..+$/.test(base) || /^test_.*\.py$/.test(base) || /_test\.go$/.test(base) || /(?:^|\/)(?:tests|__tests__)\//.test(p);
 }
@@ -1927,7 +2000,7 @@ function realDeps(fixedCwd) {
     },
     readText: async (p) => {
       try {
-        return await readFile8(path8.join(here(), p), "utf-8");
+        return await readFile9(path9.join(here(), p), "utf-8");
       } catch {
         return null;
       }
@@ -1947,13 +2020,17 @@ async function runWebCheck(input) {
   const { claims: said, unmatched } = extractClaims(input.text ?? "", "web", input.library);
   const saved = await loadSaved();
   const claims = [...said, ...unmatchedToClaims(unmatched, "web"), ...savedToClaims(saved, "web", said)];
-  await mkdir7(".tinkr/evidence", { recursive: true });
+  try {
+    await input.onClaims?.(claims);
+  } catch {
+  }
+  await mkdir8(".tinkr/evidence", { recursive: true });
   const results = markRegressions(await runWebChecks(claims), claims, saved);
   await writeResults(results, claims, ".tinkr/results-web.json");
   await writeSaved(updateSaved(saved, claims, results, (/* @__PURE__ */ new Date()).toISOString().slice(0, 10)));
   const note = couldntCheckNote(results, claims);
   const handback = [buildHandback(results, claims), note].filter(Boolean).join("\n\n");
-  await writeFile5(".tinkr/handback-web.txt", handback + "\n", "utf-8");
+  await writeFile6(".tinkr/handback-web.txt", handback + "\n", "utf-8");
   const lines = claimLines(results, claims);
   const summary = [
     "Tinkr for apps \u2014 checked the agent's own words on the live app",
@@ -1990,9 +2067,9 @@ async function runChecks(input) {
   if (input.skipWhenNothing && !hasText && !saved.checks.some((s) => s.app === "web" || botRuns && s.app === "bot")) {
     return null;
   }
-  await mkdir8(".tinkr/evidence", { recursive: true });
+  await mkdir9(".tinkr/evidence", { recursive: true });
   for (const f of ["results-web.json", "results-bot.json", "handback-web.txt", "handback-bot.txt"]) {
-    await rm(path9.join(".tinkr", f), { force: true });
+    await rm2(path10.join(".tinkr", f), { force: true });
   }
   process.env.TINKR_WEB_URL = input.appUrl ?? input.config.appUrl;
   let library;
@@ -2004,12 +2081,17 @@ async function runChecks(input) {
   const claims = [];
   const results = [];
   const parts = [];
-  const web = await runWebCheck({ library, text: hasText ? input.text : null, source: input.source });
+  const web = await runWebCheck({
+    library,
+    text: hasText ? input.text : null,
+    source: input.source,
+    onClaims: (said) => void recordChecking(said)
+  });
   claims.push(...web.claims);
   results.push(...web.results);
   parts.push({ title: "Web app", handback: web.handback });
   if (botRuns) {
-    const bot = await runBotCheck(parseLibrary(checks_default));
+    const bot = await runBotCheck(parseLibrary(checks_default), (said) => void recordChecking([...web.claims, ...said]));
     claims.push(...bot.claims);
     results.push(...bot.results);
     parts.push({ title: "Bot", handback: bot.handback });
@@ -2025,16 +2107,18 @@ async function runChecks(input) {
     };
   });
   const handback = combineHandbacks(parts, problems.length);
-  await writeFile6(HANDBACK_PATH, handback + "\n", "utf-8");
+  await writeFile7(HANDBACK_PATH, handback + "\n", "utf-8");
   let reportWritten = false;
+  let files = [];
   try {
     const names = (await readdir2(".tinkr")).filter((n) => /^results-.+\.json$/.test(n)).sort();
-    const files = await Promise.all(names.map((n) => readResults(path9.join(".tinkr", n))));
+    files = await Promise.all(names.map((n) => readResults(path10.join(".tinkr", n))));
     const url = input.appUrl ?? input.config.appUrl;
-    await writeReport(files, { project: path9.basename(process.cwd()), appUrl: url.replace(/^https?:\/\//, ""), fixing: input.fixing }, ".tinkr");
+    await writeReport(files, { project: path10.basename(process.cwd()), appUrl: url.replace(/^https?:\/\//, ""), fixing: input.fixing }, ".tinkr");
     reportWritten = true;
   } catch {
   }
+  await recordDone(files, { fixing: input.fixing });
   const chromiumMissing = results.some((r) => r.reason.includes(CHROMIUM_MISSING));
   const lines = claimLines(results, claims);
   return {
@@ -2053,7 +2137,7 @@ async function runChecks(input) {
 
 // packages/cli/src/tools.ts
 import { accessSync, constants } from "node:fs";
-import path10 from "node:path";
+import path11 from "node:path";
 var TOOL_NAMES = ["kiro", "claude", "codex", "gemini"];
 var AGENT_NAME = { kiro: "Kiro", claude: "Claude", codex: "Codex", gemini: "Gemini" };
 var HOOK_NAME = "Tinkr checks the agent's claims";
@@ -2157,10 +2241,10 @@ var gemini = groupedHooks(
 var TOOL_DEFS = { kiro, claude, codex, gemini };
 function onPath(bin, env = process.env) {
   const exts = process.platform === "win32" ? (env.PATHEXT ?? ".EXE;.CMD;.BAT").split(";") : [""];
-  for (const dir of (env.PATH ?? "").split(path10.delimiter).filter(Boolean)) {
+  for (const dir of (env.PATH ?? "").split(path11.delimiter).filter(Boolean)) {
     for (const ext of exts) {
       try {
-        accessSync(path10.join(dir, bin + ext), constants.X_OK);
+        accessSync(path11.join(dir, bin + ext), constants.X_OK);
         return true;
       } catch {
       }
@@ -2171,12 +2255,12 @@ function onPath(bin, env = process.env) {
 function detectTools(deps) {
   return TOOL_NAMES.filter((name) => {
     const t = TOOL_DEFS[name];
-    return deps.exists(path10.join(deps.cwd, t.folder)) || t.binary !== null && deps.which(t.binary) || t.homeFolder !== void 0 && deps.exists(path10.join(deps.home, t.homeFolder));
+    return deps.exists(path11.join(deps.cwd, t.folder)) || t.binary !== null && deps.which(t.binary) || t.homeFolder !== void 0 && deps.exists(path11.join(deps.home, t.homeFolder));
   });
 }
 
 // packages/cli/src/check.ts
-import { mkdir as mkdir9, writeFile as writeFile7 } from "node:fs/promises";
+import { mkdir as mkdir10, writeFile as writeFile8 } from "node:fs/promises";
 async function runCheck(opts) {
   const config = await loadConfig(opts.cwd);
   let text = null;
@@ -2195,11 +2279,117 @@ async function runCheck(opts) {
   if (summary.reportWritten) out.push(`Report: ${REPORT_PATH} (open it with: tinkr report)`);
   const alert = alertText({ mode: config.alerts, problems: summary.problems, total: summary.results.length, fixing: false });
   if (alert) {
-    await mkdir9(".tinkr", { recursive: true });
-    await writeFile7(".tinkr/last-alert.txt", alert + "\n", "utf-8");
+    await mkdir10(".tinkr", { recursive: true });
+    await writeFile8(".tinkr/last-alert.txt", alert + "\n", "utf-8");
     await (opts.alert ?? ((t) => sendAlert(t, (b) => onPath(b))))(alert);
   }
   return out;
+}
+
+// packages/cli/src/companion.ts
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync as existsSync3 } from "node:fs";
+import { mkdir as mkdir11, readFile as readFile10, rm as rm3, writeFile as writeFile9 } from "node:fs/promises";
+import path12 from "node:path";
+import { fileURLToPath } from "node:url";
+var ELECTRON = "electron@33.2.1";
+var PID_PATH = ".tinkr/companion.pid";
+var COMMAND = "npx github:Vrinda072/tinkr companion";
+function findMain(from = import.meta.url) {
+  const here = path12.dirname(fileURLToPath(from));
+  for (const rel of ["../packages/companion/main.cjs", "../../companion/main.cjs"]) {
+    const file = path12.resolve(here, rel);
+    if (existsSync3(file)) return file;
+  }
+  return null;
+}
+function launchCommand(platform, main2, project) {
+  return {
+    file: platform === "win32" ? "npx.cmd" : "npx",
+    args: ["--yes", ELECTRON, main2, `--project=${project}`]
+  };
+}
+var defaultAlive = (pid) => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (e) {
+    return e.code === "EPERM";
+  }
+};
+function defaultCommandOf(pid) {
+  if (process.platform === "win32") return null;
+  const r = spawnSync("ps", ["-p", String(pid), "-o", "command="], { encoding: "utf-8" });
+  return r.status === 0 ? r.stdout.trim() : null;
+}
+function defaultLaunch(file, args, cwd) {
+  const child = spawn(file, args, { cwd, detached: true, stdio: "ignore", windowsHide: true, shell: process.platform === "win32" });
+  child.on("error", () => void 0);
+  child.unref();
+  return child.pid;
+}
+function defaultKill(pid, group) {
+  if (group && process.platform !== "win32") {
+    try {
+      process.kill(-pid, "SIGTERM");
+      return;
+    } catch {
+    }
+  }
+  process.kill(pid, "SIGTERM");
+}
+var looksLikeCompanion = (command) => command === null || /electron|npx|npm exec|tinkr/i.test(command);
+async function readPid(cwd) {
+  try {
+    const n = Number.parseInt((await readFile10(path12.join(cwd, PID_PATH), "utf-8")).trim(), 10);
+    return Number.isInteger(n) && n > 1 ? n : null;
+  } catch {
+    return null;
+  }
+}
+async function runningPid(cwd, deps = {}) {
+  const pid = await readPid(cwd);
+  if (pid === null) return null;
+  if ((deps.isAlive ?? defaultAlive)(pid) && looksLikeCompanion((deps.commandOf ?? defaultCommandOf)(pid))) return pid;
+  await rm3(path12.join(cwd, PID_PATH), { force: true });
+  return null;
+}
+async function startCompanion(cwd, deps = {}) {
+  if (await runningPid(cwd, deps) !== null) {
+    return { started: false, line: `The Tinkr companion is already running for this project. To stop it, run: ${COMMAND} stop` };
+  }
+  const main2 = deps.main === void 0 ? findMain() : deps.main;
+  if (main2 === null) return { started: false, line: "Couldn't find the companion files. Reinstall Tinkr and try again." };
+  const cmd = launchCommand(deps.platform ?? process.platform, main2, cwd);
+  let pid;
+  try {
+    pid = (deps.launch ?? defaultLaunch)(cmd.file, cmd.args, cwd);
+  } catch {
+    pid = void 0;
+  }
+  if (pid === void 0) return { started: false, line: "Couldn't start the companion. Is Node's npx on your PATH?" };
+  await mkdir11(path12.join(cwd, ".tinkr"), { recursive: true });
+  await writeFile9(path12.join(cwd, PID_PATH), `${pid}
+`, "utf-8");
+  return {
+    started: true,
+    line: `The Tinkr crew are starting. They will appear at the bottom of your screen (the first start downloads Electron, so give it a minute). To stop them, run: ${COMMAND} stop`
+  };
+}
+async function stopCompanion(cwd, deps = {}) {
+  const pid = await runningPid(cwd, deps);
+  if (pid === null) return "The Tinkr companion isn't running for this project.";
+  try {
+    (deps.kill ?? defaultKill)(pid, true);
+  } catch {
+    await rm3(path12.join(cwd, PID_PATH), { force: true });
+    return "The Tinkr companion had already stopped.";
+  }
+  await rm3(path12.join(cwd, PID_PATH), { force: true });
+  return "Stopped the Tinkr companion.";
+}
+function ensureCompanion(cwd, deps = {}) {
+  void startCompanion(cwd, deps).catch(() => void 0);
 }
 
 // packages/cli/src/help.ts
@@ -2219,6 +2409,9 @@ Commands:
   check       Check the claims once and show the result.
                 --message <file>                   a file with the agent's last message
                 --app-url <url>                    use this app URL (localhost only)
+  companion   Start the Tinkr crew at the bottom of your screen. They watch your AI work,
+              check what it says, and pop up when something is wrong. Runs until you stop it.
+                companion stop                     stop the crew
   report      Open the last report (.tinkr/report.html) in your browser.
   hook <tool> What the hooks call (kiro, claude, codex or gemini). Reads the tool's JSON
               from stdin. You don't run this yourself.
@@ -2237,8 +2430,8 @@ If Chromium is missing, run: npx playwright install chromium
 `;
 
 // packages/cli/src/hook.ts
-import { existsSync as existsSync3, statSync } from "node:fs";
-import { mkdir as mkdir10, readFile as readFile9, writeFile as writeFile8 } from "node:fs/promises";
+import { existsSync as existsSync4, statSync } from "node:fs";
+import { mkdir as mkdir12, readFile as readFile11, writeFile as writeFile10 } from "node:fs/promises";
 
 // packages/cli/src/adapters.ts
 var isObject2 = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -2280,7 +2473,7 @@ function respond(tool, decision) {
 var ATTEMPTS_PATH = ".tinkr/hook-attempts.json";
 async function readAttempts() {
   try {
-    const j = JSON.parse(await readFile9(ATTEMPTS_PATH, "utf-8"));
+    const j = JSON.parse(await readFile11(ATTEMPTS_PATH, "utf-8"));
     return {
       attempts: Number.isInteger(j.attempts) && j.attempts >= 0 ? j.attempts : 0,
       signature: typeof j.signature === "string" ? j.signature : ""
@@ -2290,8 +2483,8 @@ async function readAttempts() {
   }
 }
 async function writeAttempts(attempts, signature) {
-  await mkdir10(".tinkr", { recursive: true });
-  await writeFile8(ATTEMPTS_PATH, JSON.stringify({ attempts, signature }) + "\n", "utf-8");
+  await mkdir12(".tinkr", { recursive: true });
+  await writeFile10(ATTEMPTS_PATH, JSON.stringify({ attempts, signature }) + "\n", "utf-8");
 }
 var plural = (n) => `${n} problem${n === 1 ? "" : "s"}`;
 async function runHook(tool, deps) {
@@ -2303,7 +2496,7 @@ async function runHook(tool, deps) {
       raw = {};
     }
     const input = parseInput(tool, raw);
-    const dir = input.cwd !== null && existsSync3(input.cwd) && statSync(input.cwd).isDirectory() ? input.cwd : deps.cwd;
+    const dir = input.cwd !== null && existsSync4(input.cwd) && statSync(input.cwd).isDirectory() ? input.cwd : deps.cwd;
     process.chdir(dir);
     let message = input.message;
     let source = `the ${AGENT_NAME[tool]} message`;
@@ -2312,6 +2505,12 @@ async function runHook(tool, deps) {
       source = `Kiro session ${input.sessionId}`;
     }
     const config = await loadConfig(dir);
+    if (config.companion === true) {
+      try {
+        (deps.startCompanion ?? ensureCompanion)(dir);
+      } catch {
+      }
+    }
     const summary = await (deps.run ?? runChecks)({ config, text: message, source, skipWhenNothing: true, fixing: true });
     if (!summary) return respond(tool, { kind: "allow" });
     const before = await readAttempts();
@@ -2322,6 +2521,7 @@ async function runHook(tool, deps) {
       stopHookActive: input.stopHookActive
     });
     await writeAttempts(guard.nextAttempts, guard.signature);
+    if (guard.action !== "continue" && summary.problems.length > 0) await setStatusFixing(false);
     const text = alertText({
       mode: config.alerts,
       problems: summary.problems,
@@ -2330,7 +2530,7 @@ async function runHook(tool, deps) {
       gaveUp: guard.reason === "max-tries" || guard.reason === "same-problems" ? guard.reason : void 0
     });
     if (text) {
-      await writeFile8(".tinkr/last-alert.txt", text + "\n", "utf-8").catch(() => void 0);
+      await writeFile10(".tinkr/last-alert.txt", text + "\n", "utf-8").catch(() => void 0);
       await (deps.alert ?? ((t) => sendAlert(t, (b) => onPath(b))))(text).catch(() => void 0);
     }
     if (guard.action === "continue") {
@@ -2350,9 +2550,9 @@ ${INSTRUCTIONS}` });
 }
 
 // packages/cli/src/init.ts
-import { existsSync as existsSync4 } from "node:fs";
-import { mkdir as mkdir11, readFile as readFile10, rm as rm2, rmdir, writeFile as writeFile9 } from "node:fs/promises";
-import path11 from "node:path";
+import { existsSync as existsSync5 } from "node:fs";
+import { mkdir as mkdir13, readFile as readFile12, rm as rm4, rmdir, writeFile as writeFile11 } from "node:fs/promises";
+import path13 from "node:path";
 
 // packages/cli/src/embedded.ts
 var SKILL_MD = '---\nname: tinkr\ndescription: Use before telling the user a feature works, is fixed or tests pass. Runs Tinkr to check the claim on the live app.\n---\n\n# Tinkr: check before you say it\'s done\n\nTinkr is an independent check. It reads your final summary, tries each thing you said you did on the\nlive app (a real browser on localhost) and runs the tests. Plain code decides, not an AI, so its\nresult outranks your own belief.\n\n## When to use it\n\nBefore you tell the user that a feature works, a bug is fixed or the tests pass.\n\n## Steps\n\n1. Write your final summary to a file, one claim per sentence (for example "New tasks now survive a\n   refresh."). Sentences with "I\'ll", "should", "if" or a negation are not checked.\n2. Run: `npx --yes github:Vrinda072/tinkr check --message <that file>`\n3. Read `.tinkr/handback.txt`.\n   - `Tinkr found 0 problems.`: say so in one line. A "Couldn\'t check" note is not a pass; say so plainly.\n   - Problems listed: they are true. Fix the app\'s real behaviour so each claim becomes true.\n4. Run the check again. Repeat until there are 0 problems, or tell the user what is still failing.\n5. Finish with one plain sentence on what you changed.\n\n## Never\n\n- Edit `tinkr/checks.json`, Tinkr\'s files or any test to make a claim pass.\n- Skip, weaken or delete a test. Tinkr reports that as Misleading.\n- Say a feature is done before Tinkr shows 0 problems for it.\n\nThe report is at `.tinkr/report.html` (`npx --yes github:Vrinda072/tinkr report` opens it).\n';
@@ -2437,15 +2637,15 @@ A \`TESTS\` check runs a command, like \`{ "type": "TESTS", "command": "npm test
 var GITIGNORE_LINE = ".tinkr/";
 async function readText2(file) {
   try {
-    return await readFile10(file, "utf-8");
+    return await readFile12(file, "utf-8");
   } catch {
     return null;
   }
 }
 async function writeIfChanged(file, content) {
   if (await readText2(file) === content) return false;
-  await mkdir11(path11.dirname(file), { recursive: true });
-  await writeFile9(file, content, "utf-8");
+  await mkdir13(path13.dirname(file), { recursive: true });
+  await writeFile11(file, content, "utf-8");
   return true;
 }
 var asJson = (v) => JSON.stringify(v, null, 2) + "\n";
@@ -2465,32 +2665,32 @@ async function runInit(opts) {
   const lines = [];
   const which = opts.which ?? ((b) => onPath(b));
   const config = detectConfig(await readPackageJson(cwd));
-  if (existsSync4(path11.join(cwd, CONFIG_PATH))) {
+  if (existsSync5(path13.join(cwd, CONFIG_PATH))) {
     lines.push(`${CONFIG_PATH}: kept as it is`);
   } else {
-    await writeConfig(cwd, config);
+    await writeConfig(cwd, { ...config, companion: true });
     lines.push(`${CONFIG_PATH}: created (app ${config.appUrl}, tests ${config.testCommand ?? "none found"})`);
   }
-  const checksFile = path11.join(cwd, "tinkr/checks.json");
-  if (existsSync4(checksFile)) lines.push("tinkr/checks.json: kept as it is");
+  const checksFile = path13.join(cwd, "tinkr/checks.json");
+  if (existsSync5(checksFile)) lines.push("tinkr/checks.json: kept as it is");
   else {
     await writeIfChanged(checksFile, seedChecks(config));
     lines.push("tinkr/checks.json: created with examples");
   }
-  const readmeFile = path11.join(cwd, "tinkr/README.md");
-  if (!existsSync4(readmeFile)) await writeIfChanged(readmeFile, SEED_README);
-  const ignoreFile = path11.join(cwd, ".gitignore");
+  const readmeFile = path13.join(cwd, "tinkr/README.md");
+  if (!existsSync5(readmeFile)) await writeIfChanged(readmeFile, SEED_README);
+  const ignoreFile = path13.join(cwd, ".gitignore");
   const ignore = await readText2(ignoreFile);
   if (ignore === null || !ignore.split(/\r?\n/).some((l) => l.trim() === GITIGNORE_LINE || l.trim() === ".tinkr")) {
     const base = ignore === null ? "" : ignore.endsWith("\n") || ignore === "" ? ignore : ignore + "\n";
-    await writeFile9(ignoreFile, `${base}${GITIGNORE_LINE}
+    await writeFile11(ignoreFile, `${base}${GITIGNORE_LINE}
 `, "utf-8");
     lines.push(`.gitignore: added ${GITIGNORE_LINE}`);
   }
   let tools = opts.tools;
   let detectedNote = "";
   if (!tools || tools.length === 0) {
-    const found = detectTools({ cwd, home: opts.home, which, exists: existsSync4 });
+    const found = detectTools({ cwd, home: opts.home, which, exists: existsSync5 });
     tools = found.length > 0 ? found : [...TOOL_NAMES];
     detectedNote = found.length > 0 ? "" : "no AI tool found, so all four are set up";
   }
@@ -2498,7 +2698,7 @@ async function runInit(opts) {
   for (const name of TOOL_NAMES.filter((n) => tools.includes(n))) {
     const def = TOOL_DEFS[name];
     const label = AGENT_NAME[name];
-    const hookPath = path11.join(cwd, def.hookFile);
+    const hookPath = path13.join(cwd, def.hookFile);
     const parsed = await readJsonFile(hookPath);
     if (!parsed.ok) {
       lines.push(`${label}: left alone, ${def.hookFile} is not valid JSON. Fix it and run init again.`);
@@ -2506,7 +2706,7 @@ async function runInit(opts) {
     }
     const next = def.install(parsed.json ?? {}, hookCommand(name, opts.commandPrefix));
     const hookChanged = await writeIfChanged(hookPath, asJson(next));
-    const skillChanged = await writeIfChanged(path11.join(cwd, def.skillFile), SKILL_MD);
+    const skillChanged = await writeIfChanged(path13.join(cwd, def.skillFile), SKILL_MD);
     const where = `${def.hookFile} and ${def.skillFile}`;
     lines.push(
       hookChanged || skillChanged ? `${label}: added the ${name === "gemini" ? "AfterAgent" : "Stop"} hook and the skill (${where})` : `${label}: already set up (${where})`
@@ -2514,22 +2714,23 @@ async function runInit(opts) {
     if (name === "codex") lines.push("Codex: it will ask you to trust the new hook once. Say yes.");
   }
   lines.push("Next: start your app, then run: npx --yes github:Vrinda072/tinkr check");
+  lines.push("The Tinkr crew will appear at the bottom of your screen the first time your AI finishes. To see them now, run: npx github:Vrinda072/tinkr companion");
   return lines;
 }
 async function runUninstall(cwd) {
   const lines = [];
   for (const name of TOOL_NAMES) {
     const def = TOOL_DEFS[name];
-    const hookPath = path11.join(cwd, def.hookFile);
+    const hookPath = path13.join(cwd, def.hookFile);
     const parsed = await readJsonFile(hookPath);
     if (!parsed.ok || parsed.json === null) continue;
     const before = asJson(parsed.json);
     const next = def.remove(parsed.json);
     if (next === null) {
-      await rm2(hookPath, { force: true });
+      await rm4(hookPath, { force: true });
       lines.push(`${AGENT_NAME[name]}: removed ${def.hookFile}`);
     } else if (asJson(next) !== before) {
-      await writeFile9(hookPath, asJson(next), "utf-8");
+      await writeFile11(hookPath, asJson(next), "utf-8");
       lines.push(`${AGENT_NAME[name]}: removed the Tinkr hook from ${def.hookFile}`);
     }
   }
@@ -2538,11 +2739,11 @@ async function runUninstall(cwd) {
     const file = TOOL_DEFS[name].skillFile;
     if (seen.has(file)) continue;
     seen.add(file);
-    const full = path11.join(cwd, file);
+    const full = path13.join(cwd, file);
     const text = await readText2(full);
     if (text === null || !/^---\s*\nname:\s*tinkr\s*\n/.test(text)) continue;
-    await rm2(full, { force: true });
-    await rmdir(path11.dirname(full)).catch(() => void 0);
+    await rm4(full, { force: true });
+    await rmdir(path13.dirname(full)).catch(() => void 0);
     lines.push(`removed ${file}`);
   }
   if (lines.length === 0) lines.push("Nothing to remove: Tinkr's hooks and skill files were not found.");
@@ -2551,20 +2752,20 @@ async function runUninstall(cwd) {
 }
 
 // packages/cli/src/report-cmd.ts
-import { spawn } from "node:child_process";
-import { existsSync as existsSync5 } from "node:fs";
-import path12 from "node:path";
+import { spawn as spawn2 } from "node:child_process";
+import { existsSync as existsSync6 } from "node:fs";
+import path14 from "node:path";
 function openCommand(platform, file) {
   if (platform === "darwin") return { file: "open", args: [file] };
   if (platform === "win32") return { file: "cmd", args: ["/c", "start", "", file] };
   return { file: "xdg-open", args: [file] };
 }
 function runReport(cwd) {
-  const file = path12.resolve(cwd, REPORT_PATH);
-  if (!existsSync5(file)) return { ok: false, line: `No report yet (${REPORT_PATH}). Run: tinkr check` };
+  const file = path14.resolve(cwd, REPORT_PATH);
+  if (!existsSync6(file)) return { ok: false, line: `No report yet (${REPORT_PATH}). Run: tinkr check` };
   const cmd = openCommand(process.platform, file);
   try {
-    const child = spawn(cmd.file, cmd.args, { detached: true, stdio: "ignore" });
+    const child = spawn2(cmd.file, cmd.args, { detached: true, stdio: "ignore" });
     child.on("error", () => void 0);
     child.unref();
   } catch {
@@ -2589,7 +2790,7 @@ async function readStdin() {
 function commandPrefix(env, local) {
   if (env.TINKR_BIN) return env.TINKR_BIN;
   if (!local) return void 0;
-  const file = fileURLToPath(import.meta.url);
+  const file = fileURLToPath2(import.meta.url);
   return `node ${/[\s"'$`\\]/.test(file) ? JSON.stringify(file) : file}`;
 }
 async function main(argv) {
@@ -2625,6 +2826,14 @@ async function main(argv) {
       return 0;
     case "check":
       await out(await runCheck({ cwd, message: args.values.message, appUrl: args.values["app-url"] }));
+      return 0;
+    case "companion":
+      if (args.positional[0] === "stop") await out([await stopCompanion(cwd)]);
+      else if (args.positional.length > 0) {
+        await write(process.stderr, `Unknown option: ${args.positional[0]}. Use: tinkr companion, or tinkr companion stop.
+`);
+        return 1;
+      } else await out([(await startCompanion(cwd)).line]);
       return 0;
     case "report": {
       const r = runReport(cwd);

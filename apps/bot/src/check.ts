@@ -37,12 +37,17 @@ export interface BotCheckOutput {
   summary: string;
 }
 
-export async function runBotCheck(library: Library): Promise<BotCheckOutput> {
+export async function runBotCheck(
+  library: Library,
+  onClaims?: (claims: Claim[]) => void | Promise<void>,
+): Promise<BotCheckOutput> {
   const reply = await readFile(REPLY, "utf-8").catch(() => null);
 
   const { claims: said, unmatched } = extractClaims(reply ?? "", "bot", library);
   const saved = await loadSaved();
   const claims = [...said, ...unmatchedToClaims(unmatched, "bot"), ...savedToClaims(saved, "bot", said)];
+
+  try { await onClaims?.(claims); } catch { /* a status write must never stop a check */ }
 
   await mkdir(".tinkr", { recursive: true });
   const results = markRegressions(await runBotChecks(claims), claims, saved);

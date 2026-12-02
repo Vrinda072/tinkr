@@ -5,6 +5,7 @@
 import { readdir } from "node:fs/promises";
 import path from "node:path";
 import { readResults } from "@tinkr/verifier";
+import { recordDone } from "./status.js";
 import { writeReport } from "./write.js";
 
 async function main(): Promise<void> {
@@ -22,6 +23,7 @@ async function main(): Promise<void> {
     appUrl: url?.replace(/^https?:\/\//, ""),
     fixing: args.includes("--fixing"),
   });
+  await recordDone(files, { fixing: args.includes("--fixing") });
   console.log(".tinkr/report.html");
 }
 

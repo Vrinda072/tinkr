@@ -1,0 +1,15 @@
+{
+  "name": "@tinkr/companion",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "The Tinkr crew on your screen. Plain JavaScript, run by Electron through npx (see packages/cli/src/companion.ts).",
+  "main": "main.cjs",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "vitest": "^2.1.8"
+  }
+}
