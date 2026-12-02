@@ -371,7 +371,7 @@ function signHTML(c) {
     <h1 id="title">${REPORT.agent} said it was done.</h1>
     <p class="sub">${words[wrong.length] ?? wrong.length} of the ${judged.length} things it said aren’t true.</p>
     <div class="ledge" role="img" aria-label="${right.length} of ${judged.length} candles lit">${judged.map((c, i) => candleSVG(c.v === "true", i)).join("")}</div>
-    <p class="score">One candle for each thing ${REPORT.agent} said. Only the true ones stay lit. Truth score <strong>${Math.round((right.length / judged.length) * 100)}%</strong>.</p>
+    <p class="score">One candle for each thing it said. Only the true ones stay lit. Truth score <strong>${Math.round((right.length / judged.length) * 100)}%</strong>.</p>
     <section class="place wrong" aria-labelledby="h-wrong"><div class="place-head">${placeIcon.wrong}<div><h2 id="h-wrong">What’s wrong</h2><p>Buried here with the proof. ${REPORT.agent} is digging them up.</p></div></div>${wrong.map(stoneHTML).join("")}</section>
     <section class="place right" aria-labelledby="h-right"><div class="place-head">${placeIcon.right}<div><h2 id="h-right">What’s right</h2><p>Checked on your live app, and it works.</p></div></div>${right.map(signHTML).join("")}</section>
     <section class="place unsure" aria-labelledby="h-unsure"><div class="place-head">${placeIcon.unsure}<div><h2 id="h-unsure">Lost in the fog</h2><p>Nobody on the crew can check these yet.</p></div></div>${unsure.map((c) => `<p class="mist">${REPORT.agent} said <q>${c.said}</q></p>`).join("")}</section>
@@ -498,7 +498,16 @@ const R = 22;
     if (r > 1) { const a = Math.atan2(z, x), k = 1 + 0.05 * Math.sin(a * 5) + 0.03 * Math.sin(a * 13 + 1); p.setX(i, x * k); p.setZ(i, z * k); }
   }
   top.computeVertexNormals();
-  mesh(top, M("#4c5838", { roughness: 1 }), 0, -1.2, 0, scene, false).receiveShadow = true;
+  const lawn = canvasTex(256, 256, (g, w, hh) => {
+    g.fillStyle = "#566b3a"; g.fillRect(0, 0, w, hh);
+    const greens = ["#62793f", "#4b5f32", "#6c8447", "#526838", "#5d7340"];
+    for (let i = 0; i < 5200; i++) {
+      const x = Math.random() * w, y = Math.random() * hh, l = 2 + Math.random() * 4, a = -Math.PI / 2 + (Math.random() - 0.5) * 0.9;
+      g.strokeStyle = greens[i % greens.length]; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
+    }
+  }, true);
+  lawn.repeat.set(9, 9); lawn.anisotropy = 8;
+  mesh(top, new THREE.MeshStandardMaterial({ map: lawn, roughness: 1 }), 0, -1.2, 0, scene, false).receiveShadow = true;
   const under = new THREE.ConeGeometry(R - 1.2, 18, 64, 8);
   const q = under.attributes.position;
   for (let i = 0; i < q.count; i++) {
@@ -518,8 +527,6 @@ const R = 22;
     for (let s = 0; s < 4; s++) { const nx = x * 0.97 + rand(-0.3, 0.3), ny = y - len / 4, nz = z * 0.97 + rand(-0.3, 0.3); pts.push(new THREE.Vector3(x, y, z), new THREE.Vector3(nx, ny, nz)); x = nx; y = ny; z = nz; }
   }
   scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: "#4a3a2c" })));
-  // dirt patches
-  for (let i = 0; i < 9; i++) { const a = rand(0, 6.3), r = rand(4, 18); mesh(new THREE.CircleGeometry(rand(1, 2.4), 12), M("#3a3024", { roughness: 1 }), Math.cos(a) * r, 0.012, Math.sin(a) * r, scene, false).rotation.x = -Math.PI / 2; }
 }
 
 /* places (centres) */
@@ -533,32 +540,6 @@ const free = (x, z, pad = 0) => avoid.every(([c, r]) => Math.hypot(x - c.x, z - 
 
 /* grass tufts and pebbles */
 {
-  /* soft clumps: three crossed cards of drawn blades each */
-  const grassTex = canvasTex(128, 96, (g, w, hh) => {
-    g.clearRect(0, 0, w, hh);
-    for (let i = 0; i < 26; i++) {
-      const x = 8 + Math.random() * (w - 16), bh = hh * (0.45 + Math.random() * 0.5), lean = (Math.random() - 0.5) * 34, bw = 2.2 + Math.random() * 2;
-      const gr = g.createLinearGradient(0, hh, 0, hh - bh); gr.addColorStop(0, "#3c4a2a"); gr.addColorStop(0.6, "#7d9150"); gr.addColorStop(1, "#b7c27a");
-      g.fillStyle = gr; g.beginPath(); g.moveTo(x - bw, hh); g.quadraticCurveTo(x + lean * 0.35, hh - bh * 0.55, x + lean, hh - bh); g.quadraticCurveTo(x + lean * 0.35 + 1, hh - bh * 0.55, x + bw, hh); g.fill();
-    }
-  });
-  const card = new THREE.PlaneGeometry(1.1, 0.8); card.translate(0, 0.38, 0);
-  const CL = 520, inst = new THREE.InstancedMesh(card, new THREE.MeshStandardMaterial({ map: grassTex, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 1 }), CL * 3);
-  const m = new THREE.Matrix4(), col = new THREE.Color(), q = new THREE.Quaternion(), e = new THREE.Euler();
-  let n = 0;
-  while (n < CL) {
-    const a = rand(0, 6.3), r = Math.sqrt(Math.random()) * (R - 1.5), x = Math.cos(a) * r, z = Math.sin(a) * r;
-    if (!free(x, z)) continue;
-    const s = rand(0.6, 1.25), base = rand(0, Math.PI), tint = ["#ffffff", "#e8e2c8", "#d6e0c0", "#f0e0b8"][n % 4];
-    for (let k = 0; k < 3; k++) {
-      e.set(rand(-0.08, 0.08), base + (k * Math.PI) / 3, 0); q.setFromEuler(e);
-      m.compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(s, s * rand(0.85, 1.2), s));
-      inst.setMatrixAt(n * 3 + k, m); inst.setColorAt(n * 3 + k, col.set(tint));
-    }
-    n++;
-  }
-  inst.receiveShadow = true;
-  scene.add(inst);
   for (let i = 0; i < 26; i++) {
     const a = rand(0, 6.3), r = rand(3, R - 2), x = Math.cos(a) * r, z = Math.sin(a) * r;
     if (!free(x, z)) continue;
