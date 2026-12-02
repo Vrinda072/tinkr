@@ -246,3 +246,6 @@ Record outside help here for the submission write-up.
   complete. Screen 2 is the report as a walkable pixel island (arrow keys, D-pad, click) with crew
   dialog boxes and a quest log (claims as quests, hearts as the truth score). Original pixel sprites
   and an original chiptune in E minor, all drawn and synthesized in code.
+- Dec 2: the builder chose the soft 3D haunted island over the 8-bit pocket console. Claude Code
+  pointed `.kiro/steering/design.md` at `design/mockups/haunted-house.html` and marked the old
+  navy pixel `DESIGN.md` as superseded.
