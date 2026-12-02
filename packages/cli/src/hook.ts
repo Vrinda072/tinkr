@@ -69,7 +69,7 @@ export async function runHook(tool: ToolName, deps: HookDeps): Promise<HookOutpu
     }
     const config = await loadConfig(dir);
 
-    const summary = await (deps.run ?? runChecks)({ config, text: message, source, skipWhenNothing: true });
+    const summary = await (deps.run ?? runChecks)({ config, text: message, source, skipWhenNothing: true, agent: AGENT_NAME[tool] });
     if (!summary) return respond(tool, { kind: "allow" });
 
     const before = await readAttempts();

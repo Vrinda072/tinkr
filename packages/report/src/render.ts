@@ -1,17 +1,27 @@
 // renderReport: results files -> one standalone HTML document. Pure. The template comes from
-// template.ts (the build inlines it).
+// template.ts (the build inlines it). Files on disk (the vendored three.js) are the writer's job.
 
 import type { ResultsFile } from "@tinkr/verifier";
-import { mapEntry } from "./map.js";
+import { mapEntries, starIdle } from "./map.js";
 import { TEMPLATE } from "./template.js";
 
+/** The name used when no agent is known (a plain `tinkr check`). */
+export const UNKNOWN_AGENT = "Your AI";
+
 export interface ReportOptions {
-  /** Project name shown in the header. Default "demo". */
+  /** Project folder name. Default "your project". */
   project?: string;
-  /** Show the "Demo data" badge. */
-  demo?: boolean;
-  /** URL shown in the browser frame and header. Default localhost:5173. */
+  /** App URL shown on the island. Default localhost:5173. */
   appUrl?: string;
+  /** "Kiro", "Claude", "Codex", "Gemini" or "Your AI" (default). */
+  agent?: string;
+  /** True when three.js was copied to ./vendor next to the report. Default false (jsDelivr). */
+  vendor?: boolean;
+  /**
+   * Import map for pages opened from file://, as data: URLs by specifier. Chrome refuses module imports
+   * from file://, so ./vendor alone would leave the island blank when the report is double-clicked.
+   */
+  inline?: Record<string, string>;
 }
 
 export const escapeHtml = (s: string): string =>
@@ -21,34 +31,35 @@ export const escapeHtml = (s: string): string =>
 export const safeJson = (v: unknown): string =>
   JSON.stringify(v).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
 
-function formatTime(iso: string): string {
-  return iso.length >= 16 ? `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC` : iso;
+const CDN = "https://cdn.jsdelivr.net/npm/three@0.160.0";
+
+/**
+ * The import maps the page can use. `imports` is the one for http(s) pages: local copies next to the report, or
+ * the CDN of the mockup. `inline`, when given, is used instead on file:// pages (the template picks).
+ */
+export function importMap(vendor: boolean, inline?: Record<string, string>): { imports: Record<string, string>; inline?: Record<string, string> } {
+  const imports: Record<string, string> = vendor
+    ? {
+        three: "./vendor/three.module.min.js",
+        "three/addons/controls/OrbitControls.js": "./vendor/OrbitControls.js",
+        "three/addons/geometries/RoundedBoxGeometry.js": "./vendor/RoundedBoxGeometry.js",
+      }
+    : { three: `${CDN}/build/three.module.js`, "three/addons/": `${CDN}/examples/jsm/` };
+  return vendor && inline ? { imports, inline } : { imports };
 }
 
 export function renderReport(files: ResultsFile[], opts: ReportOptions = {}): string {
-  const project = opts.project ?? "demo";
+  const project = opts.project ?? "your project";
   const appUrl = opts.appUrl ?? "localhost:5173";
-  const entries = files.flatMap((f) => f.results);
-  const claims = entries.map((e, i) => mapEntry(e, i + 1));
-  const total = claims.length;
-  const bad = claims.filter((c) => c.v === "F" || c.v === "M").length;
-  const generated = files.map((f) => f.generatedAt).sort().at(-1) ?? "";
-
-  const headline = total === 0
-    ? "No claims to check"
-    : bad === 0 ? `All ${total} claims check out` : `${bad} of ${total} claims have problems`;
-  const band = bad > 0
-    ? `We sent ${bad === 1 ? "the problem" : `all ${bad} problems`} to Kiro with the evidence. The crew checks everything again after the fix.`
-    : "Nothing needed sending to Kiro. The crew checks again after the next change.";
+  const agent = opts.agent ?? UNKNOWN_AGENT;
+  const claims = mapEntries(files.flatMap((f) => f.results));
+  const data = { agent, fixing: agent !== UNKNOWN_AGENT, project, appUrl, starIdle: starIdle(claims), claims };
 
   const fills: Record<string, string> = {
     __PROJECT__: escapeHtml(project),
-    __DEMO_BADGE__: opts.demo === true ? '<span class="badge">Demo data</span>' : "",
     __APP_URL__: escapeHtml(appUrl),
-    __GENERATED__: escapeHtml(formatTime(generated)),
-    __HEADLINE__: escapeHtml(headline),
-    __BAND__: escapeHtml(band),
-    __DATA__: safeJson({ project, appUrl, generatedAt: generated, claims }),
+    __DATA__: safeJson(data),
+    __IMPORTMAP__: safeJson(importMap(opts.vendor === true, opts.inline)),
   };
   return TEMPLATE.replace(/__[A-Z_]+__/g, (k) => fills[k] ?? k);
 }

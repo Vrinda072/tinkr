@@ -6,7 +6,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { claimLines, loadLibrary, loadSaved, parseLibrary, truthScoreLine } from "@tinkr/claims";
-import { renderReport } from "@tinkr/report";
+import { writeReport } from "@tinkr/report";
 import { truthScore, readResults } from "@tinkr/verifier";
 import type { Claim, Result } from "@tinkr/verifier";
 import { runBotCheck } from "@tinkr/bot";
@@ -28,6 +28,8 @@ export interface EngineInput {
   text: string | null;
   /** Plain words: where the text came from. */
   source: string;
+  /** "Kiro", "Claude", "Codex", "Gemini" or "Your AI" (default). Shown in the report. */
+  agent?: string;
   /** Hooks: return null instead of running when there is no message and no saved check. */
   skipWhenNothing?: boolean;
 }
@@ -112,7 +114,7 @@ export async function runChecks(input: EngineInput): Promise<RunSummary | null> 
     const names = (await readdir(".tinkr")).filter((n) => /^results-.+\.json$/.test(n)).sort();
     const files = await Promise.all(names.map((n) => readResults(path.join(".tinkr", n))));
     const url = input.appUrl ?? input.config.appUrl;
-    await writeFile(REPORT_PATH, renderReport(files, { project: path.basename(process.cwd()), appUrl: url.replace(/^https?:\/\//, "") }), "utf-8");
+    await writeReport(files, { project: path.basename(process.cwd()), appUrl: url.replace(/^https?:\/\//, ""), agent: input.agent }, ".tinkr");
     reportWritten = true;
   } catch {
     // The report is a bonus; the verdicts are already in the handback.

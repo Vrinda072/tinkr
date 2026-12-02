@@ -30,6 +30,7 @@ describe("dist/tinkr.mjs", () => {
     expect(code).toMatch(/import\("playwright"\)/);
     expect(code).toMatch(/from "zod"/);
     expect(code).toContain("<!doctype html>");
+    expect(code).not.toContain("const REVISION"); // three.js is not bundled; the report copies it next to itself
     expect(code).not.toMatch(/new URL\("[^"]*(template\.html|SKILL\.md)"/);
     expect(code).not.toMatch(/from "@tinkr\//);
   });

@@ -113,7 +113,8 @@ function checkClaim(
       const message =
         error instanceof Error ? error.message : String(error);
       return couldntCheck(claim.id, `checker error: ${message}`);
-    });
+    })
+    .then((result): Result => ({ ...result, checker: checker.kind }));
 }
 
 export function verify(

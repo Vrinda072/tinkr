@@ -227,3 +227,10 @@ Record outside help here for the submission write-up.
   witch on a broom with her cat circling the island with a sparkle trail, a huge old tree with a
   glowing face that blinks, spirits rising from the graves, candles floating round the tower,
   autumn leaves blowing across, a swirling green portal on its own islet, and a bigger moon.
+- Dec 2, Kiro run 23 (spec `.kiro/specs/report-island/`): the report Tinkr writes is now the
+  approved haunted-island design filled with real results. Pure mapping picks the crew member for
+  each claim (Grandma, Listener, Night Owl, Trickster, Thief, Tinkr) and builds what they say only
+  from evidence. three.js 0.160.0 is a dependency, copied to .tinkr/vendor/ and also embedded so the
+  report works when opened as a file offline; jsDelivr is the last fallback. Results gained two
+  optional fields (checker, stepCount). Claude Code wrote the brief, reran tests, typecheck and the
+  demo, and checked the vendor files.

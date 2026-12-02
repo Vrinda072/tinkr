@@ -27,7 +27,7 @@ export async function runCheck(opts: CheckOptions): Promise<string[]> {
     if (text === null) out.push(`Couldn't read an assistant message from ${opts.message}. Only saved checks run.`);
   }
 
-  const summary = await runChecks({ config, appUrl: opts.appUrl, text, source });
+  const summary = await runChecks({ config, appUrl: opts.appUrl, text, source, agent: "Your AI" });
   if (!summary) return out;
   out.push(`Read from: ${source}`, "", ...summary.lines, "");
   if (summary.chromiumMissing) out.push(CHROMIUM_MISSING);

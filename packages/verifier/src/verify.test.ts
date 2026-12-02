@@ -187,3 +187,14 @@ describe("verify()", () => {
     expect(second).not.toHaveBeenCalled();
   });
 });
+
+describe("verify() records which checker took the claim", () => {
+  it("sets `checker` when a checker observed, also when it threw, and leaves it off when none matched", async () => {
+    const throwing: Checker = { kind: "boom", canCheck: (c) => c.id === "t", observe: () => Promise.reject(new Error("x")) };
+    const [ok, threw, none] = await verify([makeClaim("a"), makeClaim("t"), makeClaim("n")], [throwing, { ...alwaysPassChecker("pass"), canCheck: (c) => c.id === "a" }]);
+    expect(ok?.checker).toBe("pass");
+    expect(threw).toMatchObject({ verdict: "COULDNT_CHECK", checker: "boom" });
+    expect(none?.verdict).toBe("COULDNT_CHECK");
+    expect(none).not.toHaveProperty("checker");
+  });
+});

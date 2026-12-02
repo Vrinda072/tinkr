@@ -117,3 +117,21 @@ describe("clue evidence in the results file", () => {
     expect((await readResults(p)).results[0]!.evidence.at(-1)).toEqual({ kind: "clue", source: "storage", text: "Nothing was saved." });
   });
 });
+
+describe("optional checker and stepCount", () => {
+  it("round-trips them, counting the steps of a step-based check", async () => {
+    const p = tmpPath("optional");
+    await writeResults([{ claimId: "w", verdict: "PASS", reason: "ok", evidence: [], checker: "grandma" }],
+      [{ id: "w", app: "web", plain: "x", check: { steps: [1, 2, 3] } }], p);
+    const r = (await readResults(p)).results[0]!;
+    expect(r.checker).toBe("grandma");
+    expect(r.stepCount).toBe(3);
+  });
+  it("leaves them off when unknown, and old files still parse", async () => {
+    const p = tmpPath("optional-off");
+    await writeResults([{ claimId: "w", verdict: "PASS", reason: "ok", evidence: [] }], [{ id: "w", app: "web", plain: "x", check: {} }], p);
+    const r = (await readResults(p)).results[0]!;
+    expect(r).not.toHaveProperty("checker");
+    expect(r).not.toHaveProperty("stepCount");
+  });
+});

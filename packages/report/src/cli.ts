@@ -1,10 +1,11 @@
 // npm run report -w @tinkr/report  (from the repo root)
-// Reads .tinkr/results-*.json, writes .tinkr/report.html, prints its path.
-// Flags: --demo  --project=<name>  --url=<app url>
+// Reads .tinkr/results-*.json, writes .tinkr/report.html (and .tinkr/vendor), prints its path.
+// Flags: --project=<name>  --url=<app url>  --agent=<name>  (env: TINKR_AGENT)
 
-import { readdir, writeFile } from "node:fs/promises";
+import { readdir } from "node:fs/promises";
+import path from "node:path";
 import { readResults } from "@tinkr/verifier";
-import { renderReport } from "./render.js";
+import { writeReport } from "./write.js";
 
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
@@ -15,8 +16,12 @@ async function main(): Promise<void> {
     process.exit(1);
   }
   const files = await Promise.all(names.map((n) => readResults(`.tinkr/${n}`)));
-  const html = renderReport(files, { project: flag("project"), appUrl: flag("url"), demo: args.includes("--demo") });
-  await writeFile(".tinkr/report.html", html, "utf-8");
+  const url = flag("url") ?? process.env.TINKR_WEB_URL;
+  await writeReport(files, {
+    project: flag("project") ?? path.basename(process.cwd()),
+    appUrl: url?.replace(/^https?:\/\//, ""),
+    agent: flag("agent") ?? process.env.TINKR_AGENT,
+  });
   console.log(".tinkr/report.html");
 }
 
