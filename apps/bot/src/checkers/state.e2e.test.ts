@@ -10,16 +10,16 @@ import { promisify } from "node:util";
 import { beforeAll, describe, expect, it } from "vitest";
 import { verify } from "@tinkr/verifier";
 import type { Claim } from "@tinkr/verifier";
+import { extractClaims, loadLibrary } from "@tinkr/claims";
 import { stateChecker } from "./state.js";
 
 const run = process.env.TINKR_RUN_E2E === "true";
 const repoRoot = path.resolve(fileURLToPath(new URL("../../../..", import.meta.url)));
 
 async function loadClaim(): Promise<Claim> {
-  const claims: Claim[] = JSON.parse(
-    await readFile(path.join(repoRoot, "apps/bot/claims.json"), "utf-8"),
-  );
-  return claims[0]!;
+  const library = await loadLibrary(path.join(repoRoot, "apps/bot/checks.json"));
+  const reply = await readFile(path.join(repoRoot, ".tinkr/bot-state/last-reply.txt"), "utf-8");
+  return extractClaims(reply, "bot", library).claims[0]!;
 }
 
 describe.skipIf(!run)("state checker e2e: reminder-bot", () => {

@@ -11,7 +11,7 @@ Powers can't install hooks. Ask the agent to run the `setup-tinkr` skill, or cop
 ## Skills
 
 - `check-claims`: run Tinkr on demand, read the handback, fix the app, recheck.
-- `setup-tinkr`: add the Stop hook to a project and write `claims.json`.
+- `setup-tinkr`: add the Stop hook to a project and add checks to `checks.json`.
 
 ## Output
 

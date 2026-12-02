@@ -43,6 +43,25 @@ Built on one engine (Kiroween 2026, Skeleton Crew):
 
 Tinkr only runs against apps you own (local, preview, or verified sites).
 
+### How claims are read
+
+Tinkr checks the agent's **own words**, with no LLM and no network. It reads the agent's last
+message (a transcript file, the Kiro session, or the bot's reply), keeps the sentences that say
+something was done, and matches each one against the app's check library (`apps/web/checks.json`,
+`apps/bot/checks.json`). Hedged ("I'll", "should", "if"), negated ("didn't", "no") and question
+sentences are skipped. A done-sounding sentence with no matching check is reported as
+**Couldn't check**, quoted exactly. Every claim that passes is saved in `.tinkr/saved-checks.json`
+and rerun on later turns, so a feature that used to work and breaks is caught.
+
+```
+Truth score: 50% (1 true, 1 false, 1 couldn't check)
+FAIL          "New tasks now survive a refresh."
+PASS          "The Add button works with just the keyboard too: type a task and press Enter."
+COULDNT_CHECK "I also added a little empty state so the page doesn't look blank."
+```
+
+Check a specific transcript with `npm run tinkr -- --message path/to/transcript.md`.
+
 > Status: early development. See [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
 ## Use Tinkr in Kiro
@@ -51,7 +70,7 @@ Tinkr only runs against apps you own (local, preview, or verified sites).
 2. Add the hook. Powers can't install hooks, so ask Kiro to run the `setup-tinkr` skill, or copy `integrations/kiro-power/skills/setup-tinkr/references/tinkr.json` to `.kiro/hooks/tinkr.json`. In this repo it is already there.
 3. Run the task board: `node demo/taskboard/server.mjs` (http://localhost:5173).
 4. Ask Kiro for a feature, for example "Add a task, and make sure it survives a refresh".
-5. When Kiro stops, the **Stop** hook runs `node scripts/tinkr.mjs --hook`. If anything is false it exits 1 with the evidence on stderr, so Kiro keeps working, fixes it, and Tinkr checks again. After 3 failing tries in a row it stops asking and points to the report. Open `.tinkr/report.html` to see the report.
+5. When Kiro stops, the **Stop** hook runs `node scripts/tinkr.mjs --hook`, which reads Kiro's session from the hook's STDIN and checks what the agent just said. If anything is false it exits 1 with the evidence on stderr, so Kiro keeps working, fixes it, and Tinkr checks again. After 3 failing tries in a row it stops asking and points to the report. Open `.tinkr/report.html` to see the report.
 6. To check on demand, ask Kiro to use the `check-claims` skill, or run `npm run tinkr`.
 
 ## License

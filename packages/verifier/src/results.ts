@@ -13,6 +13,7 @@ const ResultEntrySchema = z.object({
   claimId: z.string(),
   plain: z.string(),
   app: z.enum(["web", "bot"]),
+  source: z.enum(["agent", "saved"]).default("agent"),
   verdict: z.enum(["PASS", "FAIL", "COULDNT_CHECK"]),
   reason: z.string(),
   failedStep: z.number().int().nonnegative().optional(),
@@ -25,8 +26,8 @@ const ResultsFileSchema = z.object({
   results: z.array(ResultEntrySchema),
 });
 
-export type ResultEntry = z.infer<typeof ResultEntrySchema>;
-export type ResultsFile = z.infer<typeof ResultsFileSchema>;
+export type ResultEntry = z.output<typeof ResultEntrySchema>;
+export type ResultsFile = z.output<typeof ResultsFileSchema>;
 
 // --- Writer ---
 
@@ -45,6 +46,7 @@ export async function writeResults(
       claimId: r.claimId,
       plain: claim?.plain ?? "",
       app: (claim?.app ?? "web") as App,
+      source: claim?.source ?? "agent",
       verdict: r.verdict,
       reason: r.reason,
       ...(r.failedStep !== undefined ? { failedStep: r.failedStep } : {}),

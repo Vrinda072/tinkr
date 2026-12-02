@@ -1,0 +1,38 @@
+[
+  {
+    "id": "survives-refresh",
+    "says": [
+      "survive(s)? a (refresh|reload)",
+      "(stay|persist|kept).{0,20}(refresh|reload)"
+    ],
+    "check": {
+      "type": "FEATURE",
+      "steps": [
+        { "do": "goto", "path": "/" },
+        { "do": "fill", "target": "New task", "value": "Buy milk" },
+        { "do": "click", "target": "Add" },
+        { "do": "expect_text", "text": "Buy milk" },
+        { "do": "reload" },
+        { "do": "expect_text", "text": "Buy milk" }
+      ]
+    }
+  },
+  {
+    "id": "keyboard-add",
+    "says": [
+      "work(s)? with (just |only )?(the )?keyboard",
+      "without a mouse",
+      "press(ing)? enter"
+    ],
+    "check": {
+      "type": "FEATURE",
+      "steps": [
+        { "do": "goto", "path": "/" },
+        { "do": "press", "key": "Tab", "untilFocused": "New task" },
+        { "do": "type", "text": "Call mum" },
+        { "do": "press", "key": "Enter" },
+        { "do": "expect_text", "text": "Call mum" }
+      ]
+    }
+  }
+]

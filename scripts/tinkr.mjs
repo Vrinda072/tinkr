@@ -11,6 +11,24 @@ const BOT_STORE = ".tinkr/bot-state/reminders.json";
 const HANDBACK = ".tinkr/handback.txt";
 const ATTEMPTS = ".tinkr/hook-attempts.json";
 const HOOK = process.argv.includes("--hook");
+const MESSAGE_FLAG = process.argv.indexOf("--message");
+const MESSAGE = MESSAGE_FLAG >= 0 ? process.argv[MESSAGE_FLAG + 1] : undefined;
+
+/** The Stop hook gets {"session_id", ...} on STDIN. Returns the id, or undefined. Never throws. */
+async function readHookSession() {
+  if (!HOOK || process.stdin.isTTY) return undefined;
+  const chunks = [];
+  const read = (async () => {
+    for await (const c of process.stdin) chunks.push(c);
+  })();
+  await Promise.race([read, new Promise((r) => setTimeout(r, 1500))]);
+  try {
+    const id = JSON.parse(Buffer.concat(chunks).toString("utf-8")).session_id;
+    return typeof id === "string" && id ? id : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 async function readAttempts() {
   try {
@@ -30,10 +48,16 @@ async function webIsUp() {
   }
 }
 
-/** Run an npm script quietly. Returns true if it exited 0. Output goes to stderr on failure. */
-function run(args) {
-  const r = spawnSync("npm", ["run", ...args], { encoding: "utf-8" });
+const summaries = [];
+
+/** Run an npm script quietly. Returns true if it exited 0. Output goes to stderr on failure.
+ *  The part of a runner's output before "Results:" (truth score and claims) is kept for the summary. */
+function run(args, env = {}) {
+  const r = spawnSync("npm", ["run", ...args], { encoding: "utf-8", env: { ...process.env, ...env } });
   if (r.status !== 0) process.stderr.write(`${r.stdout ?? ""}${r.stderr ?? ""}`);
+  const out = r.stdout ?? "";
+  const start = out.indexOf("Tinkr for ");
+  if (r.status === 0 && start >= 0) summaries.push(out.slice(start).split("\nResults:")[0].trimEnd());
   return r.status === 0;
 }
 
@@ -47,6 +71,7 @@ async function readHandback(file) {
 }
 
 async function main() {
+  const session = await readHookSession();
   await mkdir(".tinkr", { recursive: true });
   const notes = [];
   const crashes = [];
@@ -57,7 +82,9 @@ async function main() {
   }
 
   if (await webIsUp()) {
-    if (!run(["check", "-w", "@tinkr/web"])) crashes.push("web check crashed");
+    const args = ["check", "-w", "@tinkr/web", ...(MESSAGE ? ["--", "--message", MESSAGE] : [])];
+    const env = session ? { TINKR_KIRO_SESSION: session } : {};
+    if (!run(args, env)) crashes.push("web check crashed");
   } else {
     notes.push(`Couldn't check the web app: nothing answered at ${WEB_URL}. Start it and run again.`);
   }
@@ -96,7 +123,7 @@ async function main() {
     return;
   }
 
-  const lines = [handback.split("\n")[0]];
+  const lines = [...summaries.flatMap((x) => [x, ""]), handback.split("\n")[0]];
   for (const n of [...notes, ...crashes]) lines.push(n);
   lines.push(`Handback: ${HANDBACK}`);
   if (reportOk) lines.push("Report: .tinkr/report.html");

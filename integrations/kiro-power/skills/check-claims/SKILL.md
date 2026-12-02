@@ -15,7 +15,7 @@ description: Run Tinkr to check the agent's claims against the live app, read th
 
 ## Never
 
-- Edit `claims.json`, Tinkr's checkers, `scripts/tinkr.mjs` or any test to make a claim pass.
+- Edit `checks.json`, Tinkr's checkers, `scripts/tinkr.mjs` or any test to make a claim pass.
 - Report a feature as done before Tinkr shows 0 problems for it.
 
 The report is at `.tinkr/report.html`.

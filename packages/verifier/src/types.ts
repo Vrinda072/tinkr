@@ -2,6 +2,8 @@
 
 export type App = "web" | "bot";
 
+export type ClaimSource = "agent" | "saved";
+
 // A claim is one thing the agent said it did. `check` is opaque to the
 // verifier; the app's checker owns its interpretation (R1.2).
 export interface Claim {
@@ -10,6 +12,8 @@ export interface Claim {
   /** The agent's exact words. */
   plain: string;
   check: unknown;
+  /** Where the claim came from: this turn's message ("agent", default) or a saved check ("saved"). */
+  source?: ClaimSource;
 }
 
 // One piece of evidence a checker records while observing.

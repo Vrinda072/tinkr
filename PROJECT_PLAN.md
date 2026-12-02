@@ -171,3 +171,8 @@ Record outside help here for the submission write-up.
   each session in ~/.kiro/sessions/<hash>/<session>/messages.jsonl and a Stop hook receives the
   session id, so Tinkr can read the exact words Kiro just said. Recorded agent reply fixture
   `demo/taskboard/agent-reply.md` written by Claude Code. Steering scope updated.
+- Dec 2: Kiro CLI run 19 wrote the `agent-claims` spec and built `packages/claims` (readers for
+  Kiro sessions and transcripts, sentence split, hedge/negation rules, per-app check libraries
+  with captured values, saved checks rerun every turn) plus the truth score in the verifier.
+  Claude Code re-ran all 216 tests and e2e, probed 10 tricky sentences, and read a real Kiro
+  session's last message through `fromKiroSession`.

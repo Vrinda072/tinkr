@@ -1,13 +1,14 @@
 [
   {
-    "id": "bot-1",
-    "app": "bot",
-    "plain": "I moved your reminder to Friday.",
+    "id": "moved-reminder",
+    "says": [
+      "moved your (?:\\w+ )?reminder to (?<day>Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)"
+    ],
     "check": {
       "type": "BOT_STATE",
       "reminderId": "r1",
       "expectedField": "day",
-      "expectedValue": "Friday",
+      "expectedValue": "{{day}}",
       "storeFile": ".tinkr/bot-state/reminders.json",
       "logFile": ".tinkr/bot-state/tool-calls.jsonl"
     }

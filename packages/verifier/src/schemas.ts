@@ -10,6 +10,7 @@ export const ClaimSchema = z.object({
   app: z.enum(["web", "bot"]),
   plain: z.string().min(1),
   check: z.unknown(),
+  source: z.enum(["agent", "saved"]).optional(),
 });
 
 export const EvidenceItemSchema = z.discriminatedUnion("kind", [

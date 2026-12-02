@@ -74,7 +74,7 @@ export function mapEntry(e: ResultEntry, n: number): ReportClaim {
     v,
     who: "grandma", // no Trickster sprite in the approved mockup
     name: e.plain || e.claimId,
-    note: e.reason,
+    note: e.source === "saved" ? `Saved check. ${e.reason}` : e.reason,
     said: e.plain || e.claimId,
     steps: stepRows(e, v),
     shot: shotFor(e, v),

@@ -3,7 +3,7 @@
 
 import { describe, expect, it, afterEach } from "vitest";
 import type { Claim, CheckContext } from "@tinkr/verifier";
-import { grandmaChecker, safeBaseUrl } from "./grandma.js";
+import { describe as describeStep, grandmaChecker, safeBaseUrl } from "./grandma.js";
 
 const ctx: CheckContext = { timeoutMs: 5000 };
 
@@ -61,5 +61,37 @@ describe("grandma canCheck", () => {
   it("rejects bot claims and non-FEATURE web checks", () => {
     expect(grandmaChecker.canCheck({ ...webClaim(), app: "bot" })).toBe(false);
     expect(grandmaChecker.canCheck(webClaim({ type: "OTHER" }))).toBe(false);
+  });
+});
+
+describe("keyboard steps", () => {
+  it("describes press, press-until-focused and type steps in plain words", () => {
+    expect(describeStep({ do: "press", key: "Enter" }, false)).toBe("Press Enter");
+    expect(describeStep({ do: "press", key: "Tab", untilFocused: "New task" }, false)).toBe(
+      'Press Tab until "New task" is focused',
+    );
+    expect(describeStep({ do: "type", text: "Call mum" }, false)).toBe('Type "Call mum" into the focused field');
+  });
+
+  it("accepts them in a FEATURE check (the body parses before any browser starts)", async () => {
+    process.env.TINKR_WEB_URL = "https://example.com"; // stops at the URL guard, after nothing else
+    const check = {
+      type: "FEATURE",
+      steps: [
+        { do: "press", key: "Tab", untilFocused: "New task" },
+        { do: "type", text: "x" },
+        { do: "press", key: "Enter" },
+      ],
+    };
+    await expect(grandmaChecker.observe(webClaim(check), ctx)).rejects.toThrow("non-local URL");
+    delete process.env.TINKR_WEB_URL;
+  });
+
+  it("rejects a press step without a key and an unknown step", async () => {
+    process.env.TINKR_WEB_URL = "http://localhost:5173";
+    for (const step of [{ do: "press" }, { do: "type" }, { do: "hover", target: "x" }]) {
+      await expect(grandmaChecker.observe(webClaim({ type: "FEATURE", steps: [step] }), ctx)).rejects.toThrow("invalid FEATURE check");
+    }
+    delete process.env.TINKR_WEB_URL;
   });
 });

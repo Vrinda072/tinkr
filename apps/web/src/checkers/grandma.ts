@@ -4,6 +4,7 @@
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import { chromium } from "playwright";
+import type { Page } from "playwright";
 import { z } from "zod";
 import type {
   CheckContext,
@@ -36,6 +37,10 @@ const StepSchema = z.discriminatedUnion("do", [
   z.object({ do: z.literal("click"), target: z.string().min(1) }),
   z.object({ do: z.literal("expect_text"), text: z.string().min(1) }),
   z.object({ do: z.literal("reload") }),
+  // Keyboard steps. `untilFocused` is an accessible name: press the key (up to MAX_PRESSES
+  // times) until the field with that label has focus.
+  z.object({ do: z.literal("press"), key: z.string().min(1), untilFocused: z.string().min(1).optional() }),
+  z.object({ do: z.literal("type"), text: z.string() }),
 ]);
 
 const FeatureCheckSchema = z.object({
@@ -45,7 +50,7 @@ const FeatureCheckSchema = z.object({
 
 type FeatureStep = z.infer<typeof StepSchema>;
 
-function describe(step: FeatureStep, afterReload: boolean): string {
+export function describe(step: FeatureStep, afterReload: boolean): string {
   switch (step.do) {
     case "goto":
       return `Open ${step.path}`;
@@ -59,6 +64,12 @@ function describe(step: FeatureStep, afterReload: boolean): string {
         : `See "${step.text}" in the list`;
     case "reload":
       return `Reload the page`;
+    case "press":
+      return step.untilFocused
+        ? `Press ${step.key} until "${step.untilFocused}" is focused`
+        : `Press ${step.key}`;
+    case "type":
+      return `Type "${step.text}" into the focused field`;
   }
 }
 
@@ -69,6 +80,7 @@ function zodMessage(error: z.ZodError): string {
 }
 
 const EXPECT_TIMEOUT_MS = 3000;
+const MAX_PRESSES = 10;
 const EVIDENCE_DIR = path.join(".tinkr", "evidence");
 
 // Screenshot name carries the last navigation, so the web demo's failing
@@ -78,6 +90,16 @@ function screenshotPath(claimId: string, lastNav: string | undefined, index: num
   const suffix =
     lastNav === "reload" ? "after-reload" : lastNav === "goto" ? "after-goto" : `step-${index}`;
   return path.join(EVIDENCE_DIR, `${claimId}-${suffix}.png`);
+}
+
+// Press `key` until the control labelled `name` has focus. Throws if it never does.
+async function pressUntilFocused(page: Page, key: string, name: string): Promise<void> {
+  const target = page.getByLabel(name);
+  for (let i = 0; i < MAX_PRESSES; i++) {
+    await page.keyboard.press(key);
+    if (await target.evaluate((el) => el === document.activeElement).catch(() => false)) return;
+  }
+  throw new Error(`"${name}" never received focus`);
 }
 
 export const grandmaChecker: Checker = {
@@ -136,6 +158,11 @@ export const grandmaChecker: Checker = {
               await page.getByLabel(step.target).fill(step.value);
             } else if (step.do === "click") {
               await page.getByRole("button", { name: step.target }).click();
+            } else if (step.do === "press") {
+              if (step.untilFocused) await pressUntilFocused(page, step.key, step.untilFocused);
+              else await page.keyboard.press(step.key);
+            } else if (step.do === "type") {
+              await page.keyboard.type(step.text);
             } else {
               await page
                 .getByText(step.text)

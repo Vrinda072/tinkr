@@ -6,6 +6,7 @@ inclusion: always
 
 ```
 packages/
+  claims/         # Reads the agent's own words: sentences, assertive filter, check library, saved checks.
   verifier/       # THE SKELETON. Claim, Checker, Observation, Verdict, Evidence, verify().
                   # Pure TypeScript, no browser, no network. Apps plug checkers into it.
 apps/
@@ -19,7 +20,7 @@ demo/
 .kiro/hooks/      # rerun checks after agent edits
 ```
 
-Not now (stretch, see PROJECT_PLAN.md): claim extraction by LLM, the Thief, Listener,
+Not now (stretch, see PROJECT_PLAN.md): the Thief, Listener,
 "You weren't told", Misleading verdict, MCP server, `npx tinkr`, Claude/Codex wrappers.
 
 Legacy: `packages/core` and `apps/quest` are the earlier camera prototype. Do not build on or

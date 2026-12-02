@@ -3,7 +3,7 @@ import type { ResultEntry, ResultsFile } from "@tinkr/verifier";
 import { renderReport } from "./render.js";
 
 const entry = (o: Partial<ResultEntry>): ResultEntry => ({
-  claimId: "web-1", plain: "New tasks survive a refresh.", app: "web", verdict: "PASS", reason: "ok", evidence: [], ...o,
+  claimId: "web-1", plain: "New tasks survive a refresh.", app: "web", source: "agent", verdict: "PASS", reason: "ok", evidence: [], ...o,
 });
 const file = (...results: ResultEntry[]): ResultsFile => ({ schema: "tinkr-results/1", generatedAt: "2026-12-02T08:41:13.804Z", results });
 const data = (html: string) => JSON.parse(/<script type="application\/json" id="tinkr-data">(.*?)<\/script>/s.exec(html)![1]!);
@@ -60,5 +60,12 @@ describe("renderReport", () => {
     const html = renderReport([file(entry({ plain: "</script><p>" }))]);
     expect(html.match(/<\/script>/g)!.length).toBe(2);
     expect(data(html).claims[0].said).toBe("</script><p>");
+  });
+
+  it("labels saved checks as such", () => {
+    const html = renderReport([file(entry({ source: "saved", reason: "observed as claimed" }), entry({ claimId: "b" }))]);
+    const [saved, agent] = data(html).claims as { note: string }[];
+    expect(saved?.note).toBe("Saved check. observed as claimed");
+    expect(agent?.note).toBe("ok");
   });
 });
