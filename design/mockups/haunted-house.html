@@ -73,6 +73,11 @@ button { font: inherit; color: inherit; }
 .navb { width: 36px; height: 36px; border-radius: 50%; border: 0; background: #110b22d9; display: grid; place-items: center; cursor: pointer; padding: 0; }
 .navb:hover { background: #2a1d4c; }
 .navb svg { width: 18px; height: 18px; fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.window .app { grid-template-columns: 1fr; height: 100vh; }
+.window .stage { height: 100vh; min-height: 0; }
+.window .report, .window .brand, .window .hint, .window .tools { display: none; }
+.window .nav { right: 10px; bottom: 10px; }
+.window .navb { width: 28px; height: 28px; }
 .labels { position: absolute; inset: 0; pointer-events: none; }
 .label {
   position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer;
@@ -1285,7 +1290,7 @@ function makeChar(id, parent, { x, z, y = 0, rotY = 0 }, build) {
   const c = { id, root, body, home: { x, y, z, rotY }, state: "idle", until: 0, arms: [], headY: 1.7, phase: Math.random() * 5, face: rotY };
   build(c);
   root.traverse((o) => { if (o.isMesh) { o.userData.charId = id; clickables.push(o); } });
-  if (problems.has(id)) { c.alarm = exclaim(); c.alarm.position.y = c.headY + 0.55; body.add(c.alarm); }
+  c.alarm = exclaim(); c.alarm.position.y = c.headY + 0.55; body.add(c.alarm); c.problem = problems.has(id);
   chars[id] = c; return c;
 }
 function ghost(c, color, scale = 1, into = c.body) {
@@ -1408,7 +1413,7 @@ function flyTo(target, dist) {
   homeBtn.hidden = false;
   controls.autoRotate = false; lastTouch = clock.elapsedTime;
 }
-function greet(id, claimId) {
+function greet(id, claimId, text) {
   const c = chars[id];
   if (!c) return;
   if (id === "grandma") houseOpenTarget = 1;
@@ -1416,7 +1421,7 @@ function greet(id, claimId) {
   c.state = "wave"; c.until = t + 4.2;
   const wp = c.root.getWorldPosition(new THREE.Vector3());
   speaker = c; bubbleUntil = t + 4.6;
-  bubble.innerHTML = `<b>${CREW[id].name}</b>${lineFor(id, claimId)}`;
+  bubble.innerHTML = `<b>${CREW[id].name}</b>${text || lineFor(id, claimId)}`;
   bubble.classList.add("on");
   flyTo(wp.clone().setY(wp.y + 1), id === "star" ? 16 : id === "grandma" ? 16 : 11);
   const camDir = camera.position.clone();
@@ -1648,7 +1653,7 @@ function frame() {
     if (c.state === "wave") waving(c, t); else if (!reduce) idle(c, t, dt);
     if (c.id !== "star") c.root.rotation.y = angLerp(c.root.rotation.y, c.face, 0.08);
     if (c.alarm) {
-      const showing = c.state !== "wave";
+      const showing = c.problem && c.state !== "wave";
       c.alarm.visible = showing;
       if (showing) {
         const k = (t + c.phase * 3) % 10, pop = !reduce && k < 0.7 ? Math.sin((k / 0.7) * Math.PI) : 0;
@@ -1734,7 +1739,7 @@ function frame() {
     const c = chars[id];
     const hide = speaker === c;
     if (hide) { b.style.display = "none"; continue; }
-    c.body.localToWorld(tmp.set(0, c.headY + (c.alarm ? 0.95 : 0.55), 0));
+    c.body.localToWorld(tmp.set(0, c.headY + (c.problem ? 0.95 : 0.55), 0));
     place(b, tmp);
   }
   house.localToWorld(tmp.set(0, 0.45 + HH + 4.4 + houseOpen * 7.5, 0));
@@ -1752,6 +1757,27 @@ function frame() {
 }
 requestAnimationFrame(frame);
 
+/* ======================================================= window mode: a live view other pages can drive */
+const WINDOW_MODE = new URLSearchParams(location.search).has("window");
+function setProblem(id, on) {
+  const c = chars[id]; if (!c) return;
+  c.problem = !!on;
+  const l = labels.find((x) => x.id === id);
+  if (l) l.b.innerHTML = `${CREW[id].name}${on ? '<span class="bang" aria-hidden="true">!</span>' : ""}`;
+}
+if (WINDOW_MODE) {
+  document.body.classList.add("window");
+  for (const id of Object.keys(chars)) setProblem(id, false);
+  addEventListener("message", (e) => {
+    if (e.origin !== location.origin) return;
+    const m = e.data || {};
+    if (m.type === "greet") greet(m.who, null, m.text);
+    else if (m.type === "problem") setProblem(m.who, m.on);
+    else if (m.type === "home") homeBtn.click();
+    else if (m.type === "celebrate") { for (const c of Object.values(chars)) { c.state = "wave"; c.until = clock.elapsedTime + 4; } }
+    else if (m.type === "reset") { for (const id of Object.keys(chars)) setProblem(id, false); homeBtn.click(); }
+  });
+}
 setTimeout(() => {
   reportEl.classList.add("out");
   const s = chars.star; s.state = "wave"; s.until = clock.elapsedTime + 1.6;

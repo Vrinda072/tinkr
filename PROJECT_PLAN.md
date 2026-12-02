@@ -249,3 +249,9 @@ Record outside help here for the submission write-up.
 - Dec 2: the builder chose the soft 3D haunted island over the 8-bit pocket console. Claude Code
   pointed `.kiro/steering/design.md` at `design/mockups/haunted-house.html` and marked the old
   navy pixel `DESIGN.md` as superseded.
+- Dec 2, Claude Code: `design/mockups/while-you-code.html`, Tinkr inside a coding editor in the
+  chosen soft 3D style (mockup, demo data). The island runs live in a docked window (the island
+  mockup gained a `?window` mode other pages drive with postMessage: greet, problem, home,
+  celebrate, reset). The loop plays by itself: your AI says done, the crew checks each claim on the
+  island, the alert pops, the proof goes back as a tombstone card, the AI fixes storage.mjs, Tinkr
+  rechecks and every candle lights. For the video and the Devpost page.
