@@ -206,3 +206,10 @@ Record outside help here for the submission write-up.
   Crew who found problems keep popping up with a red "!". The report comes out of the house as a
   dark panel grouped Wrong / Right / Couldn't check. Mockup only, with demo data; Kiro wires it to
   real results once the builder approves the look.
+- Dec 2, Claude Code: mockup v2 after the builder's feedback (more of everything, a whole world,
+  less generated-looking). The house is now one place on a floating island you can spin all the way
+  round: the house with a roof that lifts to show Grandma on her couch, the Night Owl's tower with
+  bats, a graveyard and crypt where the Thief sneaks with a lantern, the pond and dock with the
+  Listener's gramophone, the Trickster's pumpkin patch and scarecrow, a cauldron, a well, a swing
+  tree, small floating islands, lightning bolts, rain, clouds and fireflies. The report drops boxed
+  cards: each character says what they found in their own words, under a stamped verdict.
