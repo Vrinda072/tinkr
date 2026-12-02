@@ -17,6 +17,9 @@ Commands:
   check       Check the claims once and show the result.
                 --message <file>                   a file with the agent's last message
                 --app-url <url>                    use this app URL (localhost only)
+  companion   Start the Tinkr crew at the bottom of your screen. They watch your AI work,
+              check what it says, and pop up when something is wrong. Runs until you stop it.
+                companion stop                     stop the crew
   report      Open the last report (.tinkr/report.html) in your browser.
   hook <tool> What the hooks call (kiro, claude, codex or gemini). Reads the tool's JSON
               from stdin. You don't run this yourself.

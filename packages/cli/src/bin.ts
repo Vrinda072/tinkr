@@ -4,6 +4,7 @@ import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "./args.js";
 import { runCheck } from "./check.js";
+import { startCompanion, stopCompanion } from "./companion.js";
 import { HELP, VERSION } from "./help.js";
 import { runHook } from "./hook.js";
 import { runInit, runUninstall } from "./init.js";
@@ -67,6 +68,13 @@ async function main(argv: string[]): Promise<number> {
       return 0;
     case "check":
       await out(await runCheck({ cwd, message: args.values.message, appUrl: args.values["app-url"] }));
+      return 0;
+    case "companion":
+      if (args.positional[0] === "stop") await out([await stopCompanion(cwd)]);
+      else if (args.positional.length > 0) {
+        await write(process.stderr, `Unknown option: ${args.positional[0]}. Use: tinkr companion, or tinkr companion stop.\n`);
+        return 1;
+      } else await out([(await startCompanion(cwd)).line]);
       return 0;
     case "report": {
       const r = runReport(cwd);

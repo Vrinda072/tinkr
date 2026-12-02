@@ -8,11 +8,12 @@
 
 import { fileURLToPath } from "node:url";
 import { loadLibrary } from "@tinkr/claims";
+import { recordChecking } from "@tinkr/report";
 import { runBotCheck } from "./check.js";
 
 async function main(): Promise<void> {
   const library = await loadLibrary(fileURLToPath(new URL("../checks.json", import.meta.url)));
-  console.log((await runBotCheck(library)).summary);
+  console.log((await runBotCheck(library, (claims) => void recordChecking(claims))).summary);
 }
 
 main()

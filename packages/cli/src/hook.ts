@@ -5,10 +5,12 @@
 import { existsSync, statSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { fromKiroSession } from "@tinkr/claims";
+import { setStatusFixing } from "@tinkr/report";
 import { sendAlert } from "./alert.js";
 import { alertText } from "./alert-text.js";
 import { parseInput, respond } from "./adapters.js";
 import type { HookOutput } from "./adapters.js";
+import { ensureCompanion } from "./companion.js";
 import { loadConfig } from "./config.js";
 import { REPORT_PATH, runChecks } from "./engine.js";
 import type { RunSummary } from "./engine.js";
@@ -26,6 +28,8 @@ export interface HookDeps {
   home?: string;
   run?: (input: Parameters<typeof runChecks>[0]) => Promise<RunSummary | null>;
   alert?: (text: string) => Promise<void>;
+  /** Starts the companion (config.companion). Default: detached `tinkr companion`. */
+  startCompanion?: (cwd: string) => void;
   readKiro?: (sessionId: string) => Promise<string | null>;
 }
 
@@ -68,6 +72,9 @@ export async function runHook(tool: ToolName, deps: HookDeps): Promise<HookOutpu
       source = `Kiro session ${input.sessionId}`;
     }
     const config = await loadConfig(dir);
+    if (config.companion === true) {
+      try { (deps.startCompanion ?? ensureCompanion)(dir); } catch { /* the crew are a bonus, never block the hook */ }
+    }
 
     const summary = await (deps.run ?? runChecks)({ config, text: message, source, skipWhenNothing: true, fixing: true });
     if (!summary) return respond(tool, { kind: "allow" });
@@ -80,6 +87,7 @@ export async function runHook(tool: ToolName, deps: HookDeps): Promise<HookOutpu
       stopHookActive: input.stopHookActive,
     });
     await writeAttempts(guard.nextAttempts, guard.signature);
+    if (guard.action !== "continue" && summary.problems.length > 0) await setStatusFixing(false);
 
     const text = alertText({
       mode: config.alerts,

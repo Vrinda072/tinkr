@@ -3,13 +3,14 @@
 // .tinkr/handback.txt. A FAIL is a normal result: exit 0 unless this script itself crashes.
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { decideHook } from "./hook-decision.mjs";
 
 const WEB_URL = process.env.TINKR_WEB_URL ?? "http://localhost:5173";
 const BOT_STORE = ".tinkr/bot-state/reminders.json";
 const HANDBACK = ".tinkr/handback.txt";
 const ATTEMPTS = ".tinkr/hook-attempts.json";
+const STATUS = ".tinkr/status.json";
 const HOOK = process.argv.includes("--hook");
 const MESSAGE_FLAG = process.argv.indexOf("--message");
 const MESSAGE = MESSAGE_FLAG >= 0 ? process.argv[MESSAGE_FLAG + 1] : undefined;
@@ -36,6 +37,20 @@ async function readAttempts() {
     return Number.isInteger(n) && n >= 0 ? n : 0;
   } catch {
     return 0;
+  }
+}
+
+/** The hook let the agent stop with problems left, so the companion must not say the AI is fixing them. */
+async function markNotFixing() {
+  try {
+    const status = JSON.parse(await readFile(STATUS, "utf-8"));
+    if (status.phase === "done") {
+      const tmp = `.tinkr/.status.json.${process.pid}.tmp`;
+      await writeFile(tmp, JSON.stringify({ ...status, fixing: false }, null, 2) + "\n", "utf-8");
+      await rename(tmp, STATUS);
+    }
+  } catch {
+    // The crew are a bonus; never fail the hook for them.
   }
 }
 
@@ -97,7 +112,7 @@ async function main() {
 
   const hasResults = existsSync(".tinkr/results-web.json") || existsSync(".tinkr/results-bot.json");
   let reportOk = false;
-  if (hasResults) reportOk = run(["report", "-w", "@tinkr/report"]);
+  if (hasResults) reportOk = run(["report", "-w", "@tinkr/report", ...(HOOK ? ["--", "--fixing"] : [])]);
   else notes.push("No report: no checker produced results.");
 
   const web = await readHandback(".tinkr/handback-web.txt");
@@ -119,6 +134,7 @@ async function main() {
     const d = decideHook({ problems: total, attempts: await readAttempts(), handback, reportPath: ".tinkr/report.html" });
     await writeFile(ATTEMPTS, JSON.stringify({ attempts: d.nextAttempts }) + "\n", "utf-8");
     if (d.message) (d.stream === "stderr" ? process.stderr : process.stdout).write(d.message + "\n");
+    if (d.exitCode !== 2 && total > 0) await markNotFixing();
     process.exitCode = d.exitCode;
     return;
   }

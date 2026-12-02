@@ -8,13 +8,14 @@
 
 import { fileURLToPath } from "node:url";
 import { loadLibrary } from "@tinkr/claims";
+import { recordChecking } from "@tinkr/report";
 import { runWebCheck } from "./check.js";
 import { readWebMessage } from "./message.js";
 
 async function main(): Promise<void> {
   const library = await loadLibrary(fileURLToPath(new URL("../checks.json", import.meta.url)));
   const message = await readWebMessage(process.argv.slice(2), process.env);
-  const out = await runWebCheck({ library, text: message.text, source: message.source });
+  const out = await runWebCheck({ library, text: message.text, source: message.source, onClaims: (claims) => void recordChecking(claims) });
   console.log(out.summary);
 }
 

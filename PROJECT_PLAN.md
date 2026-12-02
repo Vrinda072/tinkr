@@ -255,3 +255,11 @@ Record outside help here for the submission write-up.
   celebrate, reset). The loop plays by itself: your AI says done, the crew checks each claim on the
   island, the alert pops, the proof goes back as a tombstone card, the AI fixes storage.mjs, Tinkr
   rechecks and every candle lights. For the video and the Devpost page.
+- Dec 2, Kiro run 25 (spec `.kiro/specs/companion/`): the Tinkr companion, a small desktop app
+  (Electron, started with `npx electron@33.2.1`, not a dependency) that shows the crew on the
+  person's real screen next to any editor or coding agent. The CLI writes `.tinkr/status.json`
+  (checking, then done with each result's crew member and bubble, reusing the report mapping);
+  the companion watches it and the project's files. `tinkr companion` / `tinkr companion stop`, a
+  tray menu, click-through except on the crew, auto-start from the hook. Claude Code reran tests
+  and typecheck. The builder then asked for a tiny island in a corner instead of crew walking along
+  the bottom; that change follows in the next run.

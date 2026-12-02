@@ -154,6 +154,11 @@ describe("init: merging", () => {
     expect(lines.join("\n")).toContain("already set up");
   });
 
+  it("tells the person where the crew will appear and how to see them now", async () => {
+    const lines = await init(["claude"]);
+    expect(lines).toContain("The Tinkr crew will appear at the bottom of your screen the first time your AI finishes. To see them now, run: npx github:Vrinda072/tinkr companion");
+  });
+
   it("replaces an old npx command with the local one, without duplicating", async () => {
     await init(["claude"]);
     await init(["claude"], "node /abs/dist/tinkr.mjs");
@@ -175,7 +180,7 @@ describe("init: config, checks, .gitignore", () => {
   it("writes config from package.json, a seeded library and a README", async () => {
     await writeFile(path.join(dir, "package.json"), JSON.stringify({ scripts: { dev: "next dev -p 4000", test: "jest" } }));
     await init(["claude"]);
-    expect(await json("tinkr/config.json")).toEqual({ appUrl: "http://localhost:4000", testCommand: "npm test", alerts: "notify" });
+    expect(await json("tinkr/config.json")).toEqual({ appUrl: "http://localhost:4000", testCommand: "npm test", alerts: "notify", companion: true });
     const checks = (await json("tinkr/checks.json")) as unknown as { id: string; check: { type: string; command?: string } }[];
     expect(checks.map((c) => c.id)).toEqual(["tests-pass", "example-feature"]);
     expect(checks[0]!.check).toEqual({ type: "TESTS", command: "npm test", baseline: "HEAD" });

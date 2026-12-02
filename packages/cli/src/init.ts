@@ -64,7 +64,7 @@ export async function runInit(opts: InitOptions): Promise<string[]> {
   if (existsSync(path.join(cwd, CONFIG_PATH))) {
     lines.push(`${CONFIG_PATH}: kept as it is`);
   } else {
-    await writeConfig(cwd, config);
+    await writeConfig(cwd, { ...config, companion: true });
     lines.push(`${CONFIG_PATH}: created (app ${config.appUrl}, tests ${config.testCommand ?? "none found"})`);
   }
   const checksFile = path.join(cwd, "tinkr/checks.json");
@@ -116,6 +116,7 @@ export async function runInit(opts: InitOptions): Promise<string[]> {
     if (name === "codex") lines.push("Codex: it will ask you to trust the new hook once. Say yes.");
   }
   lines.push("Next: start your app, then run: npx --yes github:Vrinda072/tinkr check");
+  lines.push("The Tinkr crew will appear at the bottom of your screen the first time your AI finishes. To see them now, run: npx github:Vrinda072/tinkr companion");
   return lines;
 }
 

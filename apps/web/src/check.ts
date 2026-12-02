@@ -18,6 +18,8 @@ export interface WebCheckInput {
   text: string | null;
   /** Plain words for the output: where the text came from. */
   source: string;
+  /** Called with the claims after they are built and before any is verified. Errors are ignored. */
+  onClaims?: (claims: Claim[]) => void | Promise<void>;
 }
 
 export interface WebCheckOutput {
@@ -32,6 +34,8 @@ export async function runWebCheck(input: WebCheckInput): Promise<WebCheckOutput>
   const { claims: said, unmatched } = extractClaims(input.text ?? "", "web", input.library);
   const saved = await loadSaved();
   const claims = [...said, ...unmatchedToClaims(unmatched, "web"), ...savedToClaims(saved, "web", said)];
+
+  try { await input.onClaims?.(claims); } catch { /* a status write must never stop a check */ }
 
   await mkdir(".tinkr/evidence", { recursive: true });
   const results = markRegressions(await runWebChecks(claims), claims, saved);

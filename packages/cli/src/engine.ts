@@ -6,7 +6,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { claimLines, loadLibrary, loadSaved, parseLibrary, truthScoreLine } from "@tinkr/claims";
-import { writeReport } from "@tinkr/report";
+import { recordChecking, recordDone, writeReport } from "@tinkr/report";
 import { truthScore, readResults } from "@tinkr/verifier";
 import type { Claim, Result } from "@tinkr/verifier";
 import { runBotCheck } from "@tinkr/bot";
@@ -83,13 +83,17 @@ export async function runChecks(input: EngineInput): Promise<RunSummary | null> 
   const results: Result[] = [];
   const parts: { title: string; handback: string }[] = [];
 
-  const web = await runWebCheck({ library, text: hasText ? input.text : null, source: input.source });
+  // The companion reads these. A failing status write never touches the check (recordChecking never throws).
+  const web = await runWebCheck({
+    library, text: hasText ? input.text : null, source: input.source,
+    onClaims: (said) => void recordChecking(said),
+  });
   claims.push(...web.claims);
   results.push(...web.results);
   parts.push({ title: "Web app", handback: web.handback });
 
   if (botRuns) {
-    const bot = await runBotCheck(parseLibrary(botChecks));
+    const bot = await runBotCheck(parseLibrary(botChecks), (said) => void recordChecking([...web.claims, ...said]));
     claims.push(...bot.claims);
     results.push(...bot.results);
     parts.push({ title: "Bot", handback: bot.handback });
@@ -110,15 +114,18 @@ export async function runChecks(input: EngineInput): Promise<RunSummary | null> 
   await writeFile(HANDBACK_PATH, handback + "\n", "utf-8");
 
   let reportWritten = false;
+  let files: Awaited<ReturnType<typeof readResults>>[] = [];
   try {
     const names = (await readdir(".tinkr")).filter((n) => /^results-.+\.json$/.test(n)).sort();
-    const files = await Promise.all(names.map((n) => readResults(path.join(".tinkr", n))));
+    files = await Promise.all(names.map((n) => readResults(path.join(".tinkr", n))));
     const url = input.appUrl ?? input.config.appUrl;
     await writeReport(files, { project: path.basename(process.cwd()), appUrl: url.replace(/^https?:\/\//, ""), fixing: input.fixing }, ".tinkr");
     reportWritten = true;
   } catch {
     // The report is a bonus; the verdicts are already in the handback.
   }
+
+  await recordDone(files, { fixing: input.fixing });
 
   const chromiumMissing = results.some((r) => r.reason.includes(CHROMIUM_MISSING));
   const lines = claimLines(results, claims);

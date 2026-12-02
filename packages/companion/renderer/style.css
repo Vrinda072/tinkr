@@ -1,0 +1,29 @@
+/* The bubble is the report's (packages/report/src/template.html .bubble): light lilac card, Grenze Gotisch name, Atkinson text. */
+:root {
+  --display: "Grenze Gotisch", Georgia, serif;
+  --body: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
+#stage, #bubbles { position: fixed; inset: 0; }
+#stage canvas { display: block; }
+#bubbles { pointer-events: none; }
+.bubble {
+  position: absolute; pointer-events: auto; max-width: 220px; padding: 8px 12px 9px;
+  background: #f3ebff; color: #1b1131; font: 400 12.5px/1.35 var(--body);
+  border-radius: 18px 22px 20px 16px / 16px 20px 22px 18px; box-shadow: 0 6px 18px rgba(5, 3, 13, 0.45);
+  opacity: 0; transform: translateY(6px); transition: opacity 160ms, transform 160ms;
+}
+.bubble.on { opacity: 1; transform: none; }
+.bubble::after {
+  content: ""; position: absolute; left: var(--tail, 50%); bottom: -9px; border: 10px solid transparent;
+  border-top-color: #f3ebff; border-bottom: 0; transform: translateX(-50%) skewX(-18deg);
+}
+.bubble b { display: block; font: 700 15px/1.05 var(--display); margin-bottom: 3px; }
+.bubble.small { max-width: 168px; font-size: 11.5px; padding: 6px 10px 7px; }
+.bubble.small b { font-size: 13px; }
+.bubble button {
+  display: block; margin-top: 6px; padding: 4px 12px; border: 0; border-radius: 12px; cursor: pointer;
+  background: #3a2d57; color: #f1eafd; font: 600 12px/1.2 var(--body);
+}
+.bubble button:hover, .bubble button:focus-visible { background: #55428a; outline: 2px solid #ffd07e; outline-offset: 1px; }
+@media (prefers-reduced-motion: reduce) { .bubble { transition: none; transform: none; } }

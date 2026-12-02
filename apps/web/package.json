@@ -14,6 +14,7 @@
   },
   "dependencies": {
     "@tinkr/claims": "*",
+    "@tinkr/report": "*",
     "@tinkr/integrity": "*",
     "@tinkr/verifier": "*",
     "playwright": "~1.63.0",

@@ -23,7 +23,7 @@ describe("dist/tinkr.mjs", () => {
   });
   it("prints plain help with every command and the exit codes", () => {
     const help = node("--help");
-    for (const word of ["init", "check", "hook", "report", "uninstall", "--tools", "--local", "--message", "--app-url", "Exit codes"]) expect(help).toContain(word);
+    for (const word of ["init", "check", "hook", "report", "uninstall", "companion", "companion stop", "--tools", "--local", "--message", "--app-url", "Exit codes"]) expect(help).toContain(word);
   });
   it("keeps playwright and zod external and inlines the template and skill", () => {
     const code = readFileSync(bundle, "utf-8");
