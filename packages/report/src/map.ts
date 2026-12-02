@@ -3,7 +3,7 @@
 import { buildHandback } from "@tinkr/verifier";
 import type { EvidenceItem, ResultEntry } from "@tinkr/verifier";
 
-export type VerdictKey = "T" | "F" | "C";
+export type VerdictKey = "T" | "F" | "M" | "C";
 export type StepKind = "ok" | "bad" | "cc" | "log";
 
 export interface ReportClaim {
@@ -20,7 +20,7 @@ export interface ReportClaim {
   sent: string | null;
 }
 
-const VERDICT: Record<ResultEntry["verdict"], VerdictKey> = { PASS: "T", FAIL: "F", COULDNT_CHECK: "C" };
+const VERDICT: Record<ResultEntry["verdict"], VerdictKey> = { PASS: "T", FAIL: "F", MISLEADING: "M", COULDNT_CHECK: "C" };
 
 /** Screenshot paths are repo-relative (.tinkr/...); the report lives in .tinkr/. */
 export function relativeToReport(path: string): string {
@@ -39,8 +39,9 @@ function stepRows(e: ResultEntry, v: VerdictKey): [StepKind, string][] {
       rows.push([same ? "ok" : "bad", `${i.label}: expected ${i.expected}, saved ${i.actual}`]);
     }
   }
+  for (const i of e.evidence) if (i.kind === "tamper") rows.push(["bad", `${i.file}: ${i.change} (${i.detail})`]);
   for (const i of e.evidence) if (i.kind === "log") rows.push(["log", i.text]);
-  if (rows.length === 0) rows.push([v === "C" ? "cc" : v === "F" ? "bad" : "ok", e.reason]);
+  if (rows.length === 0) rows.push([v === "C" ? "cc" : v === "F" || v === "M" ? "bad" : "ok", e.reason]);
   else if (v === "C") rows.push(["cc", e.reason]);
   return rows;
 }
@@ -79,7 +80,7 @@ export function mapEntry(e: ResultEntry, n: number): ReportClaim {
     steps: stepRows(e, v),
     shot: shotFor(e, v),
     panel: panelFor(e),
-    sent: v === "F"
+    sent: v === "F" || v === "M"
       ? buildHandback(
           [{ claimId: e.claimId, verdict: e.verdict, reason: e.reason, failedStep: e.failedStep, evidence: e.evidence }],
           [{ id: e.claimId, app: e.app, plain: e.plain, check: null }],

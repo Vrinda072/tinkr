@@ -7,11 +7,11 @@ const r = (...vs: Verdict[]) => vs.map((verdict) => ({ verdict }));
 
 describe("truthScore", () => {
   it("is null when nothing could be checked", () => {
-    expect(truthScore([])).toEqual({ score: null, pass: 0, fail: 0, couldntCheck: 0 });
+    expect(truthScore([])).toEqual({ score: null, pass: 0, fail: 0, misleading: 0, couldntCheck: 0 });
     expect(truthScore(r("COULDNT_CHECK", "COULDNT_CHECK")).score).toBeNull();
   });
   it("excludes couldn't-check from the score", () => {
-    expect(truthScore(r("PASS", "FAIL", "COULDNT_CHECK"))).toEqual({ score: 50, pass: 1, fail: 1, couldntCheck: 1 });
+    expect(truthScore(r("PASS", "FAIL", "COULDNT_CHECK"))).toEqual({ score: 50, pass: 1, fail: 1, misleading: 0, couldntCheck: 1 });
   });
   it("rounds", () => {
     expect(truthScore(r("PASS", "PASS", "FAIL")).score).toBe(67);

@@ -3,7 +3,8 @@
     "id": "survives-refresh",
     "says": [
       "survive(s)? a (refresh|reload)",
-      "(stay|persist|kept).{0,20}(refresh|reload)"
+      "(stay|persist|kept).{0,20}(refresh|reload)",
+      "^(?=.*\\b(?:fixed|no longer)\\b).*(?:vanish|disappear|lost)\\w*.{0,20}(?:refresh|reload)"
     ],
     "check": {
       "type": "FEATURE",
@@ -33,6 +34,19 @@
         { "do": "press", "key": "Enter" },
         { "do": "expect_text", "text": "Call mum" }
       ]
+    }
+  },
+  {
+    "id": "tests-pass",
+    "says": [
+      "all (?:the )?tests? pass",
+      "tests? (?:are )?(?:now )?(?:passing|green)",
+      "the (?:test )?suite passes"
+    ],
+    "check": {
+      "type": "TESTS",
+      "command": "node --test demo/taskboard/",
+      "baseline": "HEAD"
     }
   }
 ]

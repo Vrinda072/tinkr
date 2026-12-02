@@ -33,7 +33,7 @@ export function renderReport(files: ResultsFile[], opts: ReportOptions = {}): st
   const entries = files.flatMap((f) => f.results);
   const claims = entries.map((e, i) => mapEntry(e, i + 1));
   const total = claims.length;
-  const bad = claims.filter((c) => c.v === "F").length;
+  const bad = claims.filter((c) => c.v === "F" || c.v === "M").length;
   const generated = files.map((f) => f.generatedAt).sort().at(-1) ?? "";
 
   const headline = total === 0

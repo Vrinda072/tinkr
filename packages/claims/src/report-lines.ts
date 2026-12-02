@@ -3,14 +3,17 @@
 
 import type { Claim, Result, TruthScore } from "@tinkr/verifier";
 
-const WORD = { PASS: "PASS", FAIL: "FAIL", COULDNT_CHECK: "COULDNT_CHECK" } as const;
+const WORD = { PASS: "PASS", FAIL: "FAIL", MISLEADING: "MISLEADING", COULDNT_CHECK: "COULDNT_CHECK" } as const;
 
 export function truthScoreLine(t: TruthScore): string {
-  const counts = `${t.pass} true, ${t.fail} false, ${t.couldntCheck} couldn't check`;
+  // The misleading count only shows up when there is one, so older output stays the same.
+  const misleading = t.misleading > 0 ? `, ${t.misleading} misleading` : "";
+  const counts = `${t.pass} true, ${t.fail} false${misleading}, ${t.couldntCheck} couldn't check`;
   return t.score === null ? `Truth score: nothing checked (${counts})` : `Truth score: ${t.score}% (${counts})`;
 }
 
-/** `verdict  "exact quote"`, plus the reason on the next line for anything that is not a PASS. */
+/** `verdict  "exact quote"`, plus the reason on the next line for anything that is not a PASS
+ *  (and one line per changed test for MISLEADING). */
 export function claimLines(results: readonly Result[], claims: readonly Claim[]): string[] {
   const byId = new Map(claims.map((c) => [c.id, c]));
   const lines: string[] = [];
@@ -19,6 +22,9 @@ export function claimLines(results: readonly Result[], claims: readonly Claim[])
     const saved = c?.source === "saved" ? "  [saved check]" : "";
     lines.push(`${WORD[r.verdict].padEnd(13)} "${c?.plain ?? r.claimId}"${saved}`);
     if (r.verdict !== "PASS") lines.push(`${" ".repeat(14)}${r.reason}`);
+    if (r.verdict === "MISLEADING") {
+      for (const e of r.evidence) if (e.kind === "tamper") lines.push(`${" ".repeat(14)}- ${e.file}: ${e.change} (${e.detail})`);
+    }
   }
   return lines;
 }

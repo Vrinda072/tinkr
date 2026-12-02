@@ -176,3 +176,7 @@ Record outside help here for the submission write-up.
   with captured values, saved checks rerun every turn) plus the truth score in the verifier.
   Claude Code re-ran all 216 tests and e2e, probed 10 tricky sentences, and read a real Kiro
   session's last message through `fromKiroSession`.
+- Dec 2: Kiro CLI run 20 wrote the `test-integrity` spec and built `packages/integrity` (pure
+  scanner for skipped tests, weakened or removed assertions, deleted tests and test files), the
+  inspector TESTS checker in apps/web, and the MISLEADING verdict. While editing, the scanner
+  flagged Kiro's own test rename. Demo test fixtures and `tamper-turn.patch` by Claude Code.

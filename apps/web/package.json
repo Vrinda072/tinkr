@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@tinkr/claims": "*",
+    "@tinkr/integrity": "*",
     "@tinkr/verifier": "*",
     "playwright": "~1.63.0",
     "zod": "^3.23.8"

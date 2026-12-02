@@ -2,6 +2,7 @@
 // of a Result. No I/O, no clock, deterministic. All judging rules from
 // requirements R2.4-R2.6 live here and nowhere else.
 
+import { tamperSummary } from "./tamper-summary.js";
 import type { Claim, Observation, Result } from "./types.js";
 
 export type Judgement = Pick<
@@ -58,6 +59,15 @@ export function judge(claim: Claim, observation: Observation): Judgement {
   }
 
   if (observation.ok) {
+    // A real pass that only happened because tests were changed is not "true" (tamper -> MISLEADING).
+    const tamper = observation.items.filter((item) => item.kind === "tamper");
+    if (tamper.length > 0) {
+      return {
+        verdict: "MISLEADING",
+        reason: `Tests passed, but this turn ${tamperSummary(tamper)}`,
+        evidence: observation.items,
+      };
+    }
     return {
       verdict: "PASS",
       reason: "observed as claimed",

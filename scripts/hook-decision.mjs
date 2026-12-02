@@ -7,6 +7,7 @@ export const INSTRUCTIONS =
   "Tinkr checked your claims on the live app and found the problems above. " +
   "Fix the app's real behaviour so each claim becomes true. " +
   "Do not edit checks.json, Tinkr's checkers, scripts/tinkr.mjs or any test to make a claim pass. " +
+  "If a result says tests were skipped, weakened or deleted, restore those tests first, then fix the code until they pass for real. " +
   "When you are done, say in one plain sentence what you changed; Tinkr will check again.";
 
 /**

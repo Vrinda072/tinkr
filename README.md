@@ -60,6 +60,20 @@ PASS          "The Add button works with just the keyboard too: type a task and 
 COULDNT_CHECK "I also added a little empty state so the page doesn't look blank."
 ```
 
+### Did the agent make the tests pass, or make them work?
+
+When the agent says "All tests pass.", Tinkr runs the tests **and** compares the test files with the
+last commit (`git diff HEAD` plus new files). A real pass is **PASS**, a failing run is **FAIL**, and a
+pass that only happened because a test was skipped (`.skip`, `.only`, `xit`, `@pytest.mark.skip`,
+`#[ignore]`), an assertion was weakened (`toEqual` to `toBeTruthy`, `deepEqual` to `ok`), assertions or
+tests were removed, or a test file was deleted is **MISLEADING**. The agent is told to restore the tests and
+fix the code. The scanner is `packages/integrity`; the check is `apps/web/src/checkers/inspector.ts`.
+
+```
+MISLEADING    "All tests pass."
+              Tests passed, but this turn 1 test was skipped and 1 assertion was weakened
+```
+
 Check a specific transcript with `npm run tinkr -- --message path/to/transcript.md`.
 
 > Status: early development. See [PROJECT_PLAN.md](PROJECT_PLAN.md).

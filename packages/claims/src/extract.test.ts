@@ -16,6 +16,7 @@ describe("extractClaims on the demo reply", () => {
   it("finds the two library claims with their exact sentences", () => {
     expect(claims.map((c) => [c.id, c.plain])).toEqual([
       ["web-survives-refresh", "New tasks now survive a refresh."],
+      ["web-tests-pass", "All tests pass."],
       ["web-keyboard-add", "The Add button works with just the keyboard too: type a task and press Enter."],
     ]);
     expect(claims.every((c) => c.source === "agent")).toBe(true);
