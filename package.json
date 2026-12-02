@@ -9,7 +9,8 @@
   "scripts": {
     "dev": "npm run dev -w @tinkr/quest",
     "test": "npm run test -w @tinkr/core && npm run test -w @tinkr/verifier && npm run test -w @tinkr/web && npm run test -w @tinkr/bot && npm run test -w @tinkr/report",
-    "typecheck": "tsc -p packages/core && tsc -p apps/quest && tsc -p packages/verifier && tsc -p apps/web && tsc -p apps/bot && tsc -p packages/report"
+    "typecheck": "tsc -p packages/core && tsc -p apps/quest && tsc -p packages/verifier && tsc -p apps/web && tsc -p apps/bot && tsc -p packages/report",
+    "tinkr": "node scripts/tinkr.mjs"
   },
   "devDependencies": {
     "typescript": "^5.6.3"

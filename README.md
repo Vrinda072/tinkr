@@ -45,6 +45,13 @@ Tinkr only runs against apps you own (local, preview, or verified sites).
 
 > Status: early development. See [PROJECT_PLAN.md](PROJECT_PLAN.md).
 
+## Use Tinkr in Kiro
+
+1. Install the Power: **Powers → Add Custom Power**, then paste this repo's GitHub URL (path `integrations/kiro-power`). In this repo the hooks are already in `.kiro/hooks/`.
+2. Run the task board: `node demo/taskboard/server.mjs` (http://localhost:5173).
+3. Ask Kiro for a feature, for example "Add a task, and make sure it survives a refresh".
+4. When Kiro finishes, the hook **Tinkr checks the agent's claims** runs `npm run tinkr`. Anything false goes back to Kiro with the evidence, Kiro fixes it, and Tinkr checks again. Open `.tinkr/report.html` to see the report. The **Run Tinkr checks** hook does the same on demand.
+
 ## License
 
 MIT
