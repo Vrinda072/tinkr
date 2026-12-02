@@ -73,7 +73,7 @@ After every AI turn (and on demand), Tinkr lines up three things:
 ## Where it runs
 Inside the tools vibe coders already use, one engine and one MCP server: a **Kiro Power**
 (main), a **Claude Code plugin**, a **Codex skill**, and `npx tinkr` for everyone else
-(Lovable, Bolt, Cursor). Wrappers stay thin. All judging happens in `packages/core`.
+(Lovable, Bolt, Cursor). Wrappers stay thin. All judging happens in `packages/verifier`.
 
 ## The ghost crew
 - **Grandma** (must have): a first-time user. Follows the planned steps to try each feature
