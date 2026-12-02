@@ -5,16 +5,13 @@ import type { ResultsFile } from "@tinkr/verifier";
 import { mapEntries, starIdle } from "./map.js";
 import { TEMPLATE } from "./template.js";
 
-/** The name used when no agent is known (a plain `tinkr check`). */
-export const UNKNOWN_AGENT = "Your AI";
-
 export interface ReportOptions {
   /** Project folder name. Default "your project". */
   project?: string;
   /** App URL shown on the island. Default localhost:5173. */
   appUrl?: string;
-  /** "Kiro", "Claude", "Codex", "Gemini" or "Your AI" (default). */
-  agent?: string;
+  /** True when a hook is sending the problems back to the AI to fix. Default false. */
+  fixing?: boolean;
   /** True when three.js was copied to ./vendor next to the report. Default false (jsDelivr). */
   vendor?: boolean;
   /**
@@ -51,9 +48,8 @@ export function importMap(vendor: boolean, inline?: Record<string, string>): { i
 export function renderReport(files: ResultsFile[], opts: ReportOptions = {}): string {
   const project = opts.project ?? "your project";
   const appUrl = opts.appUrl ?? "localhost:5173";
-  const agent = opts.agent ?? UNKNOWN_AGENT;
   const claims = mapEntries(files.flatMap((f) => f.results));
-  const data = { agent, fixing: agent !== UNKNOWN_AGENT, project, appUrl, starIdle: starIdle(claims), claims };
+  const data = { fixing: opts.fixing === true, project, appUrl, starIdle: starIdle(claims), claims };
 
   const fills: Record<string, string> = {
     __PROJECT__: escapeHtml(project),

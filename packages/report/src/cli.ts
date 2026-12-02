@@ -1,6 +1,6 @@
 // npm run report -w @tinkr/report  (from the repo root)
 // Reads .tinkr/results-*.json, writes .tinkr/report.html (and .tinkr/vendor), prints its path.
-// Flags: --project=<name>  --url=<app url>  --agent=<name>  (env: TINKR_AGENT)
+// Flags: --project=<name>  --url=<app url>  --fixing  (a hook is sending the problems back)
 
 import { readdir } from "node:fs/promises";
 import path from "node:path";
@@ -20,7 +20,7 @@ async function main(): Promise<void> {
   await writeReport(files, {
     project: flag("project") ?? path.basename(process.cwd()),
     appUrl: url?.replace(/^https?:\/\//, ""),
-    agent: flag("agent") ?? process.env.TINKR_AGENT,
+    fixing: args.includes("--fixing"),
   });
   console.log(".tinkr/report.html");
 }

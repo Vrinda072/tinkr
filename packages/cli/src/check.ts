@@ -27,14 +27,14 @@ export async function runCheck(opts: CheckOptions): Promise<string[]> {
     if (text === null) out.push(`Couldn't read an assistant message from ${opts.message}. Only saved checks run.`);
   }
 
-  const summary = await runChecks({ config, appUrl: opts.appUrl, text, source, agent: "Your AI" });
+  const summary = await runChecks({ config, appUrl: opts.appUrl, text, source });
   if (!summary) return out;
   out.push(`Read from: ${source}`, "", ...summary.lines, "");
   if (summary.chromiumMissing) out.push(CHROMIUM_MISSING);
   out.push(`Handback: ${HANDBACK_PATH}`);
   if (summary.reportWritten) out.push(`Report: ${REPORT_PATH} (open it with: tinkr report)`);
 
-  const alert = alertText({ mode: config.alerts, agent: "Your AI", problems: summary.problems, total: summary.results.length, fixing: false });
+  const alert = alertText({ mode: config.alerts, problems: summary.problems, total: summary.results.length, fixing: false });
   if (alert) {
     await mkdir(".tinkr", { recursive: true });
     await writeFile(".tinkr/last-alert.txt", alert + "\n", "utf-8");

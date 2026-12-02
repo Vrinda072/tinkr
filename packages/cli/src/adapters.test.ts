@@ -94,7 +94,7 @@ describe("kiro hook", () => {
     expect(out.stdout).toBe("");
     expect(out.stderr).toContain("New tasks now survive a refresh.");
     expect(out.stderr).toContain(INSTRUCTIONS);
-    expect(alerts).toEqual(['Kiro said "New tasks now survive a refresh." It doesn\'t. Kiro is fixing it.']);
+    expect(alerts).toEqual(['Your AI said "New tasks now survive a refresh." It doesn\'t. Your AI is fixing it.']);
   });
   it("allows with exit 0 and silence when all is true", async () => {
     const { out, alerts } = await hook("kiro", "kiro-stop.json", []);

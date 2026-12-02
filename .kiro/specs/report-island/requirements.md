@@ -4,7 +4,7 @@
 > (`design/mockups/haunted-house.html`), showing the real results instead of demo data.
 >
 > **Scope:** `packages/report` (template, map, render, writer), `packages/verifier` (two optional result fields),
-> `packages/cli` (agent name, writer), `scripts/build.mjs`, root `package.json` (three.js).
+> `packages/cli` (fixing flag, alert words, writer), `scripts/build.mjs`, root `package.json` (three.js).
 > Out of scope: any change to the look, the scene, the crew, the music or the controls; `demo/`; the mockup file.
 > Supersedes the template and map parts of `.kiro/specs/report/` (the old claims-list layout).
 
@@ -17,14 +17,19 @@ Crew keys: `grandma`, `listener`, `owl`, `trickster`, `thief`, `star`.
 per-claim data are replaced by one JSON block injected the way the old template injected its data.
 **R1.2** `CREW` (names, colours, places, idle lines) SHALL stay in the template.
 **R1.3** The island text SHALL read "The crew checked `<project>` on `<app url>`" with the real project folder name and app URL.
-**R1.4** The agent name SHALL be "Kiro", "Claude", "Codex" or "Gemini" for a hook, and "Your AI" for a plain `tinkr check`
-(the same names as the desktop alert). It is used wherever the mockup says "Kiro".
-**R1.5** WHERE the agent is "Your AI", the line "`<agent>` got all of this and is fixing it." SHALL NOT claim it is fixing;
-it SHALL say the details are in `.tinkr/handback.txt`. The line SHALL appear only for False and Misleading claims.
+**R1.4** The report SHALL NOT name a specific agent. It says "Your AI" wherever the mockup names the agent ("Your AI said it was
+done.", "Your AI said" on each tombstone, signpost and fog line, "Your AI has the evidence for all N and is fixing them."), and
+"it" in the middle of a sentence ("One candle for each thing it said."). The injected data SHALL have no agent name.
+**R1.5** WHERE the report was written by a hook (`fixing` true), the line "Your AI got all of this and is fixing it." SHALL
+appear; otherwise it SHALL say the details are in `.tinkr/handback.txt`. The line SHALL appear only for False and Misleading claims.
 **R1.6** The injected JSON SHALL escape `<`, U+2028 and U+2029 so claim text can never close the script; all text drawn from
 the data SHALL be HTML-escaped.
 **R1.7** The report text (claims, places, candles) SHALL render even when three.js fails to load.
 **R1.8** The template SHALL stay inlined in `dist/tinkr.mjs`.
+
+**R1.9** The template SHALL carry every non-data difference of the latest mockup: the even lawn on the island top, the camera
+controls (stage pinch / scroll / sideways swipe handler, the four zoom-and-turn buttons, + / - and arrow keys, `rotateSpeed`,
+`zoomSpeed`) and the hint "Drag or swipe sideways to turn. Pinch or scroll to zoom. Click anyone to say hi.".
 
 ## R2 — three.js without the internet
 **R2.1** The root `package.json` SHALL list `three` at exactly `0.160.0` in `dependencies`.
@@ -65,3 +70,9 @@ Misleading claim. Crew with no claim use their idle line.
 ## R5 — Where it is written
 **R5.1** `tinkr check`, the hooks, `npm run tinkr` and `tinkr report` SHALL all produce this report through one writer.
 **R5.2** `dist/tinkr.mjs` SHALL be rebuilt and its smoke test SHALL pass.
+
+## R6 — Desktop alerts
+**R6.1** Alerts SHALL say "Your AI" and never a specific agent, e.g. `Your AI said "X." It doesn't. Your AI is fixing it.`,
+`3 claims aren't true. Your AI is fixing them. Run: tinkr report`, `Your AI said "All tests pass." Tests were weakened to pass.`
+All other alert rules (180-character clue rule, give-up texts, modes) are unchanged.
+**R6.2** The handback text sent to the agent MAY still address the agent directly.

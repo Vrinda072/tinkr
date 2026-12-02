@@ -234,3 +234,8 @@ Record outside help here for the submission write-up.
   report works when opened as a file offline; jsDelivr is the last fallback. Results gained two
   optional fields (checker, stepCount). Claude Code wrote the brief, reran tests, typecheck and the
   demo, and checked the vendor files.
+- Dec 2, Kiro run 24: the report and desktop alerts never name an agent; they say "Your AI"
+  ("Your AI said it was done.", `Your AI said "…" It doesn't. Your AI is fixing it.`). The report
+  says it is being fixed only when a hook ran, and otherwise where the evidence is saved. Confirmed
+  the template carries the mockup's even lawn and easier controls. Claude Code reran tests,
+  typecheck and the demo, checked the report has no agent names, and opened the real report.
