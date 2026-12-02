@@ -55,6 +55,8 @@ export interface Result {
   /** Index of the first failed step (zero-based; step-based checks only). */
   failedStep?: number;
   evidence: EvidenceItem[];
+  /** `kind` of the checker that observed the claim. Absent when no checker took it. */
+  checker?: string;
 }
 
 export interface CheckContext {

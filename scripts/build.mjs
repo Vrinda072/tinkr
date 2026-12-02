@@ -1,5 +1,5 @@
 // npm run build: bundle the Tinkr CLI into dist/tinkr.mjs (one file, node shebang).
-// playwright and zod stay external (they are root dependencies). Two files are inlined as strings:
+// playwright, zod and three stay external (they are root dependencies; the report copies three next to itself). Two files are inlined as strings:
 // the report page template and the skill text, so the bundle reads nothing from the repo at runtime.
 import { build } from "esbuild";
 import { chmod, readFile, writeFile } from "node:fs/promises";
@@ -30,7 +30,7 @@ await build({
   platform: "node",
   format: "esm",
   target: "node20",
-  external: ["playwright", "zod"],
+  external: ["playwright", "zod", "three"],
   banner: { js: "#!/usr/bin/env node" },
   plugins: [
     inline("packages/report/src/template.ts", "TEMPLATE", "packages/report/src/template.html"),

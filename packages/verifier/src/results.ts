@@ -18,6 +18,9 @@ const ResultEntrySchema = z.object({
   reason: z.string(),
   failedStep: z.number().int().nonnegative().optional(),
   evidence: z.array(EvidenceItemSchema),
+  /** Optional, so older results files still parse. */
+  checker: z.string().optional(),
+  stepCount: z.number().int().nonnegative().optional(),
 });
 
 const ResultsFileSchema = z.object({
@@ -30,6 +33,12 @@ export type ResultEntry = z.output<typeof ResultEntrySchema>;
 export type ResultsFile = z.output<typeof ResultsFileSchema>;
 
 // --- Writer ---
+
+/** How many steps a step-based check plans. The check stays opaque; only a `steps` array is counted. */
+function stepCountOf(check: unknown): { stepCount?: number } {
+  const steps = (check as { steps?: unknown } | null | undefined)?.steps;
+  return Array.isArray(steps) ? { stepCount: steps.length } : {};
+}
 
 export async function writeResults(
   results: Result[],
@@ -51,6 +60,8 @@ export async function writeResults(
       reason: r.reason,
       ...(r.failedStep !== undefined ? { failedStep: r.failedStep } : {}),
       evidence: r.evidence,
+      ...(r.checker !== undefined ? { checker: r.checker } : {}),
+      ...stepCountOf(claim?.check),
     };
   });
 
