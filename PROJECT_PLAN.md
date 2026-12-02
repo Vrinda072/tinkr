@@ -146,3 +146,7 @@ Record outside help here for the submission write-up.
 - Dec 2: Hackathon credits received. Demo fixtures `demo/taskboard` (task board, tasks vanish on
   reload) and `demo/reminder-bot` (scripted assistant that saves the old day) written by Claude
   Code as test fixtures for the checkers, to save Kiro credits for product code.
+- Dec 2: Kiro CLI run 11 built Phase 2 (`apps/web`, Grandma checker with Playwright, localhost
+  only) and Phase 3 (`apps/bot`, state checker), plus a `check` runner for each app. Claude Code
+  re-ran all unit, e2e and type checks, viewed the failure screenshot, and confirmed a fixed copy
+  of the task board gives PASS.
