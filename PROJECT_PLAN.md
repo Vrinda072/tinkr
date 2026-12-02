@@ -213,3 +213,10 @@ Record outside help here for the submission write-up.
   Listener's gramophone, the Trickster's pumpkin patch and scarecrow, a cauldron, a well, a swing
   tree, small floating islands, lightning bolts, rain, clouds and fireflies. The report drops boxed
   cards: each character says what they found in their own words, under a stamped verdict.
+- Dec 2, Claude Code: mockup v3. Brighter island (stronger moon and sky light, lighter ground, less
+  fog) and more around it: a waterfall pouring off the edge from the pond, a windmill, a campfire
+  with a skeleton toasting a marshmallow, a signpost to each place, a hay cart of pumpkins, glowing
+  crystals, string lights, rising paper sky lanterns, crows circling, more floating islets and
+  drifting ground fog. The report now shares the island's night sky: false and misleading claims are
+  moonlit tombstones with the crew member peeking out from behind, true claims are wooden signposts,
+  unchecked ones sit in fog.
