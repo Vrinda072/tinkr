@@ -350,3 +350,32 @@ describe("lineFor", () => {
     expect(starIdleLine([])).toBe("Nothing to check this turn.");
   });
 });
+
+describe("only a false or misleading result ever brings anyone out", () => {
+  const cases = [
+    ["nothing at all (a quiet pass is not even listed)", []],
+    ["only couldn't-check", [res("a", "star", "cc"), res("b", "grandma", "cc")]],
+    ["the app isn't running", [{ ...res("a", "grandma", "cc"), voice: "Your app isn't running, so I couldn't try this." }]],
+    ["true and couldn't-check", [res("a", "owl", "true"), res("b", "grandma", "cc")]],
+    ["all true", ALL_TRUE],
+  ];
+  it.each(cases)("%s: no alert, nobody out, no '!' on the island", (_name, results) => {
+    const s = doneState(results);
+    expect(s.mode).not.toBe("alert");
+    expect(s.problems).toEqual([]);
+    expect(view(s, T0 + 1000)).toMatchObject({ out: [], card: null, islandBang: false });
+    expect(s.cue.sound).not.toBe("pop");
+  });
+
+  it("couldn't-check results stay completely quiet, with no sparkle and no label", () => {
+    const v = view(doneState([res("a", "star", "cc")]), T0 + 1000);
+    expect(v).toMatchObject({ mode: "quiet", label: null, sparkle: false });
+  });
+
+  it("a false or misleading result does bring the crew member out", () => {
+    for (const verdict of ["false", "misleading"]) {
+      const s = doneState([res("a", "grandma", verdict)]);
+      expect(view(s, T0 + 1000).out).toEqual(["grandma"]);
+    }
+  });
+});

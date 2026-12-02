@@ -327,7 +327,7 @@ function stoneHTML(c, n) {
   const who = CREW[c.who];
   return `<article class="stone v-${esc(c.verdict)}">
     <div class="peeker" aria-hidden="true">${icon(c.who)}</div>
-    <p class="kiro">${AI} said</p>
+    <p class="kiro">${c.own ? "Tinkr checked" : `${AI} said`}</p>
     <q class="said">${esc(c.said)}</q>
     <span class="verdict">${VWORD[c.verdict]}</span>
     <p class="voice"><b>${esc(who.name)}:</b> ${esc(c.voice)}</p>
@@ -338,7 +338,7 @@ function signHTML(c, n) {
   const who = CREW[c.who];
   return `<article class="sign v-${esc(c.verdict)}">
     <div class="stander" aria-hidden="true">${icon(c.who)}</div>
-    <p class="kiro">${AI} said</p>
+    <p class="kiro">${c.own ? "Tinkr checked" : `${AI} said`}</p>
     <q class="said">${esc(c.said)}</q>
     <span class="verdict">${VWORD[c.verdict]}</span>
     <p class="voice"><b>${esc(who.name)}:</b> ${esc(c.voice)}</p>
@@ -351,15 +351,9 @@ function signHTML(c, n) {
   const right = cs.filter((c) => c.verdict === "true");
   const unsure = cs.filter((c) => c.verdict === "cc");
   const judged = cs.filter((c) => c.verdict !== "cc");
-  const words = ["None", "One", "Two", "Three", "Four", "Five", "Six"];
-  const things = (n) => (n === 1 ? "1 thing" : `${n} things`);
-  let sub, subClass = "";
-  if (cs.length === 0) { sub = "Nothing to check this turn."; subClass = " dim"; }
-  else if (judged.length === 0) { sub = "None of the things it said could be checked yet."; subClass = " dim"; }
-  else if (wrong.length === 0) { sub = judged.length === 1 ? "The one thing it said is true." : `All ${judged.length} things it said are true.`; subClass = " ok"; }
-  else if (judged.length === 1) sub = "The one thing it said isn’t true.";
-  else if (wrong.length === judged.length) sub = `None of the ${judged.length} things it said are true.`;
-  else sub = `${words[wrong.length] ?? wrong.length} of the ${judged.length} things it said aren’t true.`;
+  // The sentence under the title is built from the real counts in map.ts (subLine): "isn’t" for one wrong thing.
+  const sub = REPORT.sub;
+  const subClass = cs.length === 0 || judged.length === 0 ? " dim" : wrong.length === 0 ? " ok" : "";
   let html = `<h1 id="title">${AI} said it was done.</h1><p class="sub${subClass}">${esc(sub)}</p>`;
   if (judged.length > 0) {
     html += `<div class="ledge" role="img" aria-label="${right.length} of ${judged.length} candles lit">${judged.map((c, i) => candleSVG(c.verdict === "true", i)).join("")}</div>
@@ -367,7 +361,7 @@ function signHTML(c, n) {
   }
   if (wrong.length) html += `<section class="place wrong" aria-labelledby="h-wrong"><div class="place-head">${placeIcon.wrong}<div><h2 id="h-wrong">What’s wrong</h2><p>Buried here with the proof.${REPORT.fixing ? ` ${AI} is digging ${wrong.length === 1 ? "it" : "them"} up.` : ""}</p></div></div>${wrong.map((c) => stoneHTML(c, c.n)).join("")}</section>`;
   if (right.length) html += `<section class="place right" aria-labelledby="h-right"><div class="place-head">${placeIcon.right}<div><h2 id="h-right">What’s right</h2><p>Checked on your live app, and it works.</p></div></div>${right.map((c) => signHTML(c, c.n)).join("")}</section>`;
-  if (unsure.length) html += `<section class="place unsure" aria-labelledby="h-unsure"><div class="place-head">${placeIcon.unsure}<div><h2 id="h-unsure">Lost in the fog</h2><p>Nobody on the crew can check these yet.</p></div></div>${unsure.map((c) => `<p class="mist">${AI} said <q>${esc(c.said)}</q></p>`).join("")}</section>`;
+  if (unsure.length) html += `<section class="place unsure" aria-labelledby="h-unsure"><div class="place-head">${placeIcon.unsure}<div><h2 id="h-unsure">Lost in the fog</h2><p>Nobody on the crew can check these yet.</p></div></div>${unsure.map((c) => `<p class="mist">${c.own ? "Tinkr checked" : `${AI} said`} <q>${esc(c.said)}</q></p>`).join("")}</section>`;
   if (cs.length) {
     const closing = wrong.length === 0
       ? `Nothing needs fixing. The crew checks again the next time it stops.`

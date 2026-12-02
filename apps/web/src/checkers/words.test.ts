@@ -58,7 +58,9 @@ describe("names", () => {
 
 describe("sentences", () => {
   it("says exactly what was and wasn't confirmed", () => {
-    expect(notFoundReason("Export", "button")).toBe('I couldn\'t find a button called "Export" on your app.');
+    expect(notFoundReason("Export", "button", 12)).toBe("I looked through 12 pages of your app and couldn't find a button called \u201cExport\u201d.");
+    expect(notFoundReason("Export", "button")).toBe("I looked through 1 page of your app and couldn't find a button called \u201cExport\u201d.");
+    expect(notFoundReason("Email", "input", 3)).toBe("I looked through 3 pages of your app and couldn't find an input called \u201cEmail\u201d.");
     expect(notPressedReason("Delete", "button")).toBe("I found the Delete button but didn't press it, so I can't say what it does.");
     expect(cantTellReason("Save", "button", "saves your notes")).toBe(
       "I found the Save button and clicking it didn't break anything, but I can't tell if it saves your notes.",

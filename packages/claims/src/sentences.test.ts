@@ -21,9 +21,9 @@ describe("sentences", () => {
     expect(texts(md)).toEqual(["Intro line.", "After the block."]);
   });
 
-  it("trims list and heading markers from the quote but keeps inline markdown", () => {
+  it("trims list and heading markers from the quote but keeps inline markdown from the quote but keeps inline markdown", () => {
+    // Headings are never claims, so "Summary" is gone.
     expect(texts("## Summary\n- Added **dark mode**.\n1. Fixed `save`.\n- [x] Tests pass.")).toEqual([
-      "Summary",
       "Added **dark mode**.",
       "Fixed `save`.",
       "Tests pass.",

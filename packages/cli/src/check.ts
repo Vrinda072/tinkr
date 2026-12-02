@@ -34,7 +34,7 @@ export async function runCheck(opts: CheckOptions): Promise<string[]> {
   out.push(`Handback: ${HANDBACK_PATH}`);
   if (summary.reportWritten) out.push(`Report: ${REPORT_PATH} (open it with: tinkr report)`);
 
-  const alert = alertText({ mode: config.alerts, problems: summary.problems, total: summary.results.length, fixing: false });
+  const alert = alertText({ mode: config.alerts, problems: summary.problems, total: summary.allClear, fixing: false });
   if (alert) {
     await mkdir(".tinkr", { recursive: true });
     await writeFile(".tinkr/last-alert.txt", alert + "\n", "utf-8");

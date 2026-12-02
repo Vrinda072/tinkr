@@ -5,7 +5,7 @@
 import { existsSync } from "node:fs";
 import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { claimLines, loadLibrary, loadSaved, parseLibrary, truthScoreLine } from "@tinkr/claims";
+import { claimLines, extractClaims, loadLibrary, loadSaved, parseLibrary, savedToClaims, truthScoreLine } from "@tinkr/claims";
 import type { Library } from "@tinkr/claims";
 import { recordChecking, recordDone, writeReport } from "@tinkr/report";
 import { truthScore, readResults } from "@tinkr/verifier";
@@ -13,10 +13,10 @@ import type { Claim, Result } from "@tinkr/verifier";
 import { runBotCheck } from "@tinkr/bot";
 import botChecks from "../../../apps/bot/checks.json";
 import { CHROMIUM_MISSING, runWebCheck, withBuiltins } from "@tinkr/web";
+import { readBotFolder, readLastSignature, shouldRunBot, writeLastSignature } from "./bot-gate.js";
 import type { Config } from "./config.js";
 import type { Problem } from "./guard.js";
 
-export const BOT_STORE = ".tinkr/bot-state/reminders.json";
 export const REPORT_PATH = ".tinkr/report.html";
 export const HANDBACK_PATH = ".tinkr/handback.txt";
 export const LIBRARY_PATH = "tinkr/checks.json";
@@ -45,6 +45,9 @@ export interface RunSummary {
   lines: string[];
   chromiumMissing: boolean;
   reportWritten: boolean;
+  /** For the "all" alert mode: how many claims were checked when every one of them was true, else 0.
+   *  Tinkr's own quiet checks are not counted: a turn with nothing to say never makes an alert. */
+  allClear: number;
 }
 
 /** The handback of both apps in one text, in the format scripts/tinkr.mjs writes. */
@@ -61,8 +64,16 @@ function combineHandbacks(parts: { title: string; handback: string }[], problems
 export async function runChecks(input: EngineInput): Promise<RunSummary | null> {
   const hasText = input.text !== null && input.text.trim() !== "";
   const saved = await loadSaved();
-  const botRuns = existsSync(BOT_STORE);
-  if (input.skipWhenNothing && !hasText && !saved.checks.some((s) => s.app === "web" || (botRuns && s.app === "bot"))) {
+  // The bot runs only when somebody is working on one here: its folder changed, or the message is about the bot.
+  const botLibrary = parseLibrary(botChecks);
+  const folder = await readBotFolder();
+  const botRuns = shouldRunBot({
+    ...folder,
+    lastSignature: await readLastSignature(),
+    messageHasBotClaim: hasText && extractClaims(input.text!, "bot", botLibrary).claims.length > 0,
+  });
+  if (input.skipWhenNothing && !hasText && savedToClaims(saved, "web", []).length === 0 && !(botRuns && savedToClaims(saved, "bot", []).length > 0)) {
+    if (folder.folderExists) await writeLastSignature(folder.signature);
     return null;
   }
 
@@ -90,14 +101,15 @@ export async function runChecks(input: EngineInput): Promise<RunSummary | null> 
   // The companion reads these. A failing status write never touches the check (recordChecking never throws).
   const web = await runWebCheck({
     library, text: hasText ? input.text : null, source: input.source, testCommand: input.config.testCommand,
-    onClaims: (said) => void recordChecking(said),
+    onClaims: (said) => { if (said.length > 0) void recordChecking(said); },
   });
   claims.push(...web.claims);
   results.push(...web.results);
   parts.push({ title: "Web app", handback: web.handback });
 
+  if (folder.folderExists) await writeLastSignature(folder.signature);
   if (botRuns) {
-    const bot = await runBotCheck(parseLibrary(botChecks), (said) => void recordChecking([...web.claims, ...said]));
+    const bot = await runBotCheck(botLibrary, (said) => void recordChecking([...web.claims, ...said]), hasText ? input.text : null);
     claims.push(...bot.claims);
     results.push(...bot.results);
     parts.push({ title: "Bot", handback: bot.handback });
@@ -108,8 +120,12 @@ export async function runChecks(input: EngineInput): Promise<RunSummary | null> 
     .filter((r): r is Result & { verdict: "FAIL" | "MISLEADING" } => r.verdict === "FAIL" || r.verdict === "MISLEADING")
     .map((r) => {
       const clue = r.evidence.find((e) => e.kind === "clue");
+      const own = byId.get(r.claimId)?.source === "tinkr";
       return {
-        claimId: r.claimId, verdict: r.verdict, quote: byId.get(r.claimId)?.plain ?? r.claimId,
+        claimId: r.claimId, verdict: r.verdict,
+        // Tinkr's own check has no AI sentence to quote: it says what it saw instead.
+        quote: own ? r.reason : byId.get(r.claimId)?.plain ?? r.claimId,
+        ...(own ? { own: true } : {}),
         ...(clue?.kind === "clue" ? { clue: clue.text } : {}),
       };
     });
@@ -133,8 +149,10 @@ export async function runChecks(input: EngineInput): Promise<RunSummary | null> 
 
   const chromiumMissing = results.some((r) => r.reason.includes(CHROMIUM_MISSING));
   const lines = claimLines(results, claims);
+  const theirs = results.filter((r) => byId.get(r.claimId)?.source !== "tinkr");
+  const allClear = theirs.length > 0 && theirs.every((r) => r.verdict === "PASS") ? theirs.length : 0;
   return {
-    claims, results, problems, handback, chromiumMissing, reportWritten,
+    claims, results, problems, handback, chromiumMissing, reportWritten, allClear,
     lines: [
       truthScoreLine(truthScore(results)),
       ...(lines.length ? lines : ["Nothing to check: no claim Tinkr could read, and no checks are saved yet."]),

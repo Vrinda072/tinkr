@@ -12,7 +12,7 @@ const RESULT = "The Save button now saves your notes.";
 describe("the honesty table: claim wording x observation -> verdict", () => {
   const table: [string, string, Seen, "PASS" | "FAIL" | "COULDNT_CHECK", RegExp | null][] = [
     ["exists, found", EXISTS, base, "PASS", null],
-    ["exists, not found", EXISTS, { ...base, found: "none" }, "FAIL", /couldn't find a button called "Save" on your app/],
+    ["exists, not found", EXISTS, { ...base, found: "none" }, "FAIL", /I looked through 1 page of your app and couldn't find a button called \u201cSave\u201d\./],
     ["exists, only hidden", EXISTS, { ...base, found: "hidden" }, "COULDNT_CHECK", /isn't showing/],
     ["exists, risky, not pressed", EXISTS, { ...base, risky: true }, "PASS", null],
     ["works, effect", WORKS, pressed({ effect: true }), "PASS", null],

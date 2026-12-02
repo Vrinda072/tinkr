@@ -13,9 +13,13 @@ const NOT_PRESSED = /^Didn't press /;
 
 const q = (s: string): string => `\u201c${s}\u201d`;
 
-export function builtinWords(verdict: "PASS" | "FAIL" | "MISLEADING" | "COULDNT_CHECK", steps: readonly Step[]): BuiltinWords | null {
+export function builtinWords(verdict: "PASS" | "FAIL" | "MISLEADING" | "COULDNT_CHECK", steps: readonly Step[], reason = ""): BuiltinWords | null {
   const texts = steps.map((s) => s.description);
   const failed = steps.find((s) => s.status === "failed")?.description;
+
+  // The app opened but another page of the live site is broken: the checker's own sentence says which and why.
+  const brokenPage = failed !== undefined ? /^Open (\/\S*)$/.exec(failed) : null;
+  if (verdict === "FAIL" && brokenPage && reason !== "") return { voice: reason, bubble: `${brokenPage[1]} is broken.` };
 
   // "Open your app" only ever fails in the loads check (the find check treats an unreachable app as unchecked).
   if (texts.includes("See some text on the page") || texts.includes("Check there were no page errors") || failed === "Open your app") {

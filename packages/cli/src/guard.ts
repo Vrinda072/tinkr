@@ -9,6 +9,8 @@ export interface Problem {
   quote: string;
   /** The first thing Tinkr noticed about it (a clue), if any. */
   clue?: string;
+  /** True for Tinkr's own check (not something the AI said): `quote` is then what Tinkr saw, not the AI's words. */
+  own?: boolean;
 }
 
 /** Same claim ids and verdicts give the same signature, in any order. */

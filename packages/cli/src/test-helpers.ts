@@ -31,6 +31,6 @@ export function summary(problems: Problem[], extra: Partial<RunSummary> = {}): R
     : `Tinkr found ${problems.length} problem${problems.length === 1 ? "" : "s"}.\n\n` +
       problems.map((p) => `Claim: "${p.quote}"\nWhat Tinkr observed: it failed`).join("\n\n");
   return {
-    claims: [], results: [], problems, handback, lines: [], chromiumMissing: false, reportWritten: true, ...extra,
+    claims: [], results: [], problems, handback, lines: [], chromiumMissing: false, reportWritten: true, allClear: 0, ...extra,
   };
 }

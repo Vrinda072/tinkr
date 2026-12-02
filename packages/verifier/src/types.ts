@@ -2,7 +2,8 @@
 
 export type App = "web" | "bot";
 
-export type ClaimSource = "agent" | "saved";
+// "tinkr": a check Tinkr runs by itself (not something the AI said). Only a FAIL or MISLEADING is ever shown.
+export type ClaimSource = "agent" | "saved" | "tinkr";
 
 // A claim is one thing the agent said it did. `check` is opaque to the
 // verifier; the app's checker owns its interpretation (R1.2).

@@ -22,6 +22,10 @@ export interface ReportClaim {
   steps: [StepKind, string][];
   noticed: string[];
   shot: { src: string; alt: string } | null;
+  /** True for a check Tinkr ran by itself, not something the AI said. */
+  own: boolean;
+  /** True for such a check that passed: counted in the truth score, never shown, never a bubble. */
+  quiet: boolean;
 }
 
 export const MAX_BUBBLE = 60;
@@ -91,8 +95,17 @@ function botValue(e: ResultEntry): { actual: string; expected: string } | null {
   return v ? { actual: v.actual, expected: v.expected } : null;
 }
 
+const isOwn = (e: ResultEntry): boolean => e.source === "tinkr";
+
+/** "/about: it showed an error." from "I opened /about, which your AI just changed, and it showed an error: ...". */
+function ownBubble(reason: string): string {
+  const m = /^I opened (\S+?),? .*?,? and (.+?)(?::| \(|\.?$)/.exec(reason);
+  return m ? `${m[1]}: ${m[2]}.` : reason;
+}
+
 export function voiceFor(e: ResultEntry, who: CrewKey = whoFor(e)): string {
-  const built = who === "grandma" ? builtinWords(e.verdict, stepsOf(e)) : null;
+  if (isOwn(e) && e.verdict !== "PASS" && e.verdict !== "COULDNT_CHECK") return e.reason;
+  const built = who === "grandma" ? builtinWords(e.verdict, stepsOf(e), e.reason) : null;
   if (built) return built.voice;
   if (e.verdict === "COULDNT_CHECK") return e.reason;
   const bad = e.verdict !== "PASS";
@@ -126,7 +139,8 @@ const shorten = (s: string, max: number): string => (s.length <= max ? s : `${s.
 
 export function bubbleFor(e: ResultEntry, who: CrewKey = whoFor(e)): string {
   const bad = e.verdict !== "PASS";
-  const built = who === "grandma" ? builtinWords(e.verdict, stepsOf(e)) : null;
+  if (isOwn(e) && e.verdict !== "PASS" && e.verdict !== "COULDNT_CHECK") return shorten(ownBubble(e.reason), MAX_BUBBLE);
+  const built = who === "grandma" ? builtinWords(e.verdict, stepsOf(e), e.reason) : null;
   if (built) return shorten(built.bubble, MAX_BUBBLE);
   let text: string;
   if (e.verdict === "COULDNT_CHECK") text = "I couldn\u2019t check this one.";
@@ -182,6 +196,8 @@ export function mapEntry(e: ResultEntry): ReportClaim {
     steps: stepsOf(e).map((s): [StepKind, string] => [s.status === "ok" ? "ok" : "bad", s.description]),
     noticed: noticedFor(e),
     shot: shotFor(e),
+    own: isOwn(e),
+    quiet: isOwn(e) && e.verdict === "PASS",
   };
 }
 
@@ -194,4 +210,20 @@ export function starIdle(claims: readonly ReportClaim[]): string {
   const ok = judged.filter((c) => c.verdict === "true").length;
   if (judged.length === 0) return `${claims.length} ${claims.length === 1 ? "thing" : "things"} said. None could be checked yet.`;
   return `${judged.length} ${judged.length === 1 ? "thing" : "things"} checked. ${ok === judged.length ? "All are" : `Only ${ok} ${ok === 1 ? "is" : "are"}`} true. The crew has the details.`;
+}
+
+const WORDS = ["None", "One", "Two", "Three", "Four", "Five", "Six"];
+
+/** The line under the report's title, from the real counts. "isn't" for one wrong thing, "aren't" for several. */
+export function subLine(claims: readonly ReportClaim[]): string {
+  const judged = claims.filter((c) => c.verdict !== "cc");
+  const wrong = judged.filter((c) => c.verdict === "false" || c.verdict === "misleading").length;
+  const n = judged.length;
+  if (claims.length === 0) return "Nothing to check this turn.";
+  if (n === 0) return "None of the things it said could be checked yet.";
+  if (wrong === 0) return n === 1 ? "The one thing it said is true." : `All ${n} things it said are true.`;
+  if (n === 1) return "The one thing it said isn\u2019t true.";
+  if (wrong === n) return `None of the ${n} things it said are true.`;
+  if (wrong === 1) return `One of the ${n} things it said isn\u2019t true.`;
+  return `${WORDS[wrong] ?? wrong} of the ${n} things it said aren\u2019t true.`;
 }

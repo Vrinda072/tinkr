@@ -11,7 +11,8 @@
       "type": "TESTS",
       "command": "auto",
       "baseline": "HEAD"
-    }
+    },
+    "builtin": true
   },
   {
     "id": "app-loads",
@@ -25,7 +26,8 @@
     ],
     "check": {
       "type": "APP_LOADS"
-    }
+    },
+    "builtin": true
   },
   {
     "id": "find-and-try",
@@ -42,6 +44,7 @@
       "type": "FIND_AND_TRY",
       "name": "{{name}}",
       "kind": "{{kind}}"
-    }
+    },
+    "builtin": true
   }
 ]

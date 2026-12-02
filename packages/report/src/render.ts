@@ -2,7 +2,7 @@
 // template.ts (the build inlines it). Files on disk (the vendored three.js) are the writer's job.
 
 import type { ResultsFile } from "@tinkr/verifier";
-import { mapEntries, starIdle } from "./map.js";
+import { mapEntries, starIdle, subLine } from "./map.js";
 import { TEMPLATE } from "./template.js";
 
 export interface ReportOptions {
@@ -48,8 +48,9 @@ export function importMap(vendor: boolean, inline?: Record<string, string>): { i
 export function renderReport(files: ResultsFile[], opts: ReportOptions = {}): string {
   const project = opts.project ?? "your project";
   const appUrl = opts.appUrl ?? "localhost:5173";
-  const claims = mapEntries(files.flatMap((f) => f.results));
-  const data = { fixing: opts.fixing === true, project, appUrl, starIdle: starIdle(claims), claims };
+  // Tinkr's own checks that passed have nothing to say, so the report does not list them.
+  const claims = mapEntries(files.flatMap((f) => f.results)).filter((c) => !c.quiet);
+  const data = { fixing: opts.fixing === true, project, appUrl, starIdle: starIdle(claims), sub: subLine(claims), claims };
 
   const fills: Record<string, string> = {
     __PROJECT__: escapeHtml(project),

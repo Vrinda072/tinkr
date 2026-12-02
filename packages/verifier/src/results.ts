@@ -13,7 +13,7 @@ const ResultEntrySchema = z.object({
   claimId: z.string(),
   plain: z.string(),
   app: z.enum(["web", "bot"]),
-  source: z.enum(["agent", "saved"]).default("agent"),
+  source: z.enum(["agent", "saved", "tinkr"]).default("agent"),
   verdict: z.enum(["PASS", "FAIL", "MISLEADING", "COULDNT_CHECK"]),
   reason: z.string(),
   failedStep: z.number().int().nonnegative().optional(),

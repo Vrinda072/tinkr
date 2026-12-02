@@ -94,7 +94,9 @@ export function promisedPart(plain: string, name: string, kind: string): string 
 
 export const thing = (name: string, kind: Kind): string => `${name} ${kind}`;
 
-export const notFoundReason = (name: string, kind: Kind): string => `I couldn't find ${aKind(kind)} called "${name}" on your app.`;
+/** "I looked through 12 pages of your app and couldn't find a button called “Export”." */
+export const notFoundReason = (name: string, kind: Kind, pages = 1): string =>
+  `I looked through ${pages} ${pages === 1 ? "page" : "pages"} of your app and couldn't find ${aKind(kind)} called \u201c${name}\u201d.`;
 
 export const notPressedReason = (name: string, kind: Kind): string =>
   `I found the ${thing(name, kind)} but didn't press it, so I can't say what it does.`;

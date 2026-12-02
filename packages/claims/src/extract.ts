@@ -7,6 +7,7 @@ import { clauses } from "./clauses.js";
 import { matchEntry } from "./library.js";
 import type { Library } from "./library.js";
 import { sentences } from "./sentences.js";
+import { hasAppSubject } from "./subject.js";
 
 export interface Extracted {
   claims: Claim[];
@@ -26,7 +27,7 @@ const DONE_VERB = new RegExp(
 const POINTS_AT_CODE = /(?:[\w.-]+\/[\w./-]+|\b[\w-]+\.(?:html?|css|jsx?|tsx?|mjs|cjs|json|md|py|rs|go|sql|ya?ml|toml|sh)\b)/i;
 
 export function looksLikeCompletionClaim(clean: string): boolean {
-  return DONE_VERB.test(clean) && !POINTS_AT_CODE.test(clean);
+  return DONE_VERB.test(clean) && !POINTS_AT_CODE.test(clean) && hasAppSubject(clean);
 }
 
 /** "Save button" -> "save-button": the part of a claim id that tells two claims from one entry apart. */
@@ -34,6 +35,9 @@ function slug(name: string | undefined): string {
   const s = (name ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 24).replace(/-+$/, "");
   return s ? `-${s}` : "";
 }
+
+/** A built-in entry may only claim a sentence about the app; the project's own entries are trusted. */
+const acceptFor = (clean: string) => (entry: { builtin?: boolean }): boolean => entry.builtin !== true || hasAppSubject(clean);
 
 export function extractClaims(text: string, app: App, library: Library): Extracted {
   const claims: Claim[] = [];
@@ -52,7 +56,7 @@ export function extractClaims(text: string, app: App, library: Library): Extract
     // "I added a Save button and the Settings page works": when two or more parts each match, they are separate claims.
     const parts = clauses(s.clean);
     if (parts.length > 1) {
-      const hits = parts.map((p) => matchEntry(p, library));
+      const hits = parts.map((p) => matchEntry(p, library, acceptFor(p)));
       if (hits.filter(Boolean).length >= 2) {
         parts.forEach((p, i) => {
           const hit = hits[i];
@@ -62,7 +66,7 @@ export function extractClaims(text: string, app: App, library: Library): Extract
         continue;
       }
     }
-    const hit = matchEntry(s.clean, library);
+    const hit = matchEntry(s.clean, library, acceptFor(s.clean));
     if (hit) add(s.text, hit);
     else if (looksLikeCompletionClaim(s.clean)) unmatched.push(s.text);
   }
