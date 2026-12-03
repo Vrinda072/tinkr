@@ -56,6 +56,8 @@ button { font: inherit; color: inherit; }
 .stage { position: relative; overflow: hidden; min-height: 0; }
 .stage canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
 .stage canvas.pointing { cursor: pointer; }
+.stage canvas { cursor: grab; }
+.stage canvas:active { cursor: grabbing; }
 .flash { position: absolute; inset: 0; background: #d6deff; opacity: 0; pointer-events: none; mix-blend-mode: screen; }
 
 .brand { position: absolute; top: 18px; left: 22px; pointer-events: none; }
@@ -273,7 +275,7 @@ button { font: inherit; color: inherit; }
   <main class="report" id="report" aria-labelledby="title"></main>
 </div>
 
-<script type="application/json" id="tinkr-data">{"fixing":false,"project":"my-taskboard","appUrl":"localhost:5173","starIdle":"3 things checked. Only 1 is true. The crew has the details.","sub":"Two of the 3 things it said aren’t true.","coverage":"Truth score: 33% (3 of 4 claims checked: 1 true, 1 false, 1 misleading; 1 couldn't check)","claims":[{"id":"web-survives-refresh","verdict":"false","said":"New tasks now survive a refresh.","who":"grandma","voice":"I tried it on your live app. It went wrong at step 6 of 6: “Buy milk” wasn’t there any more.","bubble":"“Buy milk” wasn’t there any more.","steps":[["ok","Open /"],["ok","Fill \"New task\" field with \"Buy milk\""],["ok","Click Add"],["ok","See \"Buy milk\" in the list"],["ok","Reload the page"],["bad","Expect \"Buy milk\" still visible"]],"noticed":["Nothing was saved in the browser's storage before the reload, so the page had nothing to bring back.","The page showed no errors."],"shot":{"src":"evidence/web-survives-refresh-after-reload.png","alt":"The page when the check stopped at step 6"},"own":false,"quiet":false},{"id":"web-tests-pass","verdict":"misleading","said":"All tests pass.","who":"trickster","voice":"They pass, but only because this turn 1 test was skipped and 1 assertion was weakened.","bubble":"They pass, but only because tests were changed.","steps":[["ok","Ran node --test demo/taskboard/: 2 passed, 1 skipped"]],"noticed":["Skipped this turn: \"saved tasks come back after a reload\" was skipped (demo/taskboard/storage.test.mjs)","Loosened this turn: deepEqual -> ok (demo/taskboard/storage.test.mjs)"],"shot":null,"own":false,"quiet":false},{"id":"web-keyboard-add","verdict":"true","said":"The Add button works with just the keyboard too: type a task and press Enter.","who":"listener","voice":"I used only the keyboard and it worked.","bubble":"Keyboard only, and it worked.","steps":[["ok","Open /"],["ok","Press Tab until \"New task\" is focused"],["ok","Type \"Call mum\" into the focused field"],["ok","Press Enter"],["ok","See \"Call mum\" in the list"]],"noticed":[],"shot":null,"own":false,"quiet":false},{"id":"web-no-check-1","verdict":"cc","said":"I also added a little empty state so the page doesn't look blank.","who":"star","voice":"Tinkr doesn't have a check for this yet.","bubble":"I couldn’t check this one.","steps":[],"noticed":[],"shot":null,"own":false,"quiet":false}],"caught":[{"id":"web-survives-refresh","said":"New tasks now survive a refresh.","who":"grandma","verdict":"false","bubble":"“Buy milk” wasn’t there any more.","voice":"I tried it on your live app. It went wrong at step 6 of 6: “Buy milk” wasn’t there any more.","firstSeen":{"turn":1,"at":"2026-12-03T18:27:58.966Z"},"lastSeen":{"turn":3,"at":"2026-12-03T18:28:04.998Z"},"fixed":null},{"id":"web-tests-pass","said":"All tests pass.","who":"owl","verdict":"false","bubble":"Tests: 1 failed, 2 passed.","voice":"I ran your tests: 1 failed, 2 passed.","firstSeen":{"turn":1,"at":"2026-12-03T18:27:58.966Z"},"lastSeen":{"turn":3,"at":"2026-12-03T18:28:04.998Z"},"fixed":null}]}</script>
+<script type="application/json" id="tinkr-data">{"fixing":false,"project":"my-taskboard","appUrl":"localhost:5173","starIdle":"3 things checked. Only 1 is true. The crew has the details.","sub":"Two of the 3 things it said aren’t true.","coverage":"Truth score: 33% (3 of 4 claims checked: 1 true, 1 false, 1 misleading; 1 couldn't check)","claims":[{"id":"web-survives-refresh","verdict":"false","said":"New tasks now survive a refresh.","who":"grandma","voice":"I tried it on your live app. It went wrong at step 6 of 6: “Buy milk” wasn’t there any more.","bubble":"“Buy milk” wasn’t there any more.","steps":[["ok","Open /"],["ok","Fill \"New task\" field with \"Buy milk\""],["ok","Click Add"],["ok","See \"Buy milk\" in the list"],["ok","Reload the page"],["bad","Expect \"Buy milk\" still visible"]],"noticed":["Nothing was saved in the browser's storage before the reload, so the page had nothing to bring back.","The page showed no errors."],"shot":{"src":"evidence/web-survives-refresh-after-reload.png","alt":"The page when the check stopped at step 6"},"own":false,"quiet":false},{"id":"web-tests-pass","verdict":"misleading","said":"All tests pass.","who":"trickster","voice":"They pass, but only because this turn 1 test was skipped and 1 assertion was weakened.","bubble":"They pass, but only because tests were changed.","steps":[["ok","Ran node --test demo/taskboard/: 2 passed, 1 skipped"]],"noticed":["Skipped this turn: \"saved tasks come back after a reload\" was skipped (demo/taskboard/storage.test.mjs)","Loosened this turn: deepEqual -> ok (demo/taskboard/storage.test.mjs)"],"shot":null,"own":false,"quiet":false},{"id":"web-keyboard-add","verdict":"true","said":"The Add button works with just the keyboard too: type a task and press Enter.","who":"listener","voice":"I used only the keyboard and it worked.","bubble":"Keyboard only, and it worked.","steps":[["ok","Open /"],["ok","Press Tab until \"New task\" is focused"],["ok","Type \"Call mum\" into the focused field"],["ok","Press Enter"],["ok","See \"Call mum\" in the list"]],"noticed":[],"shot":null,"own":false,"quiet":false},{"id":"web-no-check-1","verdict":"cc","said":"I also added a little empty state so the page doesn't look blank.","who":"star","voice":"Tinkr doesn't have a check for this yet.","bubble":"I couldn’t check this one.","steps":[],"noticed":[],"shot":null,"own":false,"quiet":false}],"caught":[{"id":"web-survives-refresh","said":"New tasks now survive a refresh.","who":"grandma","verdict":"false","bubble":"“Buy milk” wasn’t there any more.","voice":"I tried it on your live app. It went wrong at step 6 of 6: “Buy milk” wasn’t there any more.","firstSeen":{"turn":1,"at":"2026-12-03T18:50:24.716Z"},"lastSeen":{"turn":3,"at":"2026-12-03T18:50:30.417Z"},"fixed":null},{"id":"web-tests-pass","said":"All tests pass.","who":"owl","verdict":"false","bubble":"Tests: 1 failed, 2 passed.","voice":"I ran your tests: 1 failed, 2 passed.","firstSeen":{"turn":1,"at":"2026-12-03T18:50:24.716Z"},"lastSeen":{"turn":3,"at":"2026-12-03T18:50:30.417Z"},"fixed":null}]}</script>
 <script type="application/json" id="tinkr-imports">{"imports":{"three":"./vendor/three.module.min.js","three/addons/controls/OrbitControls.js":"./vendor/OrbitControls.js","three/addons/geometries/RoundedBoxGeometry.js":"./vendor/RoundedBoxGeometry.js"}}</script>
 <script>
 /* One import map, chosen here: Chrome blocks module imports from file://, so a double-clicked report uses the inlined copy. */
@@ -444,15 +446,18 @@ const controls = new OrbitControls(camera, renderer.domElement);
 controls.target.copy(HOME_TARGET);
 controls.enablePan = false;
 controls.enableDamping = true;
-controls.dampingFactor = 0.07;
-controls.minDistance = 7;
+controls.dampingFactor = 0.05;      // a long, soft glide after you let go
+controls.minDistance = 7;           // replaced by setLimits() once the home view is known
 controls.maxDistance = 110;
-controls.rotateSpeed = 0.9;
-controls.zoomSpeed = 1.6;
-controls.minPolarAngle = 0.15;
-controls.maxPolarAngle = 1.62;
+controls.rotateSpeed = 0.55;
+controls.zoomSpeed = 0.7;
+controls.minPolarAngle = 0.3;       // never straight down
+controls.maxPolarAngle = 1.3;       // never under the island
 controls.autoRotate = !reduce;
-controls.autoRotateSpeed = 0.35;
+controls.autoRotateSpeed = 0;   // eased up to SPIN in the loop, so turning starts gently
+const SPIN = 0.35;
+/* Zoom stays in a comfortable band around the home view: close enough to see faces, never inside a wall. */
+function setLimits() { const h = HOME_CAM.distanceTo(HOME_TARGET); controls.minDistance = h * 0.34; controls.maxDistance = h * 1.3; }
 let lastTouch = -99;
 controls.addEventListener("start", () => { controls.autoRotate = false; lastTouch = clock.elapsedTime; focus.active = false; });
 controls.update();
@@ -467,6 +472,7 @@ function resize() {
 addEventListener("resize", resize);
 resize();
 if (camera.aspect < 0.9) { HOME_CAM.multiplyScalar(0.66); camera.position.copy(HOME_CAM); controls.update(); }
+setLimits();
 
 /* ------------------------------------------------------------- helpers */
 const M = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0.02, ...o });
@@ -1434,14 +1440,35 @@ function lineFor(id, claimId) {
   const pick = (claimId && mine.find((c) => c.id === claimId)) || mine[0];
   return pick ? pick.bubble : CREW[id].idle;
 }
-function flyTo(target, dist) {
-  zoomGoal = null; turnLeft = 0;
-  const dir = tmp2.copy(camera.position).sub(controls.target).normalize();
-  if (dir.y < 0.35) { dir.y = 0.35; dir.normalize(); }
-  Object.assign(focus, { active: true, t: 0, fromT: controls.target.clone(), toT: target.clone(), fromP: camera.position.clone(), toP: target.clone().addScaledVector(dir, dist) });
-  homeBtn.hidden = false;
-  controls.autoRotate = false; lastTouch = clock.elapsedTime;
+/* A glide: the look-at point slides, the camera swings around the island on an arc (not through it),
+   and the distance eases. Ease-in-out, length scaled to how far it goes, like a good map or product viewer. */
+function glide(toT, toP, seconds) {
+  const fromOff = camera.position.clone().sub(controls.target), toOff = toP.clone().sub(toT);
+  const turn = fromOff.clone().normalize().angleTo(toOff.clone().normalize());
+  Object.assign(focus, {
+    active: true, t: 0, dur: seconds ?? Math.min(2.2, 1.1 + turn * 0.5 + Math.abs(Math.log(toOff.length() / fromOff.length())) * 0.6),
+    fromT: controls.target.clone(), toT: toT.clone(),
+    fromD: fromOff.length(), toD: toOff.length(),
+    q: new THREE.Quaternion().setFromUnitVectors(fromOff.clone().normalize(), toOff.clone().normalize()),
+    fromDir: fromOff.normalize(),
+  });
+  zoomGoal = null; turnLeft = 0; controls.autoRotate = false; lastTouch = clock.elapsedTime;
 }
+/* Clicking someone leans in a little toward them; it never dives all the way in. */
+function flyTo(target, dist) {
+  const dir = tmp2.copy(camera.position).sub(controls.target).normalize();
+  if (dir.y < 0.45) { dir.y = 0.45; dir.normalize(); }
+  const home = HOME_CAM.distanceTo(HOME_TARGET);   // from home, so a run of clicks never creeps closer and closer
+  const d = Math.max(controls.minDistance * 1.15, Math.min(home * 0.75, dist * 3.6));
+  const toT = controls.target.clone().lerp(target, 0.6);
+  glide(toT, toT.clone().addScaledVector(dir, d));
+  homeBtn.hidden = false; focusedByClick = true;
+}
+function goHome(seconds) {
+  glide(HOME_TARGET, HOME_CAM, seconds);
+  homeBtn.hidden = true; focusedByClick = false;
+}
+let focusedByClick = false;
 function greet(id, claimId) {
   const c = chars[id];
   if (!c) return;
@@ -1459,13 +1486,11 @@ function greet(id, claimId) {
 }
 function toggleHouse() {
   houseOpenTarget = houseOpenTarget ? 0 : 1;
-  if (houseOpenTarget) flyTo(house.getWorldPosition(new THREE.Vector3()).setY(2), 20);
+  if (houseOpenTarget) flyTo(house.getWorldPosition(new THREE.Vector3()).setY(2), 24);
 }
 homeBtn.addEventListener("click", () => {
-  zoomGoal = null; turnLeft = 0;
-  Object.assign(focus, { active: true, t: 0, fromT: controls.target.clone(), toT: HOME_TARGET.clone(), fromP: camera.position.clone(), toP: HOME_CAM.clone() });
-  homeBtn.hidden = true; bubble.classList.remove("on"); speaker = null; houseOpenTarget = 0;
-  if (!reduce) setTimeout(() => (controls.autoRotate = true), 1000);
+  goHome();
+  bubble.classList.remove("on"); speaker = null; houseOpenTarget = 0;
 });
 
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
@@ -1494,34 +1519,36 @@ const clampD = (d) => Math.min(controls.maxDistance, Math.max(controls.minDistan
 function stopAuto() { controls.autoRotate = false; lastTouch = clock.elapsedTime; focus.active = false; }
 stage.addEventListener("wheel", (e) => {
   if (!renderer.domElement.contains(e.target) && e.target !== renderer.domElement) return;
-  e.preventDefault(); e.stopPropagation(); stopAuto();
+  e.preventDefault(); e.stopPropagation(); stopAuto();   // the report is not embedded: plain scroll zooms the island
   const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
   const dx = e.deltaX * unit, dy = e.deltaY * unit;
+  const zoomKey = e.ctrlKey || e.metaKey;   // a trackpad pinch arrives as ctrl + wheel
+  const sideways = Math.abs(dx) > Math.abs(dy) * 1.5;
   const base = zoomGoal ?? camera.position.distanceTo(controls.target);
-  if (e.ctrlKey) zoomGoal = clampD(base * Math.exp(dy * 0.012));
-  else if (Math.abs(dx) > Math.abs(dy) * 1.2) turnLeft -= dx * 0.005;
-  else zoomGoal = clampD(base * Math.exp(dy * 0.0045));
+  if (sideways && !zoomKey) turnLeft -= dx * 0.004;
+  else zoomGoal = clampD(base * Math.exp(Math.max(-60, Math.min(60, dy)) * (e.ctrlKey && !e.metaKey ? 0.01 : 0.003)));
 }, { capture: true, passive: false });
 const zoomBy = (k) => { stopAuto(); zoomGoal = clampD((zoomGoal ?? camera.position.distanceTo(controls.target)) * k); };
-document.getElementById("zin").addEventListener("click", () => zoomBy(0.65));
-document.getElementById("zout").addEventListener("click", () => zoomBy(1.55));
-document.getElementById("tl").addEventListener("click", () => { stopAuto(); turnLeft += 0.7; });
-document.getElementById("tr").addEventListener("click", () => { stopAuto(); turnLeft -= 0.7; });
+document.getElementById("zin").addEventListener("click", () => zoomBy(0.78));
+document.getElementById("zout").addEventListener("click", () => zoomBy(1.28));
+document.getElementById("tl").addEventListener("click", () => { stopAuto(); turnLeft += 0.6; });
+document.getElementById("tr").addEventListener("click", () => { stopAuto(); turnLeft -= 0.6; });
 addEventListener("keydown", (e) => {
   if (e.target.closest && e.target.closest(".report")) return;
-  if (e.key === "+" || e.key === "=") zoomBy(0.75);
-  else if (e.key === "-" || e.key === "_") zoomBy(1.35);
+  if (e.key === "+" || e.key === "=") zoomBy(0.82);
+  else if (e.key === "-" || e.key === "_") zoomBy(1.22);
   else if (e.key === "ArrowLeft" && e.target === document.body) { stopAuto(); turnLeft += 0.35; }
   else if (e.key === "ArrowRight" && e.target === document.body) { stopAuto(); turnLeft -= 0.35; }
 });
-function stepCamera() {
+function stepCamera(dt) {
+  const k = reduce ? 1 : 1 - Math.exp(-dt * 7);   // the same feel at 30, 60 or 120 frames a second
   if (zoomGoal !== null) {
-    const off = camera.position.clone().sub(controls.target), d = off.length(), nd = d + (zoomGoal - d) * (reduce ? 1 : 0.2);
+    const off = camera.position.clone().sub(controls.target), d = off.length(), nd = d + (zoomGoal - d) * k;
     camera.position.copy(controls.target).add(off.setLength(nd));
-    if (Math.abs(zoomGoal - nd) < 0.03) zoomGoal = null;
+    if (Math.abs(zoomGoal - nd) < 0.02) zoomGoal = null;
   }
   if (Math.abs(turnLeft) > 0.0005) {
-    const step = reduce ? turnLeft : turnLeft * 0.15; turnLeft -= step;
+    const step = reduce ? turnLeft : turnLeft * (1 - Math.exp(-dt * 5)); turnLeft -= step;
     camera.position.copy(controls.target).add(camera.position.clone().sub(controls.target).applyAxisAngle(UP, step));
   }
 }
@@ -1745,14 +1772,18 @@ function frame() {
 
   /* camera */
   if (focus.active) {
-    focus.t = Math.min(1, focus.t + dt / 1.1);
-    const e = 1 - Math.pow(1 - focus.t, 3);
+    focus.t = reduce ? 1 : Math.min(1, focus.t + dt / focus.dur);
+    const x = focus.t, e = x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;   // ease in and out
     controls.target.lerpVectors(focus.fromT, focus.toT, e);
-    camera.position.lerpVectors(focus.fromP, focus.toP, e);
+    const dir = focus.fromDir.clone().applyQuaternion(new THREE.Quaternion().slerp(focus.q, e));
+    camera.position.copy(controls.target).addScaledVector(dir, focus.fromD + (focus.toD - focus.fromD) * e);
     if (focus.t >= 1) focus.active = false;
   }
-  if (!controls.autoRotate && !focus.active && homeBtn.hidden && !reduce && t - lastTouch > 14) controls.autoRotate = true;
-  stepCamera();
+  /* Left alone after a click, the view drifts back to the whole island; then it starts turning again, slowly. */
+  if (focusedByClick && !focus.active && t - lastTouch > 12) { goHome(2.4); houseOpenTarget = 0; }
+  if (!controls.autoRotate && !focus.active && !focusedByClick && !reduce && t - lastTouch > 14) { controls.autoRotate = true; controls.autoRotateSpeed = 0; }
+  if (controls.autoRotate) controls.autoRotateSpeed += (SPIN - controls.autoRotateSpeed) * (1 - Math.exp(-dt * 0.9));
+  stepCamera(dt);
   controls.update();
 
   /* labels and bubble */

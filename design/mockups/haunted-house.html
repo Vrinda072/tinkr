@@ -55,6 +55,11 @@ button { font: inherit; color: inherit; }
 .stage { position: relative; overflow: hidden; min-height: 0; }
 .stage canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
 .stage canvas.pointing { cursor: pointer; }
+.stage canvas { cursor: grab; }
+.stage canvas:active { cursor: grabbing; }
+.zoomtip { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(.96); padding: 10px 16px; border-radius: 999px;
+  background: #110b22e0; color: var(--ink); font: 600 14px/1.2 var(--body); pointer-events: none; opacity: 0; transition: opacity .25s, transform .25s; white-space: nowrap; }
+.zoomtip.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 .flash { position: absolute; inset: 0; background: #d6deff; opacity: 0; pointer-events: none; mix-blend-mode: screen; }
 
 .brand { position: absolute; top: 18px; left: 22px; pointer-events: none; }
@@ -257,6 +262,7 @@ body.window::before, body.window::after { display: none; }
     </div>
     <p class="hint">Drag or swipe sideways to turn. Pinch or scroll to zoom. Click anyone to say hi.</p>
     <div class="bubble" id="bubble" role="status" aria-live="polite"></div>
+    <div class="zoomtip" id="zoomtip" aria-hidden="true"></div>
   </div>
   <main class="report" id="report" aria-labelledby="title"></main>
 </div>
@@ -418,15 +424,18 @@ const controls = new OrbitControls(camera, renderer.domElement);
 controls.target.copy(HOME_TARGET);
 controls.enablePan = false;
 controls.enableDamping = true;
-controls.dampingFactor = 0.07;
-controls.minDistance = 7;
+controls.dampingFactor = 0.05;      // a long, soft glide after you let go
+controls.minDistance = 7;           // replaced by setLimits() once the home view is known
 controls.maxDistance = 110;
-controls.rotateSpeed = 0.9;
-controls.zoomSpeed = 1.6;
-controls.minPolarAngle = 0.15;
-controls.maxPolarAngle = 1.62;
+controls.rotateSpeed = 0.55;
+controls.zoomSpeed = 0.7;
+controls.minPolarAngle = 0.3;       // never straight down
+controls.maxPolarAngle = 1.3;       // never under the island
 controls.autoRotate = !reduce;
-controls.autoRotateSpeed = 0.35;
+controls.autoRotateSpeed = 0;   // eased up to SPIN in the loop, so turning starts gently
+const SPIN = 0.35;
+/* Zoom stays in a comfortable band around the home view: close enough to see faces, never inside a wall. */
+function setLimits() { const h = HOME_CAM.distanceTo(HOME_TARGET); controls.minDistance = h * 0.34; controls.maxDistance = h * 1.3; }
 let lastTouch = -99;
 controls.addEventListener("start", () => { controls.autoRotate = false; lastTouch = clock.elapsedTime; focus.active = false; });
 controls.update();
@@ -441,6 +450,7 @@ function resize() {
 addEventListener("resize", resize);
 resize();
 if (camera.aspect < 0.9) { HOME_CAM.multiplyScalar(0.66); camera.position.copy(HOME_CAM); controls.update(); }
+setLimits();
 
 /* ------------------------------------------------------------- helpers */
 const M = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0.02, ...o });
@@ -1409,14 +1419,35 @@ function lineFor(id, claimId) {
   const pick = (claimId && mine.find((c) => c.id === claimId)) || mine[0];
   return pick ? pick.bubble : CREW[id].idle;
 }
-function flyTo(target, dist) {
-  zoomGoal = null; turnLeft = 0;
-  const dir = tmp2.copy(camera.position).sub(controls.target).normalize();
-  if (dir.y < 0.35) { dir.y = 0.35; dir.normalize(); }
-  Object.assign(focus, { active: true, t: 0, fromT: controls.target.clone(), toT: target.clone(), fromP: camera.position.clone(), toP: target.clone().addScaledVector(dir, dist) });
-  homeBtn.hidden = false;
-  controls.autoRotate = false; lastTouch = clock.elapsedTime;
+/* A glide: the look-at point slides, the camera swings around the island on an arc (not through it),
+   and the distance eases. Ease-in-out, length scaled to how far it goes, like a good map or product viewer. */
+function glide(toT, toP, seconds) {
+  const fromOff = camera.position.clone().sub(controls.target), toOff = toP.clone().sub(toT);
+  const turn = fromOff.clone().normalize().angleTo(toOff.clone().normalize());
+  Object.assign(focus, {
+    active: true, t: 0, dur: seconds ?? Math.min(2.2, 1.1 + turn * 0.5 + Math.abs(Math.log(toOff.length() / fromOff.length())) * 0.6),
+    fromT: controls.target.clone(), toT: toT.clone(),
+    fromD: fromOff.length(), toD: toOff.length(),
+    q: new THREE.Quaternion().setFromUnitVectors(fromOff.clone().normalize(), toOff.clone().normalize()),
+    fromDir: fromOff.normalize(),
+  });
+  zoomGoal = null; turnLeft = 0; controls.autoRotate = false; lastTouch = clock.elapsedTime;
 }
+/* Clicking someone leans in a little toward them; it never dives all the way in. */
+function flyTo(target, dist) {
+  const dir = tmp2.copy(camera.position).sub(controls.target).normalize();
+  if (dir.y < 0.45) { dir.y = 0.45; dir.normalize(); }
+  const home = HOME_CAM.distanceTo(HOME_TARGET);   // from home, so a run of clicks never creeps closer and closer
+  const d = Math.max(controls.minDistance * 1.15, Math.min(home * 0.75, dist * 3.6));
+  const toT = controls.target.clone().lerp(target, 0.6);
+  glide(toT, toT.clone().addScaledVector(dir, d));
+  homeBtn.hidden = false; focusedByClick = true;
+}
+function goHome(seconds) {
+  glide(HOME_TARGET, HOME_CAM, seconds);
+  homeBtn.hidden = true; focusedByClick = false;
+}
+let focusedByClick = false;
 function greet(id, claimId, text) {
   const c = chars[id];
   if (!c) return;
@@ -1434,13 +1465,11 @@ function greet(id, claimId, text) {
 }
 function toggleHouse() {
   houseOpenTarget = houseOpenTarget ? 0 : 1;
-  if (houseOpenTarget) flyTo(house.getWorldPosition(new THREE.Vector3()).setY(2), 20);
+  if (houseOpenTarget) flyTo(house.getWorldPosition(new THREE.Vector3()).setY(2), 24);
 }
 homeBtn.addEventListener("click", () => {
-  zoomGoal = null; turnLeft = 0;
-  Object.assign(focus, { active: true, t: 0, fromT: controls.target.clone(), toT: HOME_TARGET.clone(), fromP: camera.position.clone(), toP: HOME_CAM.clone() });
-  homeBtn.hidden = true; bubble.classList.remove("on"); speaker = null; houseOpenTarget = 0;
-  if (!reduce) setTimeout(() => (controls.autoRotate = true), 1000);
+  goHome();
+  bubble.classList.remove("on"); speaker = null; houseOpenTarget = 0;
 });
 
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
@@ -1467,36 +1496,49 @@ let zoomGoal = null, turnLeft = 0;
 const UP = new THREE.Vector3(0, 1, 0);
 const clampD = (d) => Math.min(controls.maxDistance, Math.max(controls.minDistance, d));
 function stopAuto() { controls.autoRotate = false; lastTouch = clock.elapsedTime; focus.active = false; }
+const EMBEDDED = new URLSearchParams(location.search).has("window") && parent !== window;
+const zoomTip = document.getElementById("zoomtip");
+zoomTip.textContent = /Mac|iPhone|iPad/.test(navigator.platform) ? "Pinch, or hold \u2318 and scroll, to zoom" : "Hold Ctrl and scroll to zoom";
+let tipTimer = 0;
+function showZoomTip() {
+  zoomTip.classList.add("on"); clearTimeout(tipTimer); tipTimer = setTimeout(() => zoomTip.classList.remove("on"), 1400);
+}
 stage.addEventListener("wheel", (e) => {
   if (!renderer.domElement.contains(e.target) && e.target !== renderer.domElement) return;
-  e.preventDefault(); e.stopPropagation(); stopAuto();
+  e.stopPropagation();   // OrbitControls never zooms on its own; we do it smoothly below
   const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
   const dx = e.deltaX * unit, dy = e.deltaY * unit;
+  const zoomKey = e.ctrlKey || e.metaKey;   // a trackpad pinch arrives as ctrl + wheel
+  const sideways = Math.abs(dx) > Math.abs(dy) * 1.5;
+  if (EMBEDDED && !zoomKey && !sideways) { showZoomTip(); return; }   // plain scroll scrolls the page, like an embedded map
+  e.preventDefault(); stopAuto();
   const base = zoomGoal ?? camera.position.distanceTo(controls.target);
-  if (e.ctrlKey) zoomGoal = clampD(base * Math.exp(dy * 0.012));
-  else if (Math.abs(dx) > Math.abs(dy) * 1.2) turnLeft -= dx * 0.005;
-  else zoomGoal = clampD(base * Math.exp(dy * 0.0045));
+  if (sideways && !zoomKey) turnLeft -= dx * 0.004;
+  else zoomGoal = clampD(base * Math.exp(Math.max(-60, Math.min(60, dy)) * (e.ctrlKey && !e.metaKey ? 0.01 : 0.003)));
 }, { capture: true, passive: false });
 const zoomBy = (k) => { stopAuto(); zoomGoal = clampD((zoomGoal ?? camera.position.distanceTo(controls.target)) * k); };
-document.getElementById("zin").addEventListener("click", () => zoomBy(0.65));
-document.getElementById("zout").addEventListener("click", () => zoomBy(1.55));
-document.getElementById("tl").addEventListener("click", () => { stopAuto(); turnLeft += 0.7; });
-document.getElementById("tr").addEventListener("click", () => { stopAuto(); turnLeft -= 0.7; });
+document.getElementById("zin").addEventListener("click", () => zoomBy(0.78));
+document.getElementById("zout").addEventListener("click", () => zoomBy(1.28));
+document.getElementById("tl").addEventListener("click", () => { stopAuto(); turnLeft += 0.6; });
+document.getElementById("tr").addEventListener("click", () => { stopAuto(); turnLeft -= 0.6; });
+/* On a phone inside the website, a vertical swipe scrolls the page; a sideways drag turns the island. */
+if (EMBEDDED) renderer.domElement.style.touchAction = "pan-y";
 addEventListener("keydown", (e) => {
   if (e.target.closest && e.target.closest(".report")) return;
-  if (e.key === "+" || e.key === "=") zoomBy(0.75);
-  else if (e.key === "-" || e.key === "_") zoomBy(1.35);
+  if (e.key === "+" || e.key === "=") zoomBy(0.82);
+  else if (e.key === "-" || e.key === "_") zoomBy(1.22);
   else if (e.key === "ArrowLeft" && e.target === document.body) { stopAuto(); turnLeft += 0.35; }
   else if (e.key === "ArrowRight" && e.target === document.body) { stopAuto(); turnLeft -= 0.35; }
 });
-function stepCamera() {
+function stepCamera(dt) {
+  const k = reduce ? 1 : 1 - Math.exp(-dt * 7);   // the same feel at 30, 60 or 120 frames a second
   if (zoomGoal !== null) {
-    const off = camera.position.clone().sub(controls.target), d = off.length(), nd = d + (zoomGoal - d) * (reduce ? 1 : 0.2);
+    const off = camera.position.clone().sub(controls.target), d = off.length(), nd = d + (zoomGoal - d) * k;
     camera.position.copy(controls.target).add(off.setLength(nd));
-    if (Math.abs(zoomGoal - nd) < 0.03) zoomGoal = null;
+    if (Math.abs(zoomGoal - nd) < 0.02) zoomGoal = null;
   }
   if (Math.abs(turnLeft) > 0.0005) {
-    const step = reduce ? turnLeft : turnLeft * 0.15; turnLeft -= step;
+    const step = reduce ? turnLeft : turnLeft * (1 - Math.exp(-dt * 5)); turnLeft -= step;
     camera.position.copy(controls.target).add(camera.position.clone().sub(controls.target).applyAxisAngle(UP, step));
   }
 }
@@ -1720,14 +1762,18 @@ function frame() {
 
   /* camera */
   if (focus.active) {
-    focus.t = Math.min(1, focus.t + dt / 1.1);
-    const e = 1 - Math.pow(1 - focus.t, 3);
+    focus.t = reduce ? 1 : Math.min(1, focus.t + dt / focus.dur);
+    const x = focus.t, e = x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;   // ease in and out
     controls.target.lerpVectors(focus.fromT, focus.toT, e);
-    camera.position.lerpVectors(focus.fromP, focus.toP, e);
+    const dir = focus.fromDir.clone().applyQuaternion(new THREE.Quaternion().slerp(focus.q, e));
+    camera.position.copy(controls.target).addScaledVector(dir, focus.fromD + (focus.toD - focus.fromD) * e);
     if (focus.t >= 1) focus.active = false;
   }
-  if (!controls.autoRotate && !focus.active && homeBtn.hidden && !reduce && t - lastTouch > 14) controls.autoRotate = true;
-  stepCamera();
+  /* Left alone after a click, the view drifts back to the whole island; then it starts turning again, slowly. */
+  if (focusedByClick && !focus.active && t - lastTouch > (EMBEDDED ? 7 : 12)) { goHome(2.4); houseOpenTarget = 0; }
+  if (!controls.autoRotate && !focus.active && !focusedByClick && !reduce && t - lastTouch > (EMBEDDED ? 6 : 14)) { controls.autoRotate = true; controls.autoRotateSpeed = 0; }
+  if (controls.autoRotate) controls.autoRotateSpeed += (SPIN - controls.autoRotateSpeed) * (1 - Math.exp(-dt * 0.9));
+  stepCamera(dt);
   controls.update();
 
   /* labels and bubble */
@@ -1777,6 +1823,7 @@ if (WINDOW_MODE) {
   const params = new URLSearchParams(location.search);
   if (params.has("mini")) document.body.classList.add("mini");
   if (params.has("mini") || (params.has("near") && camera.aspect >= 0.9)) { HOME_CAM.multiplyScalar(params.has("mini") ? 0.8 : 0.66); camera.position.copy(HOME_CAM); controls.update(); }
+  setLimits();
   for (const id of Object.keys(chars)) setProblem(id, false);
   addEventListener("message", (e) => {
     if (e.origin !== location.origin) return;
