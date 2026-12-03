@@ -5,10 +5,10 @@
 import { existsSync } from "node:fs";
 import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { claimLines, extractClaims, loadLibrary, loadSaved, parseLibrary, savedToClaims, truthScoreLine } from "@tinkr/claims";
+import { claimLines, couldntCheckNote, extractClaims, loadLibrary, loadSaved, parseLibrary, savedToClaims, truthScoreLine } from "@tinkr/claims";
 import type { Library } from "@tinkr/claims";
 import { recordChecking, recordDone, recordHistory, writeReport } from "@tinkr/report";
-import { truthScore, readResults } from "@tinkr/verifier";
+import { buildHandback, entriesToResults, mergeEntries, readResults, toEntries, truthScore } from "@tinkr/verifier";
 import type { Claim, Result } from "@tinkr/verifier";
 import { findBotLog, runBotCheck } from "@tinkr/bot";
 import botChecks from "../../../apps/bot/checks.json";
@@ -50,15 +50,12 @@ export interface RunSummary {
   allClear: number;
 }
 
-/** The handback of both apps in one text, in the format scripts/tinkr.mjs writes. */
-function combineHandbacks(parts: { title: string; handback: string }[], problems: number): string {
-  const bodies = parts
-    .map((p) => ({ title: p.title, body: p.handback.replace(/^Tinkr found .*\n*/, "").trim() }))
-    .filter((p) => p.body !== "");
-  const header = problems === 0 ? "Tinkr found 0 problems." : `Tinkr found ${problems} problem${problems === 1 ? "" : "s"}.`;
-  if (bodies.length === 0) return header;
-  const sections = parts.length > 1 ? bodies.map((p) => `## ${p.title}\n\n${p.body}`) : bodies.map((p) => p.body);
-  return `${header}\n\n${sections.join("\n\n")}`;
+/** One handback for the merged claims: the header, the score with its coverage, then every problem once, then what couldn't be checked. */
+export function mergedHandback(results: Result[], claims: Claim[]): string {
+  const [header = "", ...rest] = buildHandback(results, claims).split("\n");
+  const note = couldntCheckNote(results, claims);
+  const score = results.length > 0 ? truthScoreLine(truthScore(results)) : null;
+  return [[header, ...(score ? [score] : []), ...rest].join("\n"), note].filter(Boolean).join("\n\n");
 }
 
 export async function runChecks(input: EngineInput): Promise<RunSummary | null> {
@@ -97,27 +94,29 @@ export async function runChecks(input: EngineInput): Promise<RunSummary | null> 
   // The project's own checks are matched first; built-ins only take what nothing else matched.
   library = withBuiltins(library, input.config.builtins);
 
-  const claims: Claim[] = [];
-  const results: Result[] = [];
-  const parts: { title: string; handback: string }[] = [];
+  const webClaims: Claim[] = [];
+  const webResults: Result[] = [];
+  const botClaims: Claim[] = [];
+  const botResults: Result[] = [];
 
   // The companion reads these. A failing status write never touches the check (recordChecking never throws).
   const web = await runWebCheck({
     library, text: hasText ? input.text : null, source: input.source, testCommand: input.config.testCommand,
     onClaims: (said) => { if (said.length > 0) void recordChecking(said); },
   });
-  claims.push(...web.claims);
-  results.push(...web.results);
-  parts.push({ title: "Web app", handback: web.handback });
+  webClaims.push(...web.claims);
+  webResults.push(...web.results);
 
   if (folder.folderExists) await writeLastSignature(folder.signature);
   if (logs.signature) await writeLastSignature(logs.signature, LOG_SEEN);
   if (botRuns) {
     const bot = await runBotCheck(botLibrary, (said) => void recordChecking([...web.claims, ...said]), hasText ? input.text : null, { log: input.config.bot?.log });
-    claims.push(...bot.claims);
-    results.push(...bot.results);
-    parts.push({ title: "Bot", handback: bot.handback });
+    botClaims.push(...bot.claims);
+    botResults.push(...bot.results);
   }
+
+  // One result per claim: the same sentence checked by both apps is merged before anything is counted or said.
+  const { claims, results } = entriesToResults(mergeEntries([...toEntries(webResults, webClaims), ...toEntries(botResults, botClaims)]));
 
   const byId = new Map(claims.map((c) => [c.id, c]));
   const problems: Problem[] = results
@@ -134,7 +133,7 @@ export async function runChecks(input: EngineInput): Promise<RunSummary | null> 
       };
     });
 
-  const handback = combineHandbacks(parts, problems.length);
+  const handback = mergedHandback(results, claims);
   await writeFile(HANDBACK_PATH, handback + "\n", "utf-8");
 
   let reportWritten = false;

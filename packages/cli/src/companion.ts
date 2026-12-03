@@ -7,10 +7,11 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { cmd } from "./how.js";
 
 export const ELECTRON = "electron@33.2.1";
 export const PID_PATH = ".tinkr/companion.pid";
-const COMMAND = "npx github:Vrinda072/tinkr companion";
+const command = (): string => cmd("companion");
 
 export interface CompanionDeps {
   platform?: NodeJS.Platform;
@@ -87,7 +88,7 @@ export async function runningPid(cwd: string, deps: CompanionDeps = {}): Promise
 
 export async function startCompanion(cwd: string, deps: CompanionDeps = {}): Promise<{ started: boolean; line: string }> {
   if ((await runningPid(cwd, deps)) !== null) {
-    return { started: false, line: `The Tinkr companion is already running for this project. To stop it, run: ${COMMAND} stop` };
+    return { started: false, line: `The Tinkr companion is already running for this project. To stop it, run: ${command()} stop` };
   }
   const main = deps.main === undefined ? findMain() : deps.main;
   if (main === null) return { started: false, line: "Couldn't find the companion files. Reinstall Tinkr and try again." };
@@ -103,7 +104,7 @@ export async function startCompanion(cwd: string, deps: CompanionDeps = {}): Pro
   await writeFile(path.join(cwd, PID_PATH), `${pid}\n`, "utf-8");
   return {
     started: true,
-    line: `The Tinkr island is starting. It will appear in the bottom-right corner of your screen (the first start downloads Electron, so give it a minute). To stop it, run: ${COMMAND} stop`,
+    line: `The Tinkr island is starting. It will appear in the bottom-right corner of your screen (the first start downloads Electron, so give it a minute). To stop it, run: ${command()} stop`,
   };
 }
 

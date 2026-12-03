@@ -8,6 +8,7 @@ import { HANDBACK_PATH, REPORT_PATH, runChecks } from "./engine.js";
 import { onPath } from "./tools.js";
 import { CHROMIUM_MISSING } from "@tinkr/web";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { cmd } from "./how.js";
 
 export interface CheckOptions {
   cwd: string;
@@ -47,7 +48,7 @@ export async function runCheck(opts: CheckOptions): Promise<string[]> {
   out.push(`Read from: ${source}`, "", ...summary.lines, "");
   if (summary.chromiumMissing) out.push(CHROMIUM_MISSING);
   out.push(`Handback: ${HANDBACK_PATH}`);
-  if (summary.reportWritten) out.push(`Report: ${REPORT_PATH} (open it with: tinkr report)`);
+  if (summary.reportWritten) out.push(`Report: ${REPORT_PATH} (open it with: ${cmd("report")})`);
 
   const alert = alertText({ mode: config.alerts, problems: summary.problems, total: summary.allClear, fixing: false });
   if (alert) {

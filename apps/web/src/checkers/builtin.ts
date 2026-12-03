@@ -43,11 +43,11 @@ export const builtinChecker: Checker = {
     const browser = await launchChromium();
     try {
       const context = await browser.newContext();
-      const watch: Watch = { dialogs: 0, popups: 0 };
+      const watch: Watch = { dialogs: 0, popups: 0, messages: [] };
       const page = await context.newPage();
       context.on("page", (popup) => { watch.popups++; void popup.close().catch(() => undefined); });
       page.setDefaultTimeout(4000);
-      page.on("dialog", (d) => { watch.dialogs++; void d.dismiss().catch(() => undefined); });
+      page.on("dialog", (d) => { watch.dialogs++; watch.messages!.push(d.message()); void d.dismiss().catch(() => undefined); });
       const b: Browse = { page, base, collector: startCollecting(page), watch, first: (loads.success ? loads.data.first : find.success ? find.data.first : undefined) ?? [] };
       if (loads.success) return await appLoads(claim, b);
       if (find.success) return await findAndTry(claim, b, find.data.name, find.data.kind);

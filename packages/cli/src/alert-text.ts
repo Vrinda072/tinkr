@@ -2,6 +2,7 @@
 
 import { MAX_ATTEMPTS } from "./guard.js";
 import type { Problem } from "./guard.js";
+import { cmd } from "./how.js";
 
 export type AlertMode = "notify" | "all" | "off";
 
@@ -38,10 +39,10 @@ export function alertText(i: AlertInput): string | null {
     return i.total === 1 ? "1 claim checks out" : `All ${i.total} claims check out`;
   }
   if (i.gaveUp === "same-problems") {
-    return `Tinkr still sees ${n} problem${n === 1 ? "" : "s"}, the same as last time. Run: tinkr report`;
+    return `Tinkr still sees ${n} problem${n === 1 ? "" : "s"}, the same as last time. Run: ${cmd("report")}`;
   }
   if (i.gaveUp) {
-    return `Tinkr still sees ${n} problem${n === 1 ? "" : "s"} after ${MAX_ATTEMPTS} tries. Run: tinkr report`;
+    return `Tinkr still sees ${n} problem${n === 1 ? "" : "s"} after ${MAX_ATTEMPTS} tries. Run: ${cmd("report")}`;
   }
   if (n === 1 && i.problems[0]!.own) {
     const text = `${shorten(i.problems[0]!.quote)}${i.fixing ? " Your AI is fixing it." : ""}`;
@@ -56,5 +57,5 @@ export function alertText(i: AlertInput): string | null {
     return withClue.length < MAX_ALERT ? withClue : text;
   }
   const claims = i.problems.every((p) => p.own) ? `${n} things aren't right.` : `${n} claims aren't true.`;
-  return `${claims}${i.fixing ? ` Your AI is fixing them.` : ""} Run: tinkr report`;
+  return `${claims}${i.fixing ? ` Your AI is fixing them.` : ""} Run: ${cmd("report")}`;
 }

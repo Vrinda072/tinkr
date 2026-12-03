@@ -23,7 +23,7 @@
     "typecheck": "tsc -p packages/verifier && tsc -p packages/claims && tsc -p packages/integrity && tsc -p apps/web && tsc -p apps/bot && tsc -p packages/report && tsc -p packages/cli",
     "tinkr": "node scripts/tinkr.mjs",
     "companion": "node dist/tinkr.mjs companion",
-    "test:scripts": "node --test scripts/",
+    "test:scripts": "node --test scripts/build-site.test.mjs scripts/hook-decision.test.mjs scripts/site.e2e.test.mjs",
     "site": "node scripts/build-site.mjs",
     "gifs": "node scripts/record-gifs.mjs"
   },

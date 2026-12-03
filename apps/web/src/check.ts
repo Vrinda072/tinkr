@@ -117,4 +117,5 @@ export async function runWebCheck(input: WebCheckInput): Promise<WebCheckOutput>
   ].join("\n");
   return { claims: kept, results, handback, summary };
 }
-export { CHROMIUM_MISSING } from "./checkers/grandma.js";
+export { CHROMIUM_MISSING, chromiumInstalled } from "./checkers/grandma.js";
+export { FALLBACK_PORTS, probeUrl, resolveAppUrl } from "./checkers/app-url.js";

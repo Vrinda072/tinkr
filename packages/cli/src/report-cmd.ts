@@ -4,6 +4,7 @@ import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { REPORT_PATH } from "./engine.js";
+import { cmd as hint } from "./how.js";
 
 /** The command that opens `file` on this system. */
 export function openCommand(platform: NodeJS.Platform, file: string): { file: string; args: string[] } {
@@ -14,7 +15,7 @@ export function openCommand(platform: NodeJS.Platform, file: string): { file: st
 
 export function runReport(cwd: string): { ok: boolean; line: string } {
   const file = path.resolve(cwd, REPORT_PATH);
-  if (!existsSync(file)) return { ok: false, line: `No report yet (${REPORT_PATH}). Run: tinkr check` };
+  if (!existsSync(file)) return { ok: false, line: `No report yet (${REPORT_PATH}). Run: ${hint("check")}` };
   const cmd = openCommand(process.platform, file);
   try {
     const child = spawn(cmd.file, cmd.args, { detached: true, stdio: "ignore" });

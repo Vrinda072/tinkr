@@ -24,12 +24,13 @@ export type { Judgement } from "./judge.js";
 export { verify } from "./verify.js";
 export type { VerifyOptions } from "./verify.js";
 
-export { writeResults, readResults } from "./results.js";
+export { writeResults, readResults, toEntries } from "./results.js";
+export { claimKey, entriesToResults, mergeEntries } from "./merge.js";
 export type { ResultEntry, ResultsFile } from "./results.js";
 
 export { buildHandback, MAX_CLUES } from "./handback.js";
 
-export { truthScore } from "./truth-score.js";
+export { coverageText, truthScore, truthScoreText } from "./truth-score.js";
 export type { TruthScore } from "./truth-score.js";
 
 export { tamperSummary } from "./tamper-summary.js";

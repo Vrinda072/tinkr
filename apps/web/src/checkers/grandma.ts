@@ -1,6 +1,7 @@
 // Grandma: a first-time user who tries each feature the agent claimed.
 // Playwright-based FEATURE checker for apps/web (spec Phase 2, R7.1, R8.1).
 
+import { existsSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import type { Browser, Page } from "playwright";
@@ -12,6 +13,7 @@ import type {
   EvidenceItem,
   Observation,
 } from "@tinkr/verifier";
+import { badCheckSentence } from "./bad-step.js";
 import { buildClues } from "./clues.js";
 import { startCollecting } from "./collect.js";
 
@@ -34,12 +36,22 @@ export function safeBaseUrl(url: string): boolean {
 // --- Chromium (R1.6) ---------------------------------------------------------
 // Playwright is loaded only when a browser check runs, so `tinkr --help` never loads it. If the
 // browser was never downloaded, say so in one plain line; the verifier maps the throw to COULDNT_CHECK.
-export const CHROMIUM_MISSING = "Chromium isn't installed. Run: npx playwright install chromium";
+export const CHROMIUM_MISSING = "Chromium isn't installed. Run: npx playwright@1.63 install chromium";
 
 export class ChromiumMissingError extends Error {
   constructor() {
     super(CHROMIUM_MISSING);
     this.name = "ChromiumMissingError";
+  }
+}
+
+/** True when Playwright's Chromium is on this machine. Does not start it. */
+export async function chromiumInstalled(): Promise<boolean> {
+  try {
+    const { chromium } = await import("playwright");
+    return existsSync(chromium.executablePath());
+  } catch {
+    return false;
   }
 }
 
@@ -69,7 +81,7 @@ const StepSchema = z.discriminatedUnion("do", [
   z.object({ do: z.literal("type"), text: z.string() }),
 ]);
 
-const FeatureCheckSchema = z.object({
+export const FeatureCheckSchema = z.object({
   type: z.literal("FEATURE"),
   steps: z.array(StepSchema).min(1),
 });
@@ -97,12 +109,6 @@ export function describe(step: FeatureStep, afterReload: boolean): string {
     case "type":
       return `Type "${step.text}" into the focused field`;
   }
-}
-
-function zodMessage(error: z.ZodError): string {
-  return error.issues
-    .map((i) => (i.path.length ? `${i.path.join(".")}: ${i.message}` : i.message))
-    .join("; ");
 }
 
 const EXPECT_TIMEOUT_MS = 3000;
@@ -148,7 +154,12 @@ export const grandmaChecker: Checker = {
 
     const parsed = FeatureCheckSchema.safeParse(claim.check);
     if (!parsed.success) {
-      throw new Error(`invalid FEATURE check: ${zodMessage(parsed.error)}`);
+      // Said plainly, with no browser: which check, which step, what is wrong. Never a PASS or FAIL.
+      return {
+        claimId: claim.id, ok: true,
+        plainReason: badCheckSentence(claim.id, claim.check, parsed.error.issues),
+        items: [{ kind: "log", text: "A check in tinkr/checks.json couldn't be read, so nothing was tried." }],
+      };
     }
     const steps = parsed.data.steps;
 

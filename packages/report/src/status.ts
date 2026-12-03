@@ -6,7 +6,7 @@
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { Claim, ResultsFile } from "@tinkr/verifier";
-import { mapEntries, type CrewKey, type VerdictKey } from "./map.js";
+import { mapEntries, scoreOf, type CrewKey, type VerdictKey } from "./map.js";
 
 export const STATUS_FILE = "status.json";
 export const REPORT_FILE = ".tinkr/report.html";
@@ -18,7 +18,8 @@ export interface DoneStatus {
   phase: "done";
   at: string;
   fixing: boolean;
-  truth: { true: number; total: number };
+  /** true and total as before; `claims` counts every claim, `line` is the score with its coverage. */
+  truth: { true: number; total: number; claims: number; line: string };
   results: StatusResult[];
   report: string;
 }
@@ -53,7 +54,7 @@ export function buildDoneStatus(files: readonly ResultsFile[], opts: { fixing?: 
     phase: "done",
     at: (opts.now ?? new Date()).toISOString(),
     fixing: opts.fixing === true,
-    truth: { true: mapped.filter((m) => m.verdict === "true").length, total: judged.length },
+    truth: { true: mapped.filter((m) => m.verdict === "true").length, total: judged.length, claims: mapped.length, line: scoreOf(mapped).line },
     // Tinkr's own passing checks count in `truth` but are never listed: they have nothing to say.
     results: mapped.filter((m) => !m.quiet).map((m) => ({ id: m.id, said: m.said, who: m.who, verdict: m.verdict, bubble: m.bubble, voice: m.voice })),
     report: REPORT_FILE,

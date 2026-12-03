@@ -1,7 +1,7 @@
 // The honesty table. Pure: what the claim says x what was observed -> verdict and one plain sentence.
 // PASS only for what was confirmed; anything the claim promises beyond that is COULDNT_CHECK.
 
-import { cantTellReason, classifyClaim, hiddenReason, nothingChangedReason, notFoundReason, notPressedReason, promisedPart } from "./words.js";
+import { cantTellReason, outcomeFor, outcomeMissedReason, classifyClaim, hiddenReason, nothingChangedReason, notFoundReason, notPressedReason, promisedPart } from "./words.js";
 import type { Kind } from "./words.js";
 
 export interface Seen {
@@ -17,6 +17,8 @@ export interface Seen {
   pressed: boolean;
   /** How many pages were searched (for the "couldn't find" sentence). Default 1. */
   pages?: number;
+  /** For a claim that promises a visible result: whether it was seen after pressing. */
+  outcome?: "seen" | "missed";
 }
 
 export interface Settled {
@@ -32,6 +34,11 @@ export function settle(claim: string, name: string, kind: Kind, seen: Seen): Set
   if (promise === "exists") return { verdict: "PASS", reason: "" };
   if (seen.risky || !seen.pressed) return { verdict: "COULDNT_CHECK", reason: notPressedReason(name, kind) };
   if (seen.error) return { verdict: "FAIL", reason: `Pressing the ${name} ${kind} caused an error on the page.` };
+  if (promise === "outcome") {
+    if (seen.outcome === "seen") return { verdict: "PASS", reason: "" };
+    const o = outcomeFor(claim, name);
+    return { verdict: "COULDNT_CHECK", reason: outcomeMissedReason(name, kind, o?.missing ?? "the result") };
+  }
   if (promise === "result") return { verdict: "COULDNT_CHECK", reason: cantTellReason(name, kind, promisedPart(claim, name, kind)) };
   return seen.effect ? { verdict: "PASS", reason: "" } : { verdict: "COULDNT_CHECK", reason: nothingChangedReason(name, kind) };
 }

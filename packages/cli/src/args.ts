@@ -1,6 +1,8 @@
 // A small argument parser: `tinkr <command> [positional...] [--flag value] [--switch]`.
 // Each command accepts only its own options. Anything else comes back as a plain-words `error`.
 
+import { cmd } from "./how.js";
+
 export interface Args {
   command: string | undefined;
   positional: string[];
@@ -19,7 +21,7 @@ interface Opt {
   usage: string;
   /** For a missing value: "a file". */
   needs: string;
-  /** For a missing value: a full example command. */
+  /** For a missing value: an example command without the leading `tinkr` (cmd() adds the form that works). */
   example: string;
 }
 
@@ -29,22 +31,23 @@ interface CommandDef {
   wordHint?: (word: string) => string | undefined;
 }
 
-const tools: Opt = { name: "tools", kind: "value", usage: "--tools <list>", needs: "a list of tools", example: "tinkr init --tools kiro,claude" };
-const local: Opt = { name: "local", kind: "switch", usage: "--local", needs: "", example: "tinkr init --local" };
-const message: Opt = { name: "message", kind: "value", usage: "--message <file>", needs: "a file", example: "tinkr check --message reply.md" };
-const appUrl: Opt = { name: "app-url", kind: "value", usage: "--app-url <url>", needs: "a URL", example: "tinkr check --app-url http://localhost:5173" };
+const tools: Opt = { name: "tools", kind: "value", usage: "--tools <list>", needs: "a list of tools", example: "init --tools kiro,claude" };
+const local: Opt = { name: "local", kind: "switch", usage: "--local", needs: "", example: "init --local" };
+const message: Opt = { name: "message", kind: "value", usage: "--message <file>", needs: "a file", example: "check --message reply.md" };
+const appUrl: Opt = { name: "app-url", kind: "value", usage: "--app-url <url>", needs: "a URL", example: "check --app-url http://localhost:5173" };
 
 const TOOL_WORDS = ["kiro", "claude", "codex", "gemini"];
 
 export const COMMANDS: Record<string, CommandDef> = {
-  init: { options: [tools, local], wordHint: (w) => (TOOL_WORDS.includes(w) ? `To set up one tool, use: tinkr init --tools ${w}` : undefined) },
-  check: { options: [message, appUrl], wordHint: (w) => `To check a saved message, use: tinkr check --message ${w}` },
+  init: { options: [tools, local], wordHint: (w) => (TOOL_WORDS.includes(w) ? `To set up one tool, use: ${cmd(`init --tools ${w}`)}` : undefined) },
+  check: { options: [message, appUrl], wordHint: (w) => `To check a saved message, use: ${cmd(`check --message ${w}`)}` },
   companion: { options: [] },
   report: { options: [] },
   uninstall: { options: [] },
   hook: { options: [], wordHint: () => "hook takes one tool: kiro, claude, codex or gemini." },
   help: { options: [] },
   version: { options: [] },
+  doctor: { options: [] },
 };
 
 /** Words allowed after a command (companion stop, hook <tool>). */
@@ -73,7 +76,7 @@ function listUsage(command: string, options: Opt[]): string {
 }
 
 function unknownOption(command: string | undefined, flag: string, name: string): string {
-  if (command === undefined) return `Unknown option: ${flag}. Run tinkr --help to see the commands and options.`;
+  if (command === undefined) return `Unknown option: ${flag}. Run ${cmd("--help")} to see the commands and options.`;
   const options = COMMANDS[command]!.options;
   const near = closest(name, options);
   return `Unknown option for ${command}: ${flag}.${near ? ` Did you mean ${"--" + near.name}?` : ""} ${listUsage(command, options)}`;
@@ -107,7 +110,7 @@ export function parseArgs(argv: readonly string[]): Args {
 
     const globalName = flag === "-h" || flag === "--help" ? "help" : flag === "-v" || flag === "--version" ? "version" : undefined;
     if (globalName) {
-      if (inline !== undefined) fail(`--${globalName} doesn't take a value: use tinkr --${globalName}.`);
+      if (inline !== undefined) fail(`--${globalName} doesn't take a value: use ${cmd(`--${globalName}`)}.`);
       else { switches.add(globalName); global = true; }
       continue;
     }
@@ -119,14 +122,14 @@ export function parseArgs(argv: readonly string[]): Args {
       continue;
     }
     if (def.kind === "switch") {
-      if (inline !== undefined) fail(`--${def.name} doesn't take a value: use ${def.example}.`);
+      if (inline !== undefined) fail(`--${def.name} doesn't take a value: use ${cmd(def.example)}.`);
       else switches.add(def.name);
       continue;
     }
     let value = inline;
     if (value === undefined && argv[i + 1] !== undefined && !isOption(argv[i + 1]!)) value = argv[++i];
-    if (value === undefined || value === "") fail(`--${def.name} needs ${def.needs}: ${def.example}`);
-    else if (def.name in values) fail(`--${def.name} was given twice. Give it once: ${def.example}`);
+    if (value === undefined || value === "") fail(`--${def.name} needs ${def.needs}: ${cmd(def.example)}`);
+    else if (def.name in values) fail(`--${def.name} was given twice. Give it once: ${cmd(def.example)}`);
     else values[def.name] = value;
   }
 

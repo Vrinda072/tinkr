@@ -31,7 +31,7 @@ function swap(html, from, to) {
 // ---- copy fixes: only where the mockup said more than Tinkr does today ----
 const COPY = [
   ["<p class=\"small\">Run it once in your project's folder. Free and open source. No account.</p>",
-   "<p class=\"small\">Run it once in your project's folder. Free and open source. No account. Browser checks need Chromium once: <code>npx playwright install chromium</code>.</p>"],
+   "<p class=\"small\">Run it once in your project's folder. Free and open source. No account. Browser checks need Chromium once: <code>npx playwright@1.63 install chromium</code>.</p>"],
   ["<span>Cursor</span><span>any coding agent</span>", "<span>Cursor, Lovable and Bolt (paste your AI's last message)</span>"],
   ["Copy one command into your project. Tinkr connects itself to the AI tools you use.",
    "Copy one command into your project. Tinkr adds a hook for each AI tool it finds: Kiro, Claude Code, Codex and Gemini CLI."],

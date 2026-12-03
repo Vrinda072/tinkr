@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { setHow } from "./how.js";
 import { SKILL_MD } from "./embedded.js";
 import { runInit, runUninstall } from "./init.js";
 import { removeDir, tmp } from "./test-helpers.js";
@@ -155,8 +156,14 @@ describe("init: merging", () => {
   });
 
   it("tells the person where the crew will appear and how to see them now", async () => {
-    const lines = await init(["claude"]);
-    expect(lines).toContain("The Tinkr island will appear in the bottom-right corner of your screen the first time your AI finishes. To see it now, run: npx github:Vrinda072/tinkr companion");
+    try {
+      for (const how of [NPX, "node /repo/dist/tinkr.mjs", "npx tinkr"]) {
+        setHow(how);
+        const lines = await init(["claude"]);
+        expect(lines).toContain(`Next: start your app, then run: ${how} check`);
+        expect(lines).toContain(`The Tinkr island will appear in the bottom-right corner of your screen the first time your AI finishes. To see it now, run: ${how} companion`);
+      }
+    } finally { setHow("tinkr"); }
   });
 
   it("replaces an old npx command with the local one, without duplicating", async () => {
