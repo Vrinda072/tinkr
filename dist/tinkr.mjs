@@ -5,25 +5,106 @@ import { homedir } from "node:os";
 import { fileURLToPath as fileURLToPath2 } from "node:url";
 
 // packages/cli/src/args.ts
-var VALUE_FLAGS = /* @__PURE__ */ new Set(["tools", "message", "app-url"]);
+var tools = { name: "tools", kind: "value", usage: "--tools <list>", needs: "a list of tools", example: "tinkr init --tools kiro,claude" };
+var local = { name: "local", kind: "switch", usage: "--local", needs: "", example: "tinkr init --local" };
+var message = { name: "message", kind: "value", usage: "--message <file>", needs: "a file", example: "tinkr check --message reply.md" };
+var appUrl = { name: "app-url", kind: "value", usage: "--app-url <url>", needs: "a URL", example: "tinkr check --app-url http://localhost:5173" };
+var TOOL_WORDS = ["kiro", "claude", "codex", "gemini"];
+var COMMANDS = {
+  init: { options: [tools, local], wordHint: (w2) => TOOL_WORDS.includes(w2) ? `To set up one tool, use: tinkr init --tools ${w2}` : void 0 },
+  check: { options: [message, appUrl], wordHint: (w2) => `To check a saved message, use: tinkr check --message ${w2}` },
+  companion: { options: [] },
+  report: { options: [] },
+  uninstall: { options: [] },
+  hook: { options: [], wordHint: () => "hook takes one tool: kiro, claude, codex or gemini." },
+  help: { options: [] },
+  version: { options: [] }
+};
+var POSITIONAL_OK = { companion: 1, hook: 1, help: 1 };
+function distance(a, b) {
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) {
+      row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    prev = row;
+  }
+  return prev[b.length];
+}
+function closest(name, options) {
+  return options.find((o) => name.length >= 3 && (o.name.startsWith(name) || name.startsWith(o.name))) ?? options.find((o) => distance(name, o.name) <= 2);
+}
+function listUsage(command, options) {
+  if (options.length === 0) return `${command} takes no options.`;
+  return `${command} takes ${options.map((o) => o.usage).join(" and ")}.`;
+}
+function unknownOption(command, flag, name) {
+  if (command === void 0) return `Unknown option: ${flag}. Run tinkr --help to see the commands and options.`;
+  const options = COMMANDS[command].options;
+  const near = closest(name, options);
+  return `Unknown option for ${command}: ${flag}.${near ? ` Did you mean ${"--" + near.name}?` : ""} ${listUsage(command, options)}`;
+}
 function parseArgs(argv) {
-  const rest = [];
+  const words3 = [];
   const values = {};
   const switches = /* @__PURE__ */ new Set();
+  let error;
+  let global = false;
+  const fail = (message2) => {
+    error ??= message2;
+  };
+  const isOption = (a) => a.startsWith("-") && a !== "-";
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === "-h") switches.add("help");
-    else if (a === "-v") switches.add("version");
-    else if (a.startsWith("--")) {
-      const eq = a.indexOf("=");
-      const name = eq >= 0 ? a.slice(2, eq) : a.slice(2);
-      if (VALUE_FLAGS.has(name)) {
-        const value = eq >= 0 ? a.slice(eq + 1) : argv[++i];
-        if (value !== void 0) values[name] = value;
-      } else switches.add(name);
-    } else rest.push(a);
+    if (!isOption(a)) {
+      words3.push(a);
+      continue;
+    }
+    const long = a.startsWith("--");
+    const eq = long ? a.indexOf("=") : -1;
+    const flag = eq >= 0 ? a.slice(0, eq) : a;
+    const name = long ? flag.slice(2) : flag.slice(1);
+    const inline = eq >= 0 ? a.slice(eq + 1) : void 0;
+    const globalName = flag === "-h" || flag === "--help" ? "help" : flag === "-v" || flag === "--version" ? "version" : void 0;
+    if (globalName) {
+      if (inline !== void 0) fail(`--${globalName} doesn't take a value: use tinkr --${globalName}.`);
+      else {
+        switches.add(globalName);
+        global = true;
+      }
+      continue;
+    }
+    const command2 = words3[0];
+    const def = long && command2 !== void 0 ? COMMANDS[command2]?.options.find((o) => o.name === name) : void 0;
+    if (!def) {
+      if (command2 === void 0 || command2 in COMMANDS) fail(unknownOption(command2, flag, name));
+      continue;
+    }
+    if (def.kind === "switch") {
+      if (inline !== void 0) fail(`--${def.name} doesn't take a value: use ${def.example}.`);
+      else switches.add(def.name);
+      continue;
+    }
+    let value = inline;
+    if (value === void 0 && argv[i + 1] !== void 0 && !isOption(argv[i + 1])) value = argv[++i];
+    if (value === void 0 || value === "") fail(`--${def.name} needs ${def.needs}: ${def.example}`);
+    else if (def.name in values) fail(`--${def.name} was given twice. Give it once: ${def.example}`);
+    else values[def.name] = value;
   }
-  return { command: rest[0], positional: rest.slice(1), values, switches };
+  const command = words3[0];
+  const positional = words3.slice(1);
+  if (command !== void 0 && command in COMMANDS) {
+    const allowed = POSITIONAL_OK[command] ?? 0;
+    const stray = positional[allowed];
+    if (stray !== void 0) {
+      const hint = COMMANDS[command].wordHint?.(stray);
+      fail(`Unexpected word for ${command}: ${stray}. ${hint ?? listUsage(command, COMMANDS[command].options)}`);
+    }
+  }
+  const bad = command !== void 0 && !(command in COMMANDS) ? void 0 : error;
+  const helpMistake = bad !== void 0 && /^--(help|version) doesn't/.test(bad);
+  return { command, positional, values, switches, ...bad && (!global || helpMistake) ? { error: bad } : {} };
 }
 
 // packages/claims/src/readers.ts
@@ -960,8 +1041,8 @@ function checkClaim(claim, checkers, ctx) {
       evidence: judged.evidence
     };
   }).catch((error) => {
-    const message = error instanceof Error ? error.message : String(error);
-    return couldntCheck(claim.id, `checker error: ${message}`);
+    const message2 = error instanceof Error ? error.message : String(error);
+    return couldntCheck(claim.id, `checker error: ${message2}`);
   }).then((result) => ({ ...result, checker: checker.kind }));
 }
 function verify(claims, checkers, opts) {
@@ -1454,12 +1535,12 @@ function importMap(vendor, inline) {
 }
 function renderReport(files, opts = {}) {
   const project = opts.project ?? "your project";
-  const appUrl = opts.appUrl ?? "localhost:5173";
+  const appUrl2 = opts.appUrl ?? "localhost:5173";
   const claims = mapEntries(files.flatMap((f) => f.results)).filter((c) => !c.quiet);
-  const data = { fixing: opts.fixing === true, project, appUrl, starIdle: starIdle(claims), sub: subLine(claims), claims, caught: problemsSoFar(opts.history ?? []) };
+  const data = { fixing: opts.fixing === true, project, appUrl: appUrl2, starIdle: starIdle(claims), sub: subLine(claims), claims, caught: problemsSoFar(opts.history ?? []) };
   const fills = {
     __PROJECT__: escapeHtml(project),
-    __APP_URL__: escapeHtml(appUrl),
+    __APP_URL__: escapeHtml(appUrl2),
     __DATA__: safeJson(data),
     __IMPORTMAP__: safeJson(importMap(opts.vendor === true, opts.inline))
   };
@@ -2158,7 +2239,7 @@ var FAILED = (c) => c.ok === false;
 function buildGenericClaims(text, transcript, taken = () => false) {
   const claims = [];
   const covered = [];
-  const tools = [...new Set(transcript.calls.map((c) => c.tool))];
+  const tools2 = [...new Set(transcript.calls.map((c) => c.tool))];
   let n = 0;
   for (const s of sentences(text)) {
     if (!isAssertive(s.clean) || taken(s.clean, s.text)) continue;
@@ -2178,7 +2259,7 @@ function buildGenericClaims(text, transcript, taken = () => false) {
         full: m.full.map(summarize),
         verbOnly: m.verbOnly.map(summarize),
         opaque: [...new Set(m.opaque.map((c) => c.tool))],
-        tools,
+        tools: tools2,
         calls: transcript.calls.length
       };
       claims.push({ id: `bot-action-done-${n}`, app: "bot", plain, check, source: "agent" });
@@ -2427,11 +2508,11 @@ function storeExists(c) {
 }
 var words2 = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 var same2 = (a, b) => words2(a).includes(words2(b)) || words2(b).includes(words2(a));
-async function runBotCheck(library, onClaims, message, options = {}) {
+async function runBotCheck(library, onClaims, message2, options = {}) {
   const reply = await readFile10(REPLY, "utf-8").catch(() => null);
   const log2 = await findBotLog(process.cwd(), options.log);
   const assistantText = options.assistantMessage ?? log2?.transcript.finalMessage ?? reply;
-  const texts = [...new Set([reply, message, assistantText].filter((t) => !!t))];
+  const texts = [...new Set([reply, message2, assistantText].filter((t) => !!t))];
   const { claims: matched, unmatched } = extractClaims(texts.join("\n\n"), "bot", library);
   const said2 = matched.filter((c) => !log2 || storeExists(c));
   const own = new Set(said2.map((c) => c.plain));
@@ -4381,7 +4462,17 @@ function detectTools(deps) {
 }
 
 // packages/cli/src/check.ts
-import { mkdir as mkdir13, writeFile as writeFile10 } from "node:fs/promises";
+import { mkdir as mkdir13, readFile as readFile13, writeFile as writeFile10 } from "node:fs/promises";
+async function messageFileProblem(file) {
+  try {
+    await readFile13(file);
+    return null;
+  } catch (e) {
+    const code = e.code;
+    const why = code === "ENOENT" || code === "ENOTDIR" ? "no such file" : code === "EISDIR" ? "it is a folder, not a file" : code === "EACCES" || code === "EPERM" ? "permission denied" : "it could not be opened";
+    return `Can't read ${file}: ${why}.`;
+  }
+}
 async function runCheck(opts) {
   const config = await loadConfig(opts.cwd);
   let text = null;
@@ -4410,7 +4501,7 @@ async function runCheck(opts) {
 // packages/cli/src/companion.ts
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync as existsSync5 } from "node:fs";
-import { mkdir as mkdir14, readFile as readFile13, rm as rm4, writeFile as writeFile11 } from "node:fs/promises";
+import { mkdir as mkdir14, readFile as readFile14, rm as rm4, writeFile as writeFile11 } from "node:fs/promises";
 import path18 from "node:path";
 import { fileURLToPath } from "node:url";
 var ELECTRON = "electron@33.2.1";
@@ -4462,7 +4553,7 @@ function defaultKill(pid, group) {
 var looksLikeCompanion = (command) => command === null || /electron|npx|npm exec|tinkr/i.test(command);
 async function readPid(cwd) {
   try {
-    const n = Number.parseInt((await readFile13(path18.join(cwd, PID_PATH), "utf-8")).trim(), 10);
+    const n = Number.parseInt((await readFile14(path18.join(cwd, PID_PATH), "utf-8")).trim(), 10);
     return Number.isInteger(n) && n > 1 ? n : null;
   } catch {
     return null;
@@ -4553,7 +4644,7 @@ If Chromium is missing, run: npx playwright install chromium
 
 // packages/cli/src/hook.ts
 import { existsSync as existsSync6, statSync } from "node:fs";
-import { mkdir as mkdir15, readFile as readFile14, writeFile as writeFile12 } from "node:fs/promises";
+import { mkdir as mkdir15, readFile as readFile15, writeFile as writeFile12 } from "node:fs/promises";
 
 // packages/cli/src/adapters.ts
 var isObject3 = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -4595,7 +4686,7 @@ function respond(tool, decision) {
 var ATTEMPTS_PATH = ".tinkr/hook-attempts.json";
 async function readAttempts() {
   try {
-    const j = JSON.parse(await readFile14(ATTEMPTS_PATH, "utf-8"));
+    const j = JSON.parse(await readFile15(ATTEMPTS_PATH, "utf-8"));
     return {
       attempts: Number.isInteger(j.attempts) && j.attempts >= 0 ? j.attempts : 0,
       signature: typeof j.signature === "string" ? j.signature : ""
@@ -4620,10 +4711,10 @@ async function runHook(tool, deps) {
     const input = parseInput(tool, raw);
     const dir = input.cwd !== null && existsSync6(input.cwd) && statSync(input.cwd).isDirectory() ? input.cwd : deps.cwd;
     process.chdir(dir);
-    let message = input.message;
+    let message2 = input.message;
     let source = `the ${AGENT_NAME[tool]} message`;
-    if (message === null && tool === "kiro" && input.sessionId !== null) {
-      message = await (deps.readKiro ?? ((id) => fromKiroSession(id, deps.home)))(input.sessionId);
+    if (message2 === null && tool === "kiro" && input.sessionId !== null) {
+      message2 = await (deps.readKiro ?? ((id) => fromKiroSession(id, deps.home)))(input.sessionId);
       source = `Kiro session ${input.sessionId}`;
     }
     const config = await loadConfig(dir);
@@ -4633,7 +4724,7 @@ async function runHook(tool, deps) {
       } catch {
       }
     }
-    const summary = await (deps.run ?? runChecks)({ config, text: message, source, skipWhenNothing: true, fixing: true });
+    const summary = await (deps.run ?? runChecks)({ config, text: message2, source, skipWhenNothing: true, fixing: true });
     if (!summary) return respond(tool, { kind: "allow" });
     const before = await readAttempts();
     const guard = decide({
@@ -4673,7 +4764,7 @@ ${INSTRUCTIONS}` });
 
 // packages/cli/src/init.ts
 import { existsSync as existsSync7 } from "node:fs";
-import { mkdir as mkdir16, readFile as readFile15, rm as rm5, rmdir, writeFile as writeFile13 } from "node:fs/promises";
+import { mkdir as mkdir16, readFile as readFile16, rm as rm5, rmdir, writeFile as writeFile13 } from "node:fs/promises";
 import path19 from "node:path";
 
 // packages/cli/src/embedded.ts
@@ -4759,7 +4850,7 @@ A \`TESTS\` check runs a command, like \`{ "type": "TESTS", "command": "npm test
 var GITIGNORE_LINE = ".tinkr/";
 async function readText2(file) {
   try {
-    return await readFile15(file, "utf-8");
+    return await readFile16(file, "utf-8");
   } catch {
     return null;
   }
@@ -4809,15 +4900,15 @@ async function runInit(opts) {
 `, "utf-8");
     lines.push(`.gitignore: added ${GITIGNORE_LINE}`);
   }
-  let tools = opts.tools;
+  let tools2 = opts.tools;
   let detectedNote = "";
-  if (!tools || tools.length === 0) {
+  if (!tools2 || tools2.length === 0) {
     const found = detectTools({ cwd, home: opts.home, which, exists: existsSync7 });
-    tools = found.length > 0 ? found : [...TOOL_NAMES];
+    tools2 = found.length > 0 ? found : [...TOOL_NAMES];
     detectedNote = found.length > 0 ? "" : "no AI tool found, so all four are set up";
   }
   if (detectedNote) lines.push(detectedNote);
-  for (const name of TOOL_NAMES.filter((n) => tools.includes(n))) {
+  for (const name of TOOL_NAMES.filter((n) => tools2.includes(n))) {
     const def = TOOL_DEFS[name];
     const label = AGENT_NAME[name];
     const hookPath = path19.join(cwd, def.hookFile);
@@ -4909,14 +5000,18 @@ async function readStdin() {
   await Promise.race([read, new Promise((r) => setTimeout(r, 3e3))]);
   return Buffer.concat(chunks).toString("utf-8");
 }
-function commandPrefix(env, local) {
+function commandPrefix(env, local2) {
   if (env.TINKR_BIN) return env.TINKR_BIN;
-  if (!local) return void 0;
+  if (!local2) return void 0;
   const file = fileURLToPath2(import.meta.url);
   return `node ${/[\s"'$`\\]/.test(file) ? JSON.stringify(file) : file}`;
 }
 async function main(argv) {
   const args = parseArgs(argv);
+  if (args.error) {
+    await write(process.stderr, args.error + "\n");
+    return 1;
+  }
   const out = (lines) => write(process.stdout, lines.join("\n") + "\n");
   if (args.switches.has("version") || args.command === "version") {
     await write(process.stdout, VERSION + "\n");
@@ -4929,7 +5024,7 @@ async function main(argv) {
   const cwd = process.cwd();
   switch (args.command) {
     case "init": {
-      let tools;
+      let tools2;
       if (args.values.tools !== void 0) {
         const asked = args.values.tools.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
         const bad = asked.filter((t) => !isToolName(t));
@@ -4938,17 +5033,23 @@ async function main(argv) {
 `);
           return 1;
         }
-        tools = asked;
+        tools2 = asked;
       }
-      await out(await runInit({ cwd, home: homedir(), tools, commandPrefix: commandPrefix(process.env, args.switches.has("local")) }));
+      await out(await runInit({ cwd, home: homedir(), tools: tools2, commandPrefix: commandPrefix(process.env, args.switches.has("local")) }));
       return 0;
     }
     case "uninstall":
       await out(await runUninstall(cwd));
       return 0;
-    case "check":
+    case "check": {
+      const problem = args.values.message === void 0 ? null : await messageFileProblem(args.values.message);
+      if (problem) {
+        await write(process.stderr, problem + "\n");
+        return 1;
+      }
       await out(await runCheck({ cwd, message: args.values.message, appUrl: args.values["app-url"] }));
       return 0;
+    }
     case "companion":
       if (args.positional[0] === "stop") await out([await stopCompanion(cwd)]);
       else if (args.positional.length > 0) {
