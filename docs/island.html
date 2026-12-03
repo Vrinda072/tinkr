@@ -80,7 +80,7 @@ body.window::before, body.window::after { display: none; }
 .window .app { grid-template-columns: 1fr; height: 100vh; }
 .window .stage { height: 100vh; min-height: 0; }
 .window .report, .window .brand, .window .hint, .window .tools { display: none; }
-.window .nav { right: 10px; bottom: 10px; }
+.window .nav { right: 8%; bottom: 12%; } /* inside the soft edge the website fades */
 .window .navb { width: 28px; height: 28px; }
 .labels { position: absolute; inset: 0; pointer-events: none; }
 .label {
@@ -1234,7 +1234,8 @@ const RAIN = 1300, rainPos = new Float32Array(RAIN * 6);
 function dropAt(i, y) { const a = rand(0, 6.3), r = Math.sqrt(Math.random()) * 60; const x = Math.cos(a) * r, z = Math.sin(a) * r; rainPos.set([x, y, z, x - 0.2, y - 1.4, z - 0.05], i * 6); }
 for (let i = 0; i < RAIN; i++) dropAt(i, rand(-20, 50));
 const rainGeo = new THREE.BufferGeometry(); rainGeo.setAttribute("position", new THREE.BufferAttribute(rainPos, 3));
-scene.add(new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: "#8f9ad6", transparent: true, opacity: 0.22 })));
+const rainLines = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: "#8f9ad6", transparent: true, opacity: 0.22 }));
+scene.add(rainLines);
 
 function points(n, color, size, spread) {
   const pos = new Float32Array(n * 3);
@@ -1706,7 +1707,7 @@ function frame() {
   /* lightning */
   let f = 0;
   if (!reduce) {
-    if (t > nextBolt && !bolt) { bolt = t; nextBolt = t + 7 + Math.random() * 9; makeBolt(); thunder(); }
+    if (t > nextBolt && !bolt) { bolt = t; nextBolt = t + 7 + Math.random() * 9; makeBolt(); thunder(); tellPage({ type: "tinkr-bolt" }); }
     if (bolt !== null) {
       const k = t - bolt;
       f = k < 0.08 ? 1 : k < 0.16 ? 0.15 : k < 0.26 ? 0.8 : k < 0.6 ? Math.max(0, 0.5 - (k - 0.26) * 1.5) : 0;
@@ -1764,6 +1765,9 @@ requestAnimationFrame(frame);
 
 /* ======================================================= window mode: a live view other pages can drive */
 const WINDOW_MODE = new URLSearchParams(location.search).has("window");
+/* In window mode the page around the island owns the weather: its rain and lightning cover the whole screen, so the island's own square of rain and flash is switched off. */
+function tellPage(m) { if (WINDOW_MODE && parent !== window) parent.postMessage(m, location.origin === "null" ? "*" : location.origin); }
+if (WINDOW_MODE && parent !== window) { rainLines.visible = false; flashEl.style.display = "none"; }
 function setProblem(id, on) {
   const c = chars[id]; if (!c) return;
   c.problem = !!on;

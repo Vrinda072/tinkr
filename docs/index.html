@@ -58,6 +58,10 @@ body::after {
     radial-gradient(1.2px 1.2px at 211px 79px, #e8ddff 50%, transparent 52%);
   background-size: 240px 220px;
 }
+/* the weather: rain over the whole page, and lightning that lights up the whole screen */
+#sky { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+#flash { position: fixed; inset: 0; z-index: 40; pointer-events: none; background: #d6deff; opacity: 0; mix-blend-mode: screen; }
+@media (prefers-reduced-motion: reduce) { #sky, #flash { display: none; } }
 :focus-visible { outline: 3px solid var(--candle); outline-offset: 3px; }
 a { color: var(--candle); text-underline-offset: 4px; }
 .wrap { max-width: 1120px; margin: 0 auto; padding: 0 28px; }
@@ -83,7 +87,12 @@ a { color: var(--candle); text-underline-offset: 4px; }
 .works { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 22px; font-size: 14px; color: var(--ink-3); }
 .works strong { color: var(--ink-2); font-weight: 600; }
 .island { position: relative; height: min(78vh, 760px); min-height: 520px; margin-right: -28px; overflow: hidden; }
-.island iframe { width: 100%; height: 100%; border: 0; display: block; background: transparent; }
+.island iframe { width: 100%; height: 100%; border: 0; display: block; background: transparent;
+  /* soften the frame's edges so clouds and fog drift off instead of stopping at a straight line */
+  -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 90%, transparent), linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(transparent, #000 12%, #000 90%, transparent), linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+  mask-composite: intersect; }
 .island .cap { position: absolute; left: 12px; right: 12px; bottom: 2px; margin: 0; font-size: 13px; color: var(--ink-3); pointer-events: none; text-align: center; }
 .play { position: absolute; left: 50%; transform: translateX(-50%); bottom: 30px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; width: max-content; max-width: 100%; }
 .play button { border: 0; padding: 10px 16px; border-radius: 999px; background: #241a46e6; color: var(--ink); font: 600 14px var(--body); cursor: pointer; box-shadow: inset 0 0 0 1px #4a3a80; transition: transform .15s, background .15s; }
@@ -203,6 +212,8 @@ footer { padding: 26px 0 40px; color: var(--ink-3); font-size: 14px; display: fl
 </style>
 </head>
 <body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<div id="flash" aria-hidden="true"></div>
 <div class="wrap">
   <header class="top">
     <b>Tinkr</b>
@@ -406,6 +417,52 @@ const PLAYS = {
   roof() { clearLater(); tell({ type: "greet", who: "grandma", text: "Come in! The kettle's on." }); },
   fix() { clearLater(); tell({ type: "reset" }); later(700, () => tell({ type: "celebrate" })); showAlert("All 3 claims check out.", true); },
 };
+/* weather across the whole page */
+(() => {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const sky = document.getElementById("sky"), flash = document.getElementById("flash"), g = sky.getContext("2d");
+  let W = 0, H = 0, drops = [], bolt = null, boltAt = -1, last = performance.now();
+  function size() {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    W = innerWidth; H = innerHeight; sky.width = W * dpr; sky.height = H * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const n = Math.round(Math.min(260, W * H / 5200));
+    while (drops.length < n) drops.push(newDrop(true));
+    drops.length = n;
+  }
+  function newDrop(anywhere) { const z = 0.4 + Math.random() * 0.6; return { x: Math.random() * (W + 200) - 100, y: anywhere ? Math.random() * H : -20 - Math.random() * 60, z }; }
+  function makeBolt() {
+    const pts = []; let x = W * (0.1 + Math.random() * 0.8), y = -10; const end = H * (0.35 + Math.random() * 0.3);
+    while (y < end) { pts.push([x, y]); x += (Math.random() - 0.5) * 70; y += 22 + Math.random() * 34; }
+    pts.push([x, y]); return pts;
+  }
+  function strike() { bolt = makeBolt(); boltAt = performance.now(); }
+  addEventListener("message", (e) => { if (e.source === isle.contentWindow && e.data && e.data.type === "tinkr-bolt") strike(); });
+  addEventListener("resize", size); size();
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    g.clearRect(0, 0, W, H);
+    g.lineCap = "round";
+    for (const d of drops) {
+      d.y += dt * 900 * d.z; d.x -= dt * 120 * d.z;
+      if (d.y > H + 20 || d.x < -40) Object.assign(d, newDrop(false));
+      g.strokeStyle = `rgba(160, 172, 230, ${0.12 + d.z * 0.18})`; g.lineWidth = d.z;
+      g.beginPath(); g.moveTo(d.x, d.y); g.lineTo(d.x + 3 * d.z, d.y - 22 * d.z); g.stroke();
+    }
+    let f = 0;
+    if (bolt) {
+      const k = (now - boltAt) / 1000;
+      f = k < 0.08 ? 1 : k < 0.16 ? 0.15 : k < 0.26 ? 0.8 : k < 0.6 ? Math.max(0, 0.5 - (k - 0.26) * 1.5) : 0;
+      if (k < 0.3) {
+        g.strokeStyle = `rgba(238, 241, 255, ${f})`; g.lineWidth = 2.2; g.shadowColor = "#b9c4ff"; g.shadowBlur = 18;
+        g.beginPath(); bolt.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); g.shadowBlur = 0;
+      }
+      if (k > 0.7) bolt = null;
+    }
+    flash.style.opacity = (f * 0.16).toFixed(3);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
 document.querySelectorAll("[data-play]").forEach((b) => b.addEventListener("click", () => PLAYS[b.dataset.play]()));
 </script>
 </body>
