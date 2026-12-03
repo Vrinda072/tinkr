@@ -318,3 +318,9 @@ Record outside help here for the submission write-up.
   from the real island by `npm run gifs` (docs/media/island.gif, companion.gif, report.png). Kiro
   also fixed a real bug: the report showed "undefined" under its title. Claude Code added the run 28
   test-deletion catch to KIRO.md, checked both files are plain ASCII, and reran tests and typecheck.
+- Dec 3, Claude Code (design mockups, at the builder's request): the website's weather is no longer
+  boxed in by the island's frame. design/mockups/website.html draws rain over the whole page and a
+  lightning bolt plus a full-screen flash whenever the island strikes (the island posts
+  "tinkr-bolt" to the page in window mode and turns off its own square of rain and flash); the
+  frame's edges fade out, and the island's zoom buttons moved inside that fade. Off for reduced
+  motion. Rebuilt docs/ with `npm run site`; site tests and browser tests pass.
