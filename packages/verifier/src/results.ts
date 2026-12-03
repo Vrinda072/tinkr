@@ -40,16 +40,10 @@ function stepCountOf(check: unknown): { stepCount?: number } {
   return Array.isArray(steps) ? { stepCount: steps.length } : {};
 }
 
-export async function writeResults(
-  results: Result[],
-  claims: Claim[],
-  path: string,
-  now?: Date,
-): Promise<void> {
+/** Results plus the claim text, app and source of each: what results.json holds and what reports read. */
+export function toEntries(results: readonly Result[], claims: readonly Claim[]): ResultEntry[] {
   const claimMap = new Map<string, Claim>(claims.map((c) => [c.id, c]));
-  const generatedAt = (now ?? new Date()).toISOString();
-
-  const enriched: ResultEntry[] = results.map((r) => {
+  return results.map((r) => {
     const claim = claimMap.get(r.claimId);
     return {
       claimId: r.claimId,
@@ -64,6 +58,16 @@ export async function writeResults(
       ...stepCountOf(claim?.check),
     };
   });
+}
+
+export async function writeResults(
+  results: Result[],
+  claims: Claim[],
+  path: string,
+  now?: Date,
+): Promise<void> {
+  const generatedAt = (now ?? new Date()).toISOString();
+  const enriched = toEntries(results, claims);
 
   const file = {
     schema: "tinkr-results/1" as const,

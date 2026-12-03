@@ -40,6 +40,8 @@ export function builtinWords(verdict: "PASS" | "FAIL" | "MISLEADING" | "COULDNT_
     return { voice: `I found ${q(name)} and pressed it, but the page raised an error.`, bubble: "It raised an error when pressed." };
   }
   if (verdict === "PASS") {
+    const saw = texts.find((t) => /^Saw (?!something change)/.test(t));
+    if (saw) return { voice: `I found ${q(name)}, pressed it, and ${saw.charAt(0).toLowerCase()}${saw.slice(1)}.`, bubble: `Found ${q(name)}; ${saw.charAt(0).toLowerCase()}${saw.slice(1)}.` };
     return texts.includes("Saw something change")
       ? { voice: `I found ${q(name)}, pressed it, and something changed.`, bubble: `Found ${q(name)}; it works.` }
       : { voice: `I found ${q(name)} on your app.`, bubble: `Found ${q(name)}.` };

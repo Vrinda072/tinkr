@@ -34,20 +34,37 @@ After that it runs by itself. Every time your AI finishes a turn, Tinkr checks w
 Browser checks need Chromium once. If it is missing, Tinkr says so in one line, reports "Couldn't check" and shows this command:
 
 ```
-npx playwright install chromium
+npx playwright@1.63 install chromium
 ```
 
-Commands:
+Check your setup at any time. It says in plain lines whether your app answers, Chromium is installed, each AI tool's hook points at a Tinkr that runs, and Node is new enough, and it exits 1 if something is wrong:
 
 ```
-tinkr companion     start the tiny island in the corner of your screen (tinkr companion stop to end it)
-tinkr check         check once now (add --message reply.md to check a saved AI message)
-tinkr report        open the last report in your browser
-tinkr uninstall     remove the hooks and skill files (keeps tinkr/ and .tinkr/)
-tinkr --help
+npx --yes github:Vrinda072/tinkr doctor
 ```
 
-`tinkr companion` starts a small Electron window through `npx electron@33.2.1`, which is downloaded the first time.
+Commands (every one starts with `npx --yes github:Vrinda072/tinkr`, which needs no install):
+
+```
+npx --yes github:Vrinda072/tinkr init                       set Tinkr up in this project
+npx --yes github:Vrinda072/tinkr check                      check once now (add --message reply.md to check a saved AI message)
+npx --yes github:Vrinda072/tinkr report                     open the last report in your browser
+npx --yes github:Vrinda072/tinkr doctor                     say whether Tinkr is ready here
+npx --yes github:Vrinda072/tinkr companion                  start the tiny island in the corner of your screen (companion stop to end it)
+npx --yes github:Vrinda072/tinkr uninstall                  remove the hooks and skill files (keeps tinkr/ and .tinkr/)
+npx --yes github:Vrinda072/tinkr --help
+```
+
+`init` does not put a bare `tinkr` command on your PATH. If you want the short form, install Tinkr in the project once, then run `npx tinkr <command>`:
+
+```
+npm install --save-dev github:Vrinda072/tinkr
+npx tinkr check
+```
+
+Wherever Tinkr prints a command for you to run, it prints the form that works for how you started it.
+
+The companion command starts a small Electron window through `npx electron@33.2.1`, which is downloaded the first time.
 
 Using Cursor, Lovable or Bolt? They have no hook Tinkr can use, so paste your AI's last message into a file and run `npx --yes github:Vrinda072/tinkr check --message that-file.md`.
 
@@ -59,7 +76,7 @@ Using Cursor, Lovable or Bolt? They have no hook Tinkr can use, so paste your AI
 
 **The alert.** A desktop alert for each false or misleading claim, for example: `Your AI said "New tasks now survive a refresh." It doesn't. Your AI is fixing it.` Set `"alerts": "off"` in `tinkr/config.json` to turn alerts off, or `"all"` to also hear when all is well.
 
-**The report.** `tinkr report` opens a page with the same island. Claims that are false or misleading are tombstones with the proof. True claims are wooden signposts. Claims Tinkr couldn't check sit in fog. It also lists every problem caught so far and the turn it was fixed.
+**The report.** `npx --yes github:Vrinda072/tinkr report` opens a page with the same island. Claims that are false or misleading are tombstones with the proof. True claims are wooden signposts. Claims Tinkr couldn't check sit in fog. It also lists every problem caught so far and the turn it was fixed.
 
 ![The Tinkr report: a tombstone marked Misleading for "All tests pass" and a wooden signpost marked True for the keyboard claim, beside the island.](docs/media/report.png)
 
@@ -75,7 +92,7 @@ With no setup, on any web project:
 - **Find it and try it.** If your AI mentions a button, link, page or toggle, Tinkr finds it on the live app and presses it. It never presses risky things such as delete, pay, send or log out.
 - **Pages your AI changed still load.** Quiet unless a changed page is really broken.
 - **Tests.** When your AI says "all tests pass", Tinkr finds your test command (npm, pytest, go or cargo), runs it, and also looks at whether tests were skipped, weakened or deleted in this turn.
-- **AI assistants.** If you have an assistant that takes actions (see Skeleton Crew below), Tinkr compares "I sent the email" with the assistant's own log of tool calls.
+- **AI assistants.** If you have an assistant that takes actions (see Skeleton Crew below), Tinkr compares "I sent the email" with the assistant's own log of tool calls and their results. It does not read back the real calendar or store.
 
 Anything your AI claims that has no matching check is reported as "Couldn't check", with the sentence quoted exactly.
 
@@ -107,7 +124,8 @@ Checks that pass are saved in `.tinkr/` and run again on later turns, so a featu
 
 ## Why you can trust it
 
-- **True only for what Tinkr observed.** If Tinkr didn't actually do the thing, the answer is "Couldn't check", never True.
+- **True only for what Tinkr observed.** If Tinkr didn't actually do the thing, the answer is "Couldn't check", never True. "The Save button shows a confirmation" is True only if Tinkr pressed the button and saw a confirmation; if the button did nothing, it says what it pressed and what it did not see.
+- **One answer per sentence.** If both the web check and the assistant check look at the same sentence, you get one result: a definite answer beats "Couldn't check", and the worse answer wins. The truth score always says how many claims were checked, for example "50% (3 of 5 claims checked: 1 true, 2 false; 2 couldn't check)".
 - **Misleading for bent tests.** If the tests pass only because a test was skipped, an assertion was weakened, or a test file was deleted, Tinkr says Misleading and tells your AI to restore the tests.
 - **Every False has proof.** A False or Misleading result always carries evidence: the failing step, a screenshot, or the diff.
 - **No AI judging AI.** Tinkr reads your AI's own words with plain rules (no language model, no network) and matches each sentence to a check. Plain code gives the verdict.
@@ -139,6 +157,8 @@ A new kind of check is a new checker in an app. The verifier never changes for i
 
 - **apps/web, for coding agents.** Your AI says "New tasks now survive a refresh." Tinkr opens the app, adds a task, reloads, and finds the task is gone. Result: False, with a screenshot and what it noticed in the browser.
 - **apps/bot, for AI assistants.** Your assistant says "I moved your reminder to Friday." Tinkr reads the assistant's log of what it did and finds it saved Thursday. Result: False, with the asked value next to the saved value. It reads OpenAI, Anthropic or plain JSONL logs found in `logs/`, `.logs/`, `transcripts/` or `.tinkr/bot-state/`, or at the path set as `"bot": { "log": "chats/*.jsonl" }` in `tinkr/config.json`. With no log it stays quiet.
+
+  Be clear about what this checks: it compares what the assistant said with its own recorded tool calls and their results. It does not read back the real calendar, inbox or database, so a tool that reports success while saving the wrong thing is outside what it can see.
 
 ## Repo map
 

@@ -16,7 +16,7 @@ const refresh = entry({
 const keyboard = entry({ checker: "grandma", evidence: [step(0, "Open /"), step(1, 'Press Tab until "New task" is focused'), step(2, 'Type "Call mum" into the focused field'), step(3, "Press Enter")] });
 const tests = (verdict: ResultEntry["verdict"], text: string, extra: EvidenceItem[] = []) =>
   entry({ verdict, checker: "inspector", evidence: [step(0, text, verdict === "FAIL" ? "failed" : "ok"), ...extra] });
-const bot = entry({ app: "bot", verdict: "FAIL", checker: "bot-state", evidence: [{ kind: "value", label: "reminder day", expected: "Friday", actual: "Wednesday" }] });
+const bot = entry({ app: "bot", plain: "I moved your reminder to Friday.", verdict: "FAIL", checker: "bot-state", evidence: [{ kind: "value", label: "reminder day", expected: "Friday", actual: "Wednesday" }] });
 
 describe("whoFor", () => {
   const cases: [string, ResultEntry, string][] = [

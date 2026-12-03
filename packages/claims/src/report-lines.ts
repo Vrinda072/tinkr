@@ -1,15 +1,13 @@
 // Plain-text output shared by both runners: the truth score line, one line per claim,
 // and the couldn't-check note for the handback.
 
+import { truthScoreText } from "@tinkr/verifier";
 import type { Claim, Result, TruthScore } from "@tinkr/verifier";
 
 const WORD = { PASS: "PASS", FAIL: "FAIL", MISLEADING: "MISLEADING", COULDNT_CHECK: "COULDNT_CHECK" } as const;
 
 export function truthScoreLine(t: TruthScore): string {
-  // The misleading count only shows up when there is one, so older output stays the same.
-  const misleading = t.misleading > 0 ? `, ${t.misleading} misleading` : "";
-  const counts = `${t.pass} true, ${t.fail} false${misleading}, ${t.couldntCheck} couldn't check`;
-  return t.score === null ? `Truth score: nothing checked (${counts})` : `Truth score: ${t.score}% (${counts})`;
+  return truthScoreText(t);
 }
 
 /** `verdict  "exact quote"`, plus the reason on the next line for anything that is not a PASS

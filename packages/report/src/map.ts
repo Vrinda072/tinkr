@@ -1,7 +1,8 @@
 // Maps verifier results to the claims the island report draws. Pure: same entries, same claims.
 // Every sentence is built from evidence the checkers recorded; nothing is guessed.
 
-import { tamperSummary } from "@tinkr/verifier";
+import { mergeEntries, tamperSummary, truthScore, truthScoreText } from "@tinkr/verifier";
+import type { TruthScore } from "@tinkr/verifier";
 import type { EvidenceItem, ResultEntry } from "@tinkr/verifier";
 import { builtinWords } from "./map-builtin.js";
 import { botWords } from "./map-bot.js";
@@ -206,7 +207,16 @@ export function mapEntry(e: ResultEntry): ReportClaim {
   };
 }
 
-export const mapEntries = (entries: readonly ResultEntry[]): ReportClaim[] => entries.map(mapEntry);
+/** One claim per sentence: the same sentence checked by both apps is merged first (see mergeEntries). */
+export const mapEntries = (entries: readonly ResultEntry[]): ReportClaim[] => mergeEntries(entries).map(mapEntry);
+
+const BACK: Record<VerdictKey, ResultEntry["verdict"]> = { false: "FAIL", misleading: "MISLEADING", true: "PASS", cc: "COULDNT_CHECK" };
+
+/** The truth score of these claims, and the one line that says it with its coverage. */
+export function scoreOf(claims: readonly ReportClaim[]): { score: TruthScore; line: string } {
+  const score = truthScore(claims.map((c) => ({ verdict: BACK[c.verdict] })));
+  return { score, line: truthScoreText(score) };
+}
 
 /** The star's idle line, from the real counts. */
 export function starIdle(claims: readonly ReportClaim[]): string {

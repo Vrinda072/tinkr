@@ -47,9 +47,10 @@ describe("grandma observe safety", () => {
 
   it("throws for an invalid FEATURE check body", async () => {
     process.env.TINKR_WEB_URL = "http://localhost:5173";
-    await expect(grandmaChecker.observe(webClaim({ type: "FEATURE" }), ctx)).rejects.toThrow(
-      "invalid FEATURE check",
-    );
+    const o = await grandmaChecker.observe(webClaim({ type: "FEATURE" }), ctx);
+    expect(o.ok).toBe(true);
+    expect(o.plainReason).toBe('tinkr/checks.json, check "1": it needs a "steps" list with at least one step.');
+    expect(o.items.length).toBeGreaterThan(0);
   });
 });
 
@@ -90,7 +91,8 @@ describe("keyboard steps", () => {
   it("rejects a press step without a key and an unknown step", async () => {
     process.env.TINKR_WEB_URL = "http://localhost:5173";
     for (const step of [{ do: "press" }, { do: "type" }, { do: "hover", target: "x" }]) {
-      await expect(grandmaChecker.observe(webClaim({ type: "FEATURE", steps: [step] }), ctx)).rejects.toThrow("invalid FEATURE check");
+      const o = await grandmaChecker.observe(webClaim({ type: "FEATURE", steps: [step] }), ctx);
+      expect(o.plainReason).toMatch(/^tinkr\/checks\.json, check "1", step 1: /);
     }
     delete process.env.TINKR_WEB_URL;
   });

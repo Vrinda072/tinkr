@@ -52,3 +52,34 @@ describe("the honesty table: claim wording x observation -> verdict", () => {
     }
   });
 });
+
+describe("outcome claims: PASS only when the promised result was seen", () => {
+  const CLAIM = "The Save profile button shows a confirmation.";
+    const table: [string, string, Seen, "PASS" | "FAIL" | "COULDNT_CHECK", RegExp | null][] = [
+    ["pressed, nothing seen", CLAIM, pressed({ outcome: "missed" }), "COULDNT_CHECK", /^I found the Save profile button and pressed it, but I didn't see a confirmation\. Tinkr can't confirm this part; add a check in tinkr\/checks\.json if it matters\.$/],
+    ["pressed, something else changed", CLAIM, pressed({ outcome: "missed", effect: true }), "COULDNT_CHECK", /didn't see a confirmation/],
+    ["pressed, no outcome info", CLAIM, pressed({ effect: true }), "COULDNT_CHECK", /didn't see a confirmation/],
+    ["pressed, confirmation seen", CLAIM, pressed({ outcome: "seen", effect: true }), "PASS", null],
+    ["not pressed (risky)", CLAIM, { ...base, risky: true, outcome: "seen" }, "COULDNT_CHECK", /didn't press it/],
+    ["not pressed at all", CLAIM, { ...base, outcome: "seen" }, "COULDNT_CHECK", /didn't press it/],
+    ["pressed, error", CLAIM, pressed({ error: true, outcome: "seen" }), "FAIL", /caused an error/],
+    ["not found", CLAIM, { ...base, found: "none" }, "FAIL", /couldn't find/],
+    ["exists stays PASS", "I added a Save profile button.", base, "PASS", null],
+    ["quoted text missed", 'The Save profile button shows "Profile saved".', pressed({ outcome: "missed" }), "COULDNT_CHECK", /didn't see \u201cProfile saved\u201d appear/],
+    ["goes to, missed", "The Save profile button redirects to the dashboard.", pressed({ outcome: "missed" }), "COULDNT_CHECK", /didn't see the page change/],
+    ["extra promise is never PASS", "I added a Save profile button that lets you edit your name.", pressed(), "COULDNT_CHECK", /can't tell/],
+    ["extra promise, condition", "I added a Save profile button when the name is empty.", pressed(), "COULDNT_CHECK", /can't tell/],
+  ];
+  it.each(table)("%s", (_label, claim, seen, verdict, reason) => {
+    const out = settle(claim, "Save profile", "button", seen);
+    expect(out.verdict).toBe(verdict);
+    if (reason) expect(out.reason).toMatch(reason);
+  });
+
+  it("never PASSes an outcome claim unless it was pressed, safe, error-free and the result was seen", () => {
+    for (const found of ["none", "hidden", "found"] as const) for (const risky of [true, false]) for (const error of [true, false]) for (const p of [true, false]) for (const outcome of [undefined, "seen", "missed"] as const) {
+      const out = settle(CLAIM, "Save profile", "button", { found, risky, effect: true, error, pressed: p, outcome });
+      if (out.verdict === "PASS") expect({ found, risky, error, p, outcome }).toEqual({ found: "found", risky: false, error: false, p: true, outcome: "seen" });
+    }
+  });
+});

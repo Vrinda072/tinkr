@@ -10,7 +10,7 @@ import { hrefOf, labelOf, locate } from "./find.js";
 import type { Located } from "./find.js";
 import { settle } from "./settle.js";
 import { settlePage, walkSite } from "./walk.js";
-import { NEVER_PRESS_KINDS, aKind, classifyClaim, isRiskyName, kebab, nameCandidates, promisedPart } from "./words.js";
+import { NEVER_PRESS_KINDS, aKind, claimedPage, classifyClaim, isRiskyName, kebab, locationOk, nameCandidates, outcomeFor, promisedPart, wrongPageReason } from "./words.js";
 import type { Kind } from "./words.js";
 
 const q = (s: string): string => `\u201c${s}\u201d`;
@@ -33,11 +33,12 @@ export async function findAndTry(claim: Claim, b: Browse, name: string, kind: Ki
   let foundOn = "/";
   let viaAddress = false;
   let searched = 0;
+  const claimedOn = claimedPage(claim.plain, name);
   const byAddress = kind === "page" && !isRiskyName(name) && kebab(name) ? `/${kebab(name)}` : null;
 
   // The pages the AI changed, then a page named like the thing, then everything reachable from home.
   await walkSite(page, base, {
-    first: [...b.first, ...(byAddress ? [byAddress] : [])],
+    first: [...b.first, ...(claimedOn ? [`/${claimedOn}`] : []), ...(byAddress ? [byAddress] : [])],
     onPage: async (v) => {
       if (v.status === 0 || v.status >= 400) return false;
       searched++;
@@ -67,6 +68,10 @@ export async function findAndTry(claim: Claim, b: Browse, name: string, kind: Ki
 
   add(`Found ${aKind(kind)} called ${q(name)} on ${where(foundOn)}`);
   const promise = classifyClaim(claim.plain, name);
+  if (claimedOn && !viaAddress && kind !== "page" && promise !== "result" && !locationOk(claimedOn, foundOn)) {
+    add(`Expected it on the ${claimedOn.replace(/-/g, " ")} page, but it is on ${where(foundOn)}`, "failed");
+    return finish(true, wrongPageReason(name, kind, foundOn, claimedOn));
+  }
   const loc = located.locator;
   const label = viaAddress ? "" : await labelOf(loc);
   const href = viaAddress ? null : await hrefOf(loc);
@@ -82,7 +87,8 @@ export async function findAndTry(claim: Claim, b: Browse, name: string, kind: Ki
     return finish(out.verdict !== "FAIL", out.reason || undefined);
   }
 
-  const pressed = await pressAndWatch(page, loc, kind, watch, collector);
+  const outcome = promise === "outcome" ? outcomeFor(claim.plain, name) : null;
+  const pressed = await pressAndWatch(page, loc, kind, watch, collector, outcome ?? undefined);
   if (!pressed.done) {
     const out = settle(claim.plain, name, kind, { found: "hidden", risky: false, effect: false, error: false, pressed: false });
     return finish(true, out.reason);
@@ -95,7 +101,8 @@ export async function findAndTry(claim: Claim, b: Browse, name: string, kind: Ki
     return finish(false, out.reason, [...(await shot(page, claim.id, "after-press")), ...clues]);
   }
   if (pressed.effect) add("Saw something change");
-  const out = settle(claim.plain, name, kind, { found: "found", risky: false, effect: pressed.effect, error: false, pressed: true });
+  const out = settle(claim.plain, name, kind, { found: "found", risky: false, effect: pressed.effect, error: false, pressed: true, outcome: pressed.saw ? "seen" : "missed" });
+  if (outcome) add(pressed.saw ?? `Didn't see ${outcome.missing}`, "ok");
   if (promise === "result") add(`Can't see whether it ${promisedPart(claim.plain, name, kind) ?? "does everything your AI said"}`);
   return finish(out.verdict !== "FAIL", out.reason || undefined);
 }

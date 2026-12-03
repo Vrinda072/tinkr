@@ -18,7 +18,7 @@
     "id": "app-loads",
     "_comment": "Built in: opens your app and checks it answers, shows text and raises no page error.",
     "says": [
-      "^(?:(?:done|ok|okay|all set|all done)[!,.]?\\s+)?(?:(?:the|your|this)\\s+)?(?:app|application|site|website|page|project|everything|it|that)\\s+(?:is\\s+|now\\s+|is now\\s+)?(?:working|running|loading|loads?|runs?|works?|starts?|opens?|renders?|up(?:\\s+and running)?|live)\\b(?!\\s+(?:with|when|on|in|for|without|if|after|before)\\b)",
+      "^(?:(?:done|ok|okay|all set|all done)[!,.]?\\s+)?(?:(?:the|your|this)\\s+)?(?:app|application|site|website|page|project|everything|it|that)\\s+(?:is\\s+|now\\s+|is now\\s+)?(?:working|running|loading|loads?|runs?|works?|starts?|opens?|renders?|up(?:\\s+and running)?|live)\\b(?!\\s+(?:with|when|on|in|for|without|if|after|before|faster|quicker|quickly|fast|instantly|slowly|better|more|less|much|twice)\\b)",
       "^(?:it(?:'s| is)|everything(?:'s| is))\\s+(?:now\\s+)?(?:working|running|loading|fine|good)\\b",
       "\\bfix(?:ed|es)\\s+(?:the\\s+|that\\s+|this\\s+|a\\s+|an\\s+|your\\s+)?(?:(?:app|page|site)\\s+)?(?:crash(?:es|ing)?|blank (?:page|screen)|white (?:page|screen)|black (?:page|screen)|empty page|error(?: page)?s?|startup (?:error|crash))\\b",
       "\\b(?:no more|no|zero)\\s+(?:console |page |runtime |js |javascript )?errors?\\b",

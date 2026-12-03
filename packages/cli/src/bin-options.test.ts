@@ -17,7 +17,8 @@ beforeAll(() => {
 });
 afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
-const run = (...argv: string[]) => spawnSync(process.execPath, [bundle, ...argv], { encoding: "utf-8", cwd: dir, input: "" });
+// TINKR_BIN fixes the form the hints use, so these lines do not depend on where the repo is checked out.
+const run = (...argv: string[]) => spawnSync(process.execPath, [bundle, ...argv], { encoding: "utf-8", cwd: dir, input: "", env: { ...process.env, TINKR_BIN: "tinkr" } });
 
 describe("tinkr with wrong options", () => {
   const table: [string[], string][] = [
@@ -68,5 +69,32 @@ describe("messageFileProblem", () => {
     expect(await messageFileProblem(path.join(dir, "reply.md"))).toBeNull();
     expect(await messageFileProblem("missing.md")).toBe("Can't read missing.md: no such file.");
     expect(await messageFileProblem(dir)).toBe(`Can't read ${dir}: it is a folder, not a file.`);
+  });
+});
+
+describe("hints use the form that works for how Tinkr was run", () => {
+  const bare = (env: NodeJS.ProcessEnv, ...argv: string[]) =>
+    spawnSync(process.execPath, [bundle, ...argv], { encoding: "utf-8", cwd: dir, input: "", env: { ...process.env, TINKR_BIN: undefined, ...env } });
+  const clean = (env: NodeJS.ProcessEnv) => { const e = { ...process.env, ...env }; if (env.TINKR_BIN === undefined) delete e.TINKR_BIN; return e; };
+
+  it("run from a checkout: node <path>", () => {
+    const r = spawnSync(process.execPath, [bundle, "report"], { encoding: "utf-8", cwd: dir, env: clean({}) });
+    expect(r.status).toBe(1);
+    expect(r.stderr).toBe(`No report yet (.tinkr/report.html). Run: node ${bundle} check\n`);
+  });
+  it("TINKR_BIN is used as given", () => {
+    const r = bare({ TINKR_BIN: "npx --yes github:Vrinda072/tinkr" }, "report");
+    expect(r.stderr).toBe("No report yet (.tinkr/report.html). Run: npx --yes github:Vrinda072/tinkr check\n");
+    expect(bare({ TINKR_BIN: "npx --yes github:Vrinda072/tinkr" }, "check", "reply.md").stderr).toContain("use: npx --yes github:Vrinda072/tinkr check --message reply.md");
+  });
+});
+
+describe("tinkr doctor", () => {
+  it("in a folder with no hook and nothing running: PROBLEM lines and exit 1", () => {
+    const r = run("doctor");
+    expect(r.status).toBe(1);
+    expect(r.stdout).toMatch(/^ok {7}Node \d+\./m);
+    expect(r.stdout).toMatch(/^PROBLEM {2}No AI tool hook is installed in this project\. Run: tinkr init$/m);
+    expect(r.stdout).toContain("Tinkr isn't ready yet.");
   });
 });

@@ -331,3 +331,19 @@ Record outside help here for the submission write-up.
   mean" hint. Hook commands that init writes are tested to still parse. Claude Code reviewed the
   diff, reran build, typecheck and all tests (CLI 201), and ran a real Claude Code Stop hook on a
   fresh copy of the plant shop: it still caught the broken About page and handed it back (exit 2).
+- Dec 4, Kiro run 34 (spec `.kiro/specs/review-fixes/`): an outside review of a fresh project, six fixes. (1) A claim that
+  promises a visible result ("the Save profile button shows a confirmation", opens, goes to, disappears) is True only when
+  Tinkr pressed the thing and saw it (new text such as saved or success, a new alert, status, toast or dialog, the address
+  changing); otherwise Couldn't check with a sentence saying what was and wasn't seen. Extra promises ("that lets you edit",
+  "when ...", "on the Settings page" found elsewhere, "loads faster") are never True either. (2) One result per sentence when
+  the web app and the bot app both judge it (definite beats couldn't check, the worst definite wins, both kept as evidence);
+  the truth score shows coverage everywhere ("50% (3 of 5 claims checked: 1 true, 2 false; 2 couldn't check)"). (3) Hints use the
+  command form that works for how Tinkr was run, README uses the npx form, new `tinkr doctor`. (4) `test:scripts` lists its
+  files (Node 24), and the no-Chromium CLI test serves its own app instead of relying on one running on the machine.
+  (5) A bad step in checks.json gets a plain sentence naming the check and the step. (6) README says apps/bot compares the
+  assistant's words with its own recorded tool calls, not the real store. Also: the Chromium install hint now pins the
+  Playwright version Tinkr uses (`npx playwright@1.63 install chromium`). Claude Code to update the website copy.
+  Claude Code reproduced the review's problems on its own small app before the run, then reran the same scenarios after:
+  the do-nothing Save button is now Couldn't check, a real "Profile saved" is True, web and bot results merge into one per
+  claim, the bad step reads plainly, `doctor` works, and all tests pass on Node 20 plus the scripts tests on Node 24. It
+  updated the website's Chromium command to the pinned version and rebuilt docs/.

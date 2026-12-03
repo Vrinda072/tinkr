@@ -30,9 +30,26 @@ export interface FixtureApp {
   close(): Promise<void>;
 }
 
-export async function writeFixtureApp(dir: string): Promise<void> {
+/** A profile page whose Save profile button does nothing, and one whose button really shows "Profile saved". */
+export const PROFILE_NOOP = `<!doctype html>
+<html><head><title>Profile</title></head><body>
+<h1>Profile</h1>
+<label>Display name <input type="text"></label>
+<button>Save profile</button>
+</body></html>
+`;
+export const PROFILE_SAVED = `<!doctype html>
+<html><head><title>Profile</title></head><body>
+<h1>Profile</h1>
+<label>Display name <input type="text"></label>
+<button onclick="document.getElementById('note').textContent = 'Profile saved'">Save profile</button>
+<p id="note" role="status"></p>
+</body></html>
+`;
+
+export async function writeFixtureApp(dir: string, files: Record<string, string> = FIXTURE_FILES): Promise<void> {
   await mkdir(dir, { recursive: true });
-  for (const [name, text] of Object.entries(FIXTURE_FILES)) await writeFile(path.join(dir, name), text, "utf-8");
+  for (const [name, text] of Object.entries(files)) await writeFile(path.join(dir, name), text, "utf-8");
 }
 
 /** Serve the files in `dir` on a free port (or `port`). */

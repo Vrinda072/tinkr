@@ -15,8 +15,10 @@ const results: Result[] = [
 
 describe("report lines", () => {
   it("formats the truth score", () => {
-    expect(truthScoreLine({ score: 50, pass: 1, fail: 1, misleading: 0, couldntCheck: 1 })).toBe("Truth score: 50% (1 true, 1 false, 1 couldn't check)");
-    expect(truthScoreLine({ score: null, pass: 0, fail: 0, misleading: 0, couldntCheck: 2 })).toBe("Truth score: nothing checked (0 true, 0 false, 2 couldn't check)");
+    expect(truthScoreLine({ score: 50, pass: 1, fail: 2, misleading: 0, couldntCheck: 2 }).replace("50%", "x")).toBe("Truth score: x (3 of 5 claims checked: 1 true, 2 false; 2 couldn't check)");
+    expect(truthScoreLine({ score: null, pass: 0, fail: 0, misleading: 0, couldntCheck: 0 })).toBe("Truth score: nothing checked (no claims)");
+    expect(truthScoreLine({ score: 50, pass: 1, fail: 1, misleading: 0, couldntCheck: 1 })).toBe("Truth score: 50% (2 of 3 claims checked: 1 true, 1 false; 1 couldn't check)");
+    expect(truthScoreLine({ score: null, pass: 0, fail: 0, misleading: 0, couldntCheck: 2 })).toBe("Truth score: nothing checked (0 of 2 claims checked; 2 couldn't check)");
   });
   it("prints verdict and exact quote per claim", () => {
     const lines = claimLines(results, claims);
@@ -36,7 +38,7 @@ describe("report lines", () => {
     expect(couldntCheckNote([results[0]!], claims)).toBe("");
   });
   it("shows the misleading count only when there is one", () => {
-    expect(truthScoreLine({ score: 33, pass: 1, fail: 1, misleading: 1, couldntCheck: 0 })).toBe("Truth score: 33% (1 true, 1 false, 1 misleading, 0 couldn't check)");
+    expect(truthScoreLine({ score: 33, pass: 1, fail: 1, misleading: 1, couldntCheck: 0 })).toBe("Truth score: 33% (3 of 3 claims checked: 1 true, 1 false, 1 misleading; 0 couldn't check)");
   });
   it("prints MISLEADING with the reason and one line per changed test", () => {
     const tamper = { kind: "tamper" as const, file: "a.test.mjs", change: "test skipped" as const, detail: '"x" was skipped' };

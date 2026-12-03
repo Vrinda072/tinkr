@@ -49,12 +49,15 @@ export const NEVER_PRESS_KINDS: readonly Kind[] = ["form"];
 
 // ---- what a claim promises ---------------------------------------------------------------------
 
-export type Promise3 = "exists" | "works" | "result";
+import { outcomeOf } from "./outcome.js";
+import type { Outcome } from "./outcome.js";
+
+export type Promise3 = "exists" | "works" | "result" | "outcome";
 
 const RESULT = new RegExp(
   "(?<![a-z])(?:" +
     "sav(?:e|es|ed|ing)|send(?:s|ing)?|sent|sync(?:s|ed|ing)?|remember(?:s|ed|ing)?|e-?mail(?:s|ed|ing)?|export(?:s|ed|ing)?|import(?:s|ed|ing)?|" +
-    "download(?:s|ed|ing)?|upload(?:s|ed|ing)?|delet(?:e|es|ed|ing)|remov(?:e|es|ed|ing)|stor(?:e|es|ed|ing)|persist(?:s|ed)?|keep(?:s|ing)?|kept|" +
+    "clear(?:s|ed|ing)?|empt(?:y|ies|ied)|download(?:s|ed|ing)?|upload(?:s|ed|ing)?|delet(?:e|es|ed|ing)|remov(?:e|es|ed|ing)|stor(?:e|es|ed|ing)|persist(?:s|ed)?|keep(?:s|ing)?|kept|" +
     "record(?:s|ed|ing)?|submit(?:s|ted|ting)?|publish(?:es|ed)?|post(?:s|ed)?|charg(?:e|es|ed)|pay(?:s)?|updat(?:e|es|ed|ing)|" +
     "(?:log|sign)s? (?:you|them|users?) (?:in|out)|" +
     "creat(?:e|es|ed|ing) (?:an? |the |your )?(?:account|user|order|task|note|file|record|entry|item|post)|" +
@@ -63,10 +66,14 @@ const RESULT = new RegExp(
   "i",
 );
 
+// More than "it is there": a condition, a limit or a purpose the check cannot confirm. Never a PASS.
+const EXTRA = /(?<![a-z])(?:that|which|lets?|allows?|enables?|so that|when(?:ever)?|if|only|always|never|validates?|requires?|rejects?|accepts?|prevents?|blocks?|limits?|filters?|sorts?|searches|highlights?|disables?)(?![a-z])/i;
+const EXTRA_PHRASE = /(?<![a-z])(?:lets?|allows?|enables?|validates?|requires?|rejects?|accepts?|prevents?|blocks?|limits?|filters?|sorts?|searches|highlights?|disables?)(?![a-z])/i;
+
 const WORKS = /(?<![a-z])(?:work(?:s|ed|ing)?|open(?:s|ed|ing)?|navigat\w*|tak(?:es|ing) (?:you|users?|me)|go(?:es)? to|leads? to|click(?:s|ed|ing)?|respond\w*|fixed|fixes|toggl\w*|switch(?:es)? (?:on|off|between)|expand\w*|collaps\w*|clos(?:es|ing)|loads?|loading)(?![a-z])/i;
 
 /** The name and kind words are removed first, so the "Save" in "the Save button" is not a promise to save. */
-function withoutThing(plain: string, name: string): string {
+export function withoutThing(plain: string, name: string): string {
   const n = escapeRe(name);
   return plain
     .replace(new RegExp(`(?<![\\w])["“]?${n}["”]?\\s+(?:${KINDS.join("|")}|drop-?down)\\b`, "ig"), " ")
@@ -75,7 +82,9 @@ function withoutThing(plain: string, name: string): string {
 
 export function classifyClaim(plain: string, name: string): Promise3 {
   const rest = withoutThing(plain, name);
-  if (RESULT.test(rest)) return "result";
+  const bare = rest.replace(/["\u201c][^"\u201d]*["\u201d]/g, " "); // quoted text is what should show, not a promise to save
+  if (RESULT.test(bare) || EXTRA.test(bare)) return "result";
+  if (outcomeOf(rest)) return "outcome";
   if (WORKS.test(rest)) return "works";
   return "exists";
 }
@@ -84,10 +93,30 @@ export function classifyClaim(plain: string, name: string): Promise3 {
 export function promisedPart(plain: string, name: string, kind: string): string | null {
   const phrase = new RegExp(`${escapeRe(name)}["“”'‘’]?\\s*(?:${escapeRe(kind)})`, "i").exec(plain);
   const rest = phrase ? plain.slice(phrase.index + phrase[0].length) : withoutThing(plain, name);
-  const m = RESULT.exec(rest);
+  const m = RESULT.exec(rest) ?? EXTRA_PHRASE.exec(rest);
   if (!m) return null;
   const text = rest.slice(m.index).replace(/[\s.!?]+$/, "").replace(/\s+(?:too|now|properly|correctly|as well|again)$/i, "").trim();
   return text || null;
+}
+
+/** The promised result of an outcome claim, or null. */
+export function outcomeFor(plain: string, name: string): Outcome | null {
+  return outcomeOf(withoutThing(plain, name));
+}
+
+const LOCATION = /(?<![a-z])(?:on|in|at|inside|within)\s+(?:the\s+|your\s+)?([\w-]+(?:\s[\w-]+)?)\s+(?:page|screen|view)\b/i;
+const HOME = new Set(["home", "main", "landing", "index", "front", "start"]);
+
+/** "on the Settings page" -> "settings", else null. */
+export function claimedPage(plain: string, name: string): string | null {
+  const m = LOCATION.exec(withoutThing(plain, name));
+  return m ? kebab(m[1]!) : null;
+}
+
+/** True when the claimed page matches the path the thing was found on. */
+export function locationOk(claimed: string, foundOn: string): boolean {
+  if (HOME.has(claimed.split("-")[0]!)) return foundOn === "/";
+  return foundOn.toLowerCase().includes(claimed) || claimed.split("-").every((w) => foundOn.toLowerCase().includes(w));
 }
 
 // ---- sentences ---------------------------------------------------------------------------------
@@ -109,3 +138,9 @@ export const nothingChangedReason = (name: string, kind: Kind): string =>
 
 export const hiddenReason = (name: string, kind: Kind): string =>
   `I found ${aKind(kind)} called "${name}" in your page, but it isn't showing on the pages I could reach, so I couldn't try it.`;
+
+export const outcomeMissedReason = (name: string, kind: Kind, missing: string): string =>
+  `I found the ${thing(name, kind)} and pressed it, but I didn't see ${missing}. Tinkr can't confirm this part; add a check in tinkr/checks.json if it matters.`;
+
+export const wrongPageReason = (name: string, kind: Kind, foundOn: string, claimed: string): string =>
+  `I found the ${thing(name, kind)} on ${foundOn === "/" ? "your home page" : foundOn}, but your AI said it is on the ${claimed.replace(/-/g, " ")} page. Tinkr can't confirm that part; add a check in tinkr/checks.json if it matters.`;

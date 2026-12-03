@@ -9,6 +9,7 @@ import { SKILL_MD } from "./embedded.js";
 import { SEED_README, seedChecks } from "./seed.js";
 import { AGENT_NAME, TOOL_DEFS, TOOL_NAMES, detectTools, hookCommand, onPath } from "./tools.js";
 import type { ToolName } from "./tools.js";
+import { cmd } from "./how.js";
 
 export interface InitOptions {
   cwd: string;
@@ -115,8 +116,8 @@ export async function runInit(opts: InitOptions): Promise<string[]> {
     );
     if (name === "codex") lines.push("Codex: it will ask you to trust the new hook once. Say yes.");
   }
-  lines.push("Next: start your app, then run: npx --yes github:Vrinda072/tinkr check");
-  lines.push("The Tinkr island will appear in the bottom-right corner of your screen the first time your AI finishes. To see it now, run: npx github:Vrinda072/tinkr companion");
+  lines.push(`Next: start your app, then run: ${cmd("check")}`);
+  lines.push(`The Tinkr island will appear in the bottom-right corner of your screen the first time your AI finishes. To see it now, run: ${cmd("companion")}`);
   return lines;
 }
 

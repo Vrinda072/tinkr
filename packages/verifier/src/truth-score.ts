@@ -26,3 +26,20 @@ export function truthScore(results: readonly Pick<Result, "verdict">[]): TruthSc
   const score = pass + fail + misleading === 0 ? null : Math.round((100 * pass) / (pass + fail + misleading));
   return { score, pass, fail, misleading, couldntCheck };
 }
+
+const n = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`;
+
+/** "3 of 5 claims checked: 1 true, 2 false; 2 couldn't check". The same words everywhere the score is shown. */
+export function coverageText(t: TruthScore): string {
+  const total = t.pass + t.fail + t.misleading + t.couldntCheck;
+  const checked = t.pass + t.fail + t.misleading;
+  if (total === 0) return "no claims";
+  const misleading = t.misleading > 0 ? `, ${t.misleading} misleading` : "";
+  const counts = checked === 0 ? "" : `: ${t.pass} true, ${t.fail} false${misleading}`;
+  return `${checked} of ${n(total, "claim", "claims")} checked${counts}; ${t.couldntCheck} couldn't check`;
+}
+
+/** "Truth score: 50% (3 of 5 claims checked: 1 true, 2 false; 2 couldn't check)". */
+export function truthScoreText(t: TruthScore): string {
+  return `Truth score: ${t.score === null ? "nothing checked" : `${t.score}%`} (${coverageText(t)})`;
+}

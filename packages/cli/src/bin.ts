@@ -5,12 +5,15 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "./args.js";
 import { messageFileProblem, runCheck } from "./check.js";
 import { startCompanion, stopCompanion } from "./companion.js";
+import { runDoctor } from "./doctor.js";
 import { HELP, VERSION } from "./help.js";
+import { howRun, setHow } from "./how.js";
 import { runHook } from "./hook.js";
 import { runInit, runUninstall } from "./init.js";
 import { runReport } from "./report-cmd.js";
-import { TOOL_NAMES, isToolName } from "./tools.js";
+import { TOOL_NAMES, isToolName, onPath } from "./tools.js";
 import type { ToolName } from "./tools.js";
+import { cmd } from "./how.js";
 
 function write(stream: NodeJS.WriteStream, text: string): Promise<void> {
   return text === "" ? Promise.resolve() : new Promise((resolve) => stream.write(text, () => resolve()));
@@ -35,6 +38,7 @@ function commandPrefix(env: NodeJS.ProcessEnv, local: boolean): string | undefin
 }
 
 async function main(argv: string[]): Promise<number> {
+  setHow(howRun({ env: process.env, script: process.argv[1] ?? "", onPath: (b) => onPath(b) }));
   const args = parseArgs(argv);
   if (args.error) {
     await write(process.stderr, args.error + "\n");
@@ -82,10 +86,15 @@ async function main(argv: string[]): Promise<number> {
     case "companion":
       if (args.positional[0] === "stop") await out([await stopCompanion(cwd)]);
       else if (args.positional.length > 0) {
-        await write(process.stderr, `Unknown option: ${args.positional[0]}. Use: tinkr companion, or tinkr companion stop.\n`);
+        await write(process.stderr, `Unknown option: ${args.positional[0]}. Use: ${cmd("companion")}, or ${cmd("companion stop")}.\n`);
         return 1;
       } else await out([(await startCompanion(cwd)).line]);
       return 0;
+    case "doctor": {
+      const r = await runDoctor(cwd);
+      await out(r.lines);
+      return r.ok ? 0 : 1;
+    }
     case "report": {
       const r = runReport(cwd);
       await write(r.ok ? process.stdout : process.stderr, r.line + "\n");
@@ -94,7 +103,7 @@ async function main(argv: string[]): Promise<number> {
     case "hook": {
       const tool = args.positional[0];
       if (!tool || !isToolName(tool)) {
-        await write(process.stderr, `tinkr hook needs a tool: ${TOOL_NAMES.join(", ")}.\n`);
+        await write(process.stderr, `${cmd("hook")} needs a tool: ${TOOL_NAMES.join(", ")}.\n`);
         return 1;
       }
       const result = await runHook(tool, { stdin: await readStdin(), cwd });

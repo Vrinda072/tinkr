@@ -30,6 +30,16 @@ describe("what a claim promises", () => {
     ["The Delete button works too.", "Delete", "works"],
     ["The Theme switch remembers your choice.", "Theme", "result"],
     ["Added a Save button that syncs to the cloud.", "Save", "result"],
+    ["The Save profile button shows a confirmation.", "Save profile", "outcome"],
+    ["The Save button displays a success message.", "Save", "outcome"],
+    ['The Save button shows "Saved".', "Save", "outcome"],
+    ["The Menu button opens a dialog.", "Menu", "outcome"],
+    ["The Settings link goes to the settings page.", "Settings", "outcome"],
+    ["The Login button redirects to the dashboard.", "Login", "outcome"],
+    ["The Help button makes a tooltip disappear.", "Help", "outcome"],
+    ["The Save button shows a confirmation and saves the name.", "Save", "result"],
+    ["I added a Save button that lets you edit your name.", "Save", "result"],
+    ["I added a Clear button that clears the form.", "Clear", "result"],
   ];
   it.each(table)("%s", (plain, name, expected) => expect(classifyClaim(plain, name)).toBe(expected));
 

@@ -72,11 +72,11 @@ describe("Tinkr's own check", () => {
 
   it("a quiet pass counts in the truth score but is not listed in the status or the report", () => {
     const status = buildDoneStatus([file(entry({ claimId: "web-a" }), quietPass)], { now: NOW });
-    expect(status.truth).toEqual({ true: 2, total: 2 });
+    expect(status.truth).toEqual({ true: 2, total: 2, claims: 2, line: "Truth score: 100% (2 of 2 claims checked: 2 true, 0 false; 0 couldn't check)" });
     expect(status.results.map((r) => r.id)).toEqual(["web-a"]);
     const only = buildDoneStatus([file(quietPass)], { now: NOW });
     expect(only.results).toEqual([]);
-    expect(only.truth).toEqual({ true: 1, total: 1 });
+    expect(only.truth).toMatchObject({ true: 1, total: 1 });
 
     const report = data(renderReport([file(entry({ claimId: "web-a" }), quietPass)]));
     expect(report.claims.map((c: { id: string }) => c.id)).toEqual(["web-a"]);

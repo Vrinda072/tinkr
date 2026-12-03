@@ -21,6 +21,8 @@ Commands:
               checks what it says, and a crew member comes out when something is wrong.
               Runs until you stop it.
                 companion stop                     stop the island
+  doctor      Check this project is ready: your app answers, Chromium is installed, the hooks
+              point at a Tinkr that runs, Node is new enough. Exits 1 when something is wrong.
   report      Open the last report (.tinkr/report.html) in your browser.
   hook <tool> What the hooks call (kiro, claude, codex or gemini). Reads the tool's JSON
               from stdin. You don't run this yourself.
@@ -35,5 +37,5 @@ Exit codes:
   1   Tinkr itself crashed, or the command was used wrongly.
 
 Browser checks run only on localhost and 127.0.0.1.
-If Chromium is missing, run: npx playwright install chromium
+If Chromium is missing, run: npx playwright@1.63 install chromium
 `;
