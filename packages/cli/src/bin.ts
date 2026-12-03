@@ -3,7 +3,7 @@
 import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "./args.js";
-import { runCheck } from "./check.js";
+import { messageFileProblem, runCheck } from "./check.js";
 import { startCompanion, stopCompanion } from "./companion.js";
 import { HELP, VERSION } from "./help.js";
 import { runHook } from "./hook.js";
@@ -36,6 +36,10 @@ function commandPrefix(env: NodeJS.ProcessEnv, local: boolean): string | undefin
 
 async function main(argv: string[]): Promise<number> {
   const args = parseArgs(argv);
+  if (args.error) {
+    await write(process.stderr, args.error + "\n");
+    return 1;
+  }
   const out = (lines: string[]) => write(process.stdout, lines.join("\n") + "\n");
 
   if (args.switches.has("version") || args.command === "version") {
@@ -66,9 +70,15 @@ async function main(argv: string[]): Promise<number> {
     case "uninstall":
       await out(await runUninstall(cwd));
       return 0;
-    case "check":
+    case "check": {
+      const problem = args.values.message === undefined ? null : await messageFileProblem(args.values.message);
+      if (problem) {
+        await write(process.stderr, problem + "\n");
+        return 1;
+      }
       await out(await runCheck({ cwd, message: args.values.message, appUrl: args.values["app-url"] }));
       return 0;
+    }
     case "companion":
       if (args.positional[0] === "stop") await out([await stopCompanion(cwd)]);
       else if (args.positional.length > 0) {

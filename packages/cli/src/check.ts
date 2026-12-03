@@ -7,13 +7,28 @@ import { loadConfig } from "./config.js";
 import { HANDBACK_PATH, REPORT_PATH, runChecks } from "./engine.js";
 import { onPath } from "./tools.js";
 import { CHROMIUM_MISSING } from "@tinkr/web";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 
 export interface CheckOptions {
   cwd: string;
   message?: string;
   appUrl?: string;
   alert?: (text: string) => Promise<void>;
+}
+
+/** A plain "Can't read <file>: ..." line when the message file is unusable, else null. */
+export async function messageFileProblem(file: string): Promise<string | null> {
+  try {
+    await readFile(file);
+    return null;
+  } catch (e) {
+    const code = (e as NodeJS.ErrnoException).code;
+    const why = code === "ENOENT" || code === "ENOTDIR" ? "no such file"
+      : code === "EISDIR" ? "it is a folder, not a file"
+      : code === "EACCES" || code === "EPERM" ? "permission denied"
+      : "it could not be opened";
+    return `Can't read ${file}: ${why}.`;
+  }
 }
 
 export async function runCheck(opts: CheckOptions): Promise<string[]> {

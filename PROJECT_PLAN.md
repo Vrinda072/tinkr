@@ -324,3 +324,10 @@ Record outside help here for the submission write-up.
   "tinkr-bolt" to the page in window mode and turns off its own square of rain and flash); the
   frame's edges fade out, and the island's zoom buttons moved inside that fade. Off for reduced
   motion. Rebuilt docs/ with `npm run site`; site tests and browser tests pass.
+- Dec 3, Kiro run 33 (spec `.kiro/specs/cli-options/`): Claude Code's fresh-install test found that
+  a mistyped option (`tinkr check --message-file reply.md`) was silently ignored, so nothing was
+  checked. Kiro made every command accept only its own options: unknown options, missing values,
+  unreadable message files and stray words now stop with one plain line and exit 1, with a "did you
+  mean" hint. Hook commands that init writes are tested to still parse. Claude Code reviewed the
+  diff, reran build, typecheck and all tests (CLI 201), and ran a real Claude Code Stop hook on a
+  fresh copy of the plant shop: it still caught the broken About page and handed it back (exit 2).
