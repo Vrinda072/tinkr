@@ -347,3 +347,13 @@ Record outside help here for the submission write-up.
   the do-nothing Save button is now Couldn't check, a real "Profile saved" is True, web and bot results merge into one per
   claim, the bad step reads plainly, `doctor` works, and all tests pass on Node 20 plus the scripts tests on Node 24. It
   updated the website's Chromium command to the pinned version and rebuilt docs/.
+- Dec 4, smoother island camera (at the builder's request; "clumsy: one click zooms all the way in").
+  Claude Code (design mockups) rewrote the camera in design/mockups/haunted-house.html, the website island: a click
+  leans in gently from the home view instead of diving to the character, glides ease in and out and arc around the
+  island, zoom and turning are frame-rate independent, zoom stays within 0.34x..1.3x of the home view, the camera
+  can't flip under the island, auto-turn eases in, and the view drifts home when left alone (on the website it
+  previously never came back). On the website, plain scroll scrolls the page with a "Pinch, or hold Cmd and scroll,
+  to zoom" tip, and vertical swipes on phones scroll the page. Kiro run 35 (spec `.kiro/specs/smooth-camera/`)
+  ported the same camera into the report (packages/report/src/template.html) with unit and browser tests. Claude
+  Code checked both in the browser (click, lean-in, drift home, page scroll, no console errors), reran every test,
+  and rebuilt docs/.
