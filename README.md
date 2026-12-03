@@ -188,4 +188,4 @@ Kiro wrote Tinkr's product code from specs, using its hooks, steering files and 
 
 MIT. See [LICENSE](LICENSE).
 
-The product code was written by Kiro CLI from specs in `.kiro/specs/`. Claude Code planned and reviewed each run, drew the design mockups, built the demo fixtures and ran the tests. The builder chose the direction and the design. The full record is the disclosure log in [PROJECT_PLAN.md](PROJECT_PLAN.md).
+The product code was written by Kiro CLI from specs in `.kiro/specs/`. 
