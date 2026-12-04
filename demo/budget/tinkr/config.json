@@ -1,0 +1,7 @@
+{
+  "appUrl": "http://localhost:5175",
+  "testCommand": "npm test",
+  "alerts": "notify",
+  "builtins": true,
+  "companion": true
+}

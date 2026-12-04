@@ -291,7 +291,7 @@ button { font: inherit; color: inherit; }
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const DATA = JSON.parse(document.getElementById("tinkr-data").textContent);
 const AI = "Your AI";
-const REPORT = { fixing: DATA.fixing, sub: DATA.sub, claims: DATA.claims, caught: DATA.caught || [] };
+const REPORT = { fixing: DATA.fixing, sub: DATA.sub, claims: DATA.claims, coverage: DATA.coverage || "", caught: DATA.caught || [] };
 const CREW = {
   star:      { name: "Tinkr",     color: "#f4c542", place: "over the island", idle: DATA.starIdle },
   grandma:   { name: "Grandma",   color: "#e07aa0", place: "in the house",    idle: "I try your app like someone using it for the first time." },
@@ -389,8 +389,8 @@ function caughtSection() {
   let html = `<h1 id="title">${AI} said it was done.</h1><p class="sub${subClass}">${esc(sub)}</p>`;
   if (judged.length > 0) {
     html += `<div class="ledge" role="img" aria-label="${right.length} of ${judged.length} candles lit">${judged.map((c, i) => candleSVG(c.verdict === "true", i)).join("")}</div>
-    <p class="score">One candle for each thing it said. Only the true ones stay lit. Truth score <strong>${Math.round((right.length / judged.length) * 100)}%</strong>.</p>
-    <p class="score">${esc(REPORT.coverage)}.</p>`;
+    <p class="score">One candle for each thing it said. Only the true ones stay lit. Truth score <strong>${Math.round((right.length / judged.length) * 100)}%</strong>.</p>`;
+    if (REPORT.coverage) html += `<p class="score">${esc(REPORT.coverage)}.</p>`;
   }
   if (wrong.length) html += `<section class="place wrong" aria-labelledby="h-wrong"><div class="place-head">${placeIcon.wrong}<div><h2 id="h-wrong">What’s wrong</h2><p>Buried here with the proof.${REPORT.fixing ? ` ${AI} is digging ${wrong.length === 1 ? "it" : "them"} up.` : ""}</p></div></div>${wrong.map((c) => stoneHTML(c, c.n)).join("")}</section>`;
   if (right.length) html += `<section class="place right" aria-labelledby="h-right"><div class="place-head">${placeIcon.right}<div><h2 id="h-right">What’s right</h2><p>Checked on your live app, and it works.</p></div></div>${right.map((c) => signHTML(c, c.n)).join("")}</section>`;

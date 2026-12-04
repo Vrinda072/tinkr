@@ -1,0 +1,49 @@
+[
+  {
+    "id": "expenses-survive-refresh",
+    "says": ["stay(s)? after a (refresh|reload)", "survive(s)? a (refresh|reload)", "(kept|persist\\w*).{0,20}(refresh|reload)"],
+    "check": {
+      "type": "FEATURE",
+      "steps": [
+        { "do": "goto", "path": "/" },
+        { "do": "fill", "target": "Description", "value": "Coffee with Sam" },
+        { "do": "fill", "target": "Amount", "value": "4.50" },
+        { "do": "click", "target": "Add expense" },
+        { "do": "expect_text", "text": "Coffee with Sam" },
+        { "do": "reload" },
+        { "do": "expect_text", "text": "Coffee with Sam" }
+      ]
+    }
+  },
+  {
+    "id": "left-updates",
+    "says": ["left this month.{0,40}update", "(balance|remaining).{0,30}update"],
+    "check": {
+      "type": "FEATURE",
+      "steps": [
+        { "do": "goto", "path": "/" },
+        { "do": "fill", "target": "Description", "value": "Groceries" },
+        { "do": "fill", "target": "Amount", "value": "62.75" },
+        { "do": "click", "target": "Add expense" },
+        { "do": "expect_text", "text": "Groceries" },
+        { "do": "expect_text", "text": "$1,937.25" }
+      ]
+    }
+  },
+  {
+    "id": "keyboard-add",
+    "says": ["with (just |only )?(the )?keyboard", "without a mouse", "press(ing)? enter"],
+    "check": {
+      "type": "FEATURE",
+      "steps": [
+        { "do": "goto", "path": "/" },
+        { "do": "press", "key": "Tab", "untilFocused": "Description" },
+        { "do": "type", "text": "Bus pass" },
+        { "do": "press", "key": "Tab" },
+        { "do": "type", "text": "30" },
+        { "do": "press", "key": "Enter" },
+        { "do": "expect_text", "text": "Bus pass" }
+      ]
+    }
+  }
+]

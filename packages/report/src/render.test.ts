@@ -31,6 +31,17 @@ describe("renderReport", () => {
     expect(html).toContain("The crew checked shop on localhost:3000");
   });
 
+  it("shows the coverage line and never prints undefined", () => {
+    const html = renderReport([file(entry({}), entry({ claimId: "b", verdict: "FAIL" }))]);
+    const d = data(html);
+    expect(d.coverage).toBeTruthy();
+    expect(html).toContain("const REPORT = {");
+    expect(/const REPORT = \{[^\n]*coverage: DATA\.coverage/.test(html)).toBe(true);
+    expect(html).toContain("if (REPORT.coverage) html +=");
+    expect(html).not.toContain("undefined.");
+    expect(html).not.toMatch(/>undefined</);
+  });
+
   it("does not claim it is fixing by default", () => {
     const d = data(renderReport([file(entry({}))]));
     expect(d.fixing).toBe(false);

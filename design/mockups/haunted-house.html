@@ -1836,6 +1836,108 @@ if (WINDOW_MODE) {
     else if (m.type === "reset") { for (const id of Object.keys(chars)) setProblem(id, false); homeBtn.click(); }
   });
 }
+/* Cinema mode (?window&cinema), used only to film the island for the demo video, like an animated film:
+   no interface, a 3D sky dome with stars, bloom on every light, depth of field, and scripted camera shots
+   (window.__cine.shot(name, seconds)). It does nothing without that parameter. */
+if (new URLSearchParams(location.search).has("cinema")) {
+  const [{ EffectComposer }, { RenderPass }, { UnrealBloomPass }, { BokehPass }, { OutputPass }] = await Promise.all([
+    import("three/addons/postprocessing/EffectComposer.js"), import("three/addons/postprocessing/RenderPass.js"),
+    import("three/addons/postprocessing/UnrealBloomPass.js"), import("three/addons/postprocessing/BokehPass.js"),
+    import("three/addons/postprocessing/OutputPass.js"),
+  ]);
+  document.body.classList.add("cinema");
+  const st = document.createElement("style");
+  st.textContent = ".labels,.bubble,.nav,.tools,.brand,.hint,.report,.zoomtip{display:none!important} body.window{background:#0e0920!important}";
+  document.head.append(st);
+  lastTouch = 1e9; focusedByClick = false; controls.autoRotate = false; controls.enabled = false;
+  controls.minDistance = 0.01; controls.maxDistance = 1e4; controls.minPolarAngle = 0; controls.maxPolarAngle = Math.PI;
+  controls.enableDamping = false;
+  camera.far = 3000; camera.updateProjectionMatrix();
+  rainLines.visible = true;
+  /* the sky: a dome that glows toward the moon, with stars that move with the camera */
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(1400, 48, 24), new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: { moonDir: { value: new THREE.Vector3(-95, 90, -140).normalize() } },
+    vertexShader: "varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
+    fragmentShader: `varying vec3 vDir; uniform vec3 moonDir;
+      void main(){ float h = vDir.y;
+        vec3 top = vec3(0.020,0.012,0.055), mid = vec3(0.075,0.045,0.15), low = vec3(0.012,0.008,0.03);
+        vec3 c = h > 0.0 ? mix(mid, top, smoothstep(0.0, 0.7, h)) : mix(mid, low, smoothstep(0.0, 0.35, -h));
+        float m = max(dot(vDir, moonDir), 0.0); c += vec3(0.30,0.26,0.50) * pow(m, 30.0) * 0.5 + vec3(0.10,0.07,0.20) * pow(m, 4.0) * 0.4;
+        gl_FragColor = vec4(c, 1.0); }`,
+  }));
+  dome.renderOrder = -10; scene.add(dome);
+  const sp = new Float32Array(2400 * 3);
+  for (let i = 0; i < 2400; i++) { const u = Math.random() * 2 - 1, a = Math.random() * 6.283, r = Math.sqrt(1 - u * u); sp.set([Math.cos(a) * r * 1300, Math.abs(u) * 1300 - 120, Math.sin(a) * r * 1300], i * 3); }
+  const sg = new THREE.BufferGeometry(); sg.setAttribute("position", new THREE.BufferAttribute(sp, 3));
+  scene.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: "#f4ecff", size: 2.2, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.85 })));
+  scene.fog = new THREE.FogExp2("#160f30", 0.0022); renderer.toneMappingExposure = 1.55;
+  /* film look: bloom, depth of field, then tone mapping */
+  const w = stage.clientWidth, h = stage.clientHeight;
+  const composer = new EffectComposer(renderer);
+  composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h);
+  composer.addPass(new RenderPass(scene, camera));
+  const bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.55, 0.65, 0.72); composer.addPass(bloom);
+  const bokeh = new BokehPass(scene, camera, { focus: 60, aperture: 0.00012, maxblur: 0.006 }); composer.addPass(bokeh);
+  composer.addPass(new OutputPass());
+  const raw = renderer.render.bind(renderer); let inside = false;
+  renderer.render = (sc, ca) => { if (inside) return raw(sc, ca); inside = true; composer.render(); inside = false; };
+  /* shots */
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const wp = (id, up = 1) => chars[id].root.getWorldPosition(new THREE.Vector3()).add(V(0, up, 0));
+  const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+  const smooth = (x) => x * x * (3 - 2 * x);
+  const orbit = (r, y, a, c = V(0, 0, 0)) => V(c.x + Math.cos(a) * r, y, c.z + Math.sin(a) * r);
+  function aim(pos, target, focusOn, aperture = 0.00002) { camera.position.copy(pos); controls.target.copy(target); camera.lookAt(target); bokeh.uniforms.focus.value = camera.position.distanceTo(focusOn ?? target); bokeh.uniforms.aperture.value = aperture; }
+  const SHOTS = {
+    // a slow crane from just above the water, rising and swinging around the whole island
+    establish: (t, d) => { const k = ease(t / d); aim(orbit(150 - 55 * k, 3 + 48 * k, 0.15 + 0.9 * k), V(0, 9 - 6 * k, 0)); },
+    // fly in over the treetops toward Grandma's house; the roof lifts as we arrive
+    flyin: (t, d) => { const k = ease(Math.min(1, t / (d * 0.75))); const g = wp("grandma", 1);
+      aim(V(60 - 44 * k, 42 - 30 * k, 70 - 52 * k).lerp(V(g.x + 10, g.y + 7, g.z + 13), k * k), V(0, 4, 0).lerp(g, k), g, 0.00002 + 0.00012 * k); },
+    // look up the tower to the Night Owl
+    owl: (t, d) => { const k = ease(Math.min(1, t / (d * 0.6))); const o = wp("owl", 0.6);
+      aim(V(o.x + 15 - 4 * k, 2 + 9 * k, o.z + 12 - 3 * k), V(o.x, o.y - 8 + 9.5 * k, o.z), o, 0.0001); },
+    // a slow sweep over the treetops, around the crew's island
+    tour: (t, d) => { const k = smooth(t / d); aim(orbit(36 - 6 * k, 15 - 3 * k, 1.3 + 0.7 * k), V(0, 2, 0), V(0, 2, 0), 0.00003); },
+    // everyone celebrates: a slow push in from the front
+    fixed: (t, d) => { const k = ease(t / d); aim(orbit(70 - 18 * k, 30 - 9 * k, 0.9 + 0.25 * k), V(0, 2, 0)); },
+    // the last shot: pull up and away until the island floats alone in the storm
+    outro: (t, d) => { const k = ease(t / d); aim(orbit(60 + 140 * k, 20 + 70 * k, 1.9 + 0.7 * k), V(0, 2 - 2 * k, 0)); },
+  };
+  window.__cine = {
+    shot: (name, t, d) => SHOTS[name](t, d),
+    wave: (id, secs = 4) => { const c = chars[id]; c.state = "wave"; c.until = clock.elapsedTime + secs; const l = c.root.parent.worldToLocal(camera.position.clone()); c.face = Math.atan2(l.x - c.root.position.x, l.z - c.root.position.z); },
+    problem: (id, on) => setProblem(id, on),
+    roof: (open) => { houseOpenTarget = open ? 1 : 0; },
+    bolt: () => { nextBolt = clock.elapsedTime; },
+    quietSky: () => { nextBolt = Infinity; },
+  };
+  for (const id of Object.keys(chars)) setProblem(id, false);
+}
+/* Portrait mode (?window&mini&portrait=<crew id>), used only to film the crew for the demo video:
+   everything but one crew member is hidden, the background is see-through, and the camera holds still on them. */
+{
+  const pid = new URLSearchParams(location.search).get("portrait");
+  const pc = pid && chars[pid];
+  if (pc) {
+    scene.fog = null; nextBolt = Infinity; lastTouch = 1e9;
+    controls.autoRotate = false; controls.enabled = false; controls.minDistance = 0.01;
+    scene.traverse((o) => { if (o.isMesh || o.isLine || o.isPoints || o.isSprite) o.visible = false; });
+    const underAlarm = (o) => { for (let x = o; x; x = x.parent) if (x === pc.alarm) return true; return false; };
+    pc.root.traverse((o) => { o.visible = !(o.isSprite && !underAlarm(o)); });   // no soft glows: they show as a box
+    pc.problem = new URLSearchParams(location.search).has("alarm"); pc.alarm.visible = pc.problem;
+    const wp = pc.root.getWorldPosition(new THREE.Vector3());
+    const look = wp.clone().setY(wp.y + pc.headY * 0.55);
+    const side = new THREE.Vector3(Math.sin(pc.home.rotY), 0, Math.cos(pc.home.rotY));
+    const parentRot = pc.root.parent.getWorldQuaternion(new THREE.Quaternion());
+    side.applyQuaternion(parentRot).setY(0).normalize();
+    controls.target.copy(look); const s = pc.root.getWorldScale(new THREE.Vector3()).y; look.y = wp.y + pc.headY * 0.5 * s; controls.target.copy(look); camera.position.copy(look).addScaledVector(side, 6.8 * s).add(new THREE.Vector3(0, 0.5 * s, 0));
+    camera.fov = 30; camera.updateProjectionMatrix(); controls.update();
+    window.__wave = (on) => { pc.state = on ? "wave" : "idle"; pc.until = on ? 1e9 : 0; const l = pc.root.parent.worldToLocal(camera.position.clone()); pc.face = on ? Math.atan2(l.x - pc.root.position.x, l.z - pc.root.position.z) : pc.home.rotY; };
+    if (pid === "grandma") houseOpenTarget = 0;
+  }
+}
 setTimeout(() => {
   reportEl.classList.add("out");
   const s = chars.star; s.state = "wave"; s.until = clock.elapsedTime + 1.6;
