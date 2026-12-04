@@ -23,6 +23,15 @@
         "rule": "design-system-font",
         "value": "grenze gotisch",
         "createdAt": "2026-12-02T16:16:14.023Z"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "*",
+        "files": [
+          "demo/budget/index.html"
+        ],
+        "createdAt": "2026-12-04T19:35:15.800Z",
+        "reason": "Claude Code: demo fixture imitating a user's own budgeting app, deliberately outside Tinkr's design system"
       }
     ]
   }

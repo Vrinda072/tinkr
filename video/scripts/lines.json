@@ -1,0 +1,22 @@
+{
+  "opening": "Your AI says it's done... Tinkr checks.",
+  "problem": "You build an app by asking an AI. It tells you it's done. But the totals don't add up, a test is failing, and you only find out later, from your users.",
+  "crew-star": "Tinkr reads what your AI said.",
+  "crew-grandma": "Grandma tries your app, like a real person.",
+  "crew-listener": "Listener uses only the keyboard.",
+  "crew-owl": "Night Owl runs every test.",
+  "crew-trickster": "Trickster spots tests bent to pass.",
+  "crew-thief": "Thief checks what an assistant really did.",
+  "crew-island": "They live on a tiny island, in the corner of your screen.",
+  "install": "One command sets it up. After that, it runs by itself, every time your AI stops.",
+  "catch": "The moment your AI finishes, the crew tries what it said, on your real, running app.",
+  "read": "Here's a real run. Someone asks their AI for expense tracking in a budget app. The AI says it's done, and makes five claims. Tinkr picks them out, and skips the rest.",
+  "grandma": "Grandma checks the total. She adds groceries, for sixty-two seventy-five. It should leave nineteen thirty-seven twenty-five. It doesn't. The cents were dropped. False.",
+  "others": "Night Owl runs the tests. One fails, for the same lost cents. Listener adds an expense with only the keyboard, and that works. And phones? There's no check for that yet, so Tinkr says so, instead of guessing.",
+  "report": "Everything goes into a report. False claims become tombstones, with the proof. True ones are signposts. Anything it couldn't check sits in the fog.",
+  "handback": "The proof goes straight back to your AI. It fixes the bug, and Tinkr checks again.",
+  "trust": "It only says true for what it actually saw. Bent tests count as misleading. It never presses risky buttons. And no AI judges another AI.",
+  "skeleton": "Under the hood, it's one shared template with two apps. One checks web apps in a real browser. The other checks AI assistants against their own logs. Said Friday, saved Thursday? False.",
+  "kiro": "Tinkr was built with Kiro: specs first, then code, with steering, a hook and a power. Tinkr even caught Kiro deleting two tests, while it was building Tinkr.",
+  "outro": "Tinkr. Your AI says it's done. Tinkr checks."
+}
