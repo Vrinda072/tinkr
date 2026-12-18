@@ -58,4 +58,6 @@ test("the website build writes every page, with local links, no localhost and ./
   assert.ok(index.includes('property="og:image"'));
   assert.ok(index.includes("https://github.com/Vrinda072/tinkr") && index.includes("npx github:Vrinda072/tinkr init"));
   assert.ok(index.includes("island.html?window") && index.includes("example-report.html"));
+  assert.ok(index.includes("Open the interactive sample report"));
+  assert.ok(readFileSync(path.join(out, "example-report.html"), "utf-8").includes("Sample report · saved results from the demo task board"));
 });

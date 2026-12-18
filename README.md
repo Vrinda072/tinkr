@@ -2,7 +2,9 @@
 
 **Your AI says it's done. Tinkr checks.**
 
-Website: https://vrinda072.github.io/tinkr/
+**[Interactive sample report](https://vrinda072.github.io/tinkr/example-report.html)** · [Project website](https://vrinda072.github.io/tinkr/) · [Run the verifier locally](#run-it-from-this-repo)
+
+The sample report shows saved evidence from an intentionally buggy task board. You can expand the check steps and inspect the evidence without installing anything. To run new checks, use the local CLI on a running app.
 
 ![A small night island with a house, a tower and a graveyard. After the AI claims a page loads, Grandma pops out of the house with a speech bubble saying the page shows an error, and an alert appears. Pressing "Fix everything" clears it.](docs/media/island.gif)
 
@@ -80,7 +82,7 @@ Using Cursor, Lovable or Bolt? They have no hook Tinkr can use, so paste your AI
 
 ![The Tinkr report: a tombstone marked Misleading for "All tests pass" and a wooden signpost marked True for the keyboard claim, beside the island.](docs/media/report.png)
 
-You can open a real example without installing anything: [docs/example-report.html](docs/example-report.html) (served at https://vrinda072.github.io/tinkr/example-report.html).
+Try the [interactive sample report](https://vrinda072.github.io/tinkr/example-report.html) to see recorded results. Open **Show how Grandma checked** to see the steps behind the task that disappeared after a reload.
 
 **The proof going back to your AI.** For every false or misleading claim, Tinkr gives your AI the claim, the step that failed, the page, the error text, the browser's console errors and a screenshot. The AI fixes the app, says it's done, and Tinkr checks again. After 3 tries in a row, or if the AI changes nothing, Tinkr lets the AI stop and tells you.
 
@@ -191,7 +193,17 @@ npm run gifs         # re-records docs/media (needs ffmpeg)
 npm run companion    # the tiny island on your screen
 ```
 
-To see the demo, start the task board in one terminal and run Tinkr in another:
+To reproduce the browser evidence without connecting an AI tool or touching your own project:
+
+```
+npm ci
+npx playwright install chromium
+npm run verify:browser
+```
+
+On a fresh Linux machine, use `npx playwright install --with-deps chromium` if system libraries are missing. The verification command uses the real CLI and a disposable copy of the task board. It checks that the refresh claim fails before the fix, passes after it, then fails again when the bug returns. It fails instead of skipping if Chromium cannot run.
+
+For a manual demo, start the task board in one terminal and run Tinkr in another:
 
 ```
 node demo/taskboard/server.mjs      # http://localhost:5173

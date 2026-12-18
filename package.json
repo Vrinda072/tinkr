@@ -25,6 +25,7 @@
     "companion": "node dist/tinkr.mjs companion",
     "test:scripts": "node --test scripts/build-site.test.mjs scripts/hook-decision.test.mjs scripts/site.e2e.test.mjs",
     "site": "node scripts/build-site.mjs",
+    "verify:browser": "npm run build && node scripts/build-site.mjs --verify-fixture",
     "gifs": "node scripts/record-gifs.mjs"
   },
   "dependencies": {

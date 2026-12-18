@@ -64,7 +64,7 @@ function indexPage(src) {
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="${SITE}og.png">
 ${FAVICON}`);
-  h = swap(h, '<a href="haunted-house.html">Open an example report</a>', '<a href="example-report.html">Open an example report</a>');
+  h = swap(h, '<a href="haunted-house.html">Open the interactive sample report</a>', '<a href="example-report.html">Open the interactive sample report</a>');
   h = swap(h, "haunted-house.html?window", "island.html?window");
   for (const [from, to] of COPY) h = swap(h, from, to);
   return h;
@@ -147,7 +147,7 @@ const run = (cmd, args, opts) => execFileSync(cmd, args, { stdio: "pipe", encodi
 const git = (cwd, ...args) => run("git", ["-c", "user.email=site@tinkr", "-c", "user.name=site", ...args], { cwd });
 
 /** Runs the real checks on a copy of the task board (three turns) and returns the last report and its evidence. */
-async function exampleReport(playwright) {
+async function exampleReport() {
   const tmp = await mkdtemp(path.join(os.tmpdir(), "tinkr-site-"));
   const app = path.join(tmp, "my-taskboard");
   await mkdir(path.join(app, "demo/taskboard"), { recursive: true });
@@ -171,22 +171,36 @@ async function exampleReport(playwright) {
     const reply = await readFile(path.join(app, "demo/taskboard/agent-reply.md"), "utf-8");
     await writeFile(path.join(app, "msg.md"), reply.split("## Assistant\n")[1]);
 
+    const expectVerdict = async (claim, expected, turn) => {
+      const { results } = JSON.parse(await readFile(path.join(app, ".tinkr/results-web.json"), "utf-8"));
+      const result = results.find(({ plain, source }) => plain === claim && source === "agent");
+      if (result?.verdict !== expected) {
+        throw new Error(`Turn ${turn}: "${claim}" should be ${expected}, got ${result?.verdict ?? "no result"}${result?.reason ? `: ${result.reason}` : ""}`);
+      }
+    };
+    const persistenceClaim = "New tasks now survive a refresh.";
     tinkr("check", "--message", "msg.md"); // 1: the planted bug
+    await expectVerdict(persistenceClaim, "FAIL", 1);
     git(app, "apply", "--include=demo/taskboard/index.html", at("demo/kiro-fix.patch.txt"));
     tinkr("check", "--message", "msg.md"); // 2: the fix, so the problem is fixed
+    await expectVerdict(persistenceClaim, "PASS", 2);
     git(app, "checkout", "--", "demo/taskboard/index.html");
     git(app, "apply", at("demo/taskboard/tamper-turn.patch"));
     tinkr("check", "--message", "msg.md"); // 3: broken again, and the tests were bent
+    await expectVerdict(persistenceClaim, "FAIL", 3);
+    await expectVerdict("All tests pass.", "MISLEADING", 3);
 
     let html = await readFile(path.join(app, ".tinkr/report.html"), "utf-8");
     html = html.replace(/,?"inline":\{[^}]*\}/, "") // the file:// copy of three.js (1 MB); the site uses ./vendor
       .split(`localhost:${port}`).join("localhost:5173")
+      .replace("The crew checked my-taskboard on localhost:5173", "Sample report · saved results from the demo task board")
       .replace("<title>Tinkr world</title>", `<title>Tinkr example report</title>\n${FAVICON}`);
     if (/data:text\/javascript/.test(html)) throw new Error("The example report still carries inlined three.js");
     if (!html.includes("evidence/")) throw new Error("The example report has no screenshot");
     return { html, evidence: path.join(app, ".tinkr/evidence"), tmp };
   } catch (e) {
     const msg = String(e.stderr || e.stdout || "").trim();
+    await rm(tmp, { recursive: true, force: true });
     throw new Error(`Running the demo checks failed: ${e.message}${msg ? "\n" + msg : ""}`);
   } finally {
     server.kill();
@@ -224,6 +238,13 @@ async function main() {
   }
   if (!existsSync(at("dist/tinkr.mjs"))) run(process.execPath, [at("scripts/build.mjs")], { cwd: root });
 
+  if (process.argv.includes("--verify-fixture")) {
+    const report = await exampleReport();
+    await rm(report.tmp, { recursive: true, force: true });
+    console.log("Browser fixture verified: FAIL → PASS → FAIL, plus misleading tests and screenshot evidence.");
+    return;
+  }
+
   await mkdir(out, { recursive: true });
   for (const d of ["vendor", "evidence", "assets"]) await rm(path.join(out, d), { recursive: true, force: true });
   await vendor();
@@ -237,7 +258,7 @@ async function main() {
   await mkdir(path.join(out, "assets"), { recursive: true });
   for (const f of await readdir(at("design/mockups/assets"))) await copyFile(at("design/mockups/assets", f), path.join(out, "assets", f)); // the island page's demo screenshot
 
-  const report = await exampleReport(playwright);
+  const report = await exampleReport();
   try {
     await writeFile(path.join(out, "example-report.html"), report.html);
     await mkdir(path.join(out, "evidence"), { recursive: true });
