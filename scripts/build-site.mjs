@@ -165,7 +165,7 @@ async function exampleReport() {
     await new Promise((r) => setTimeout(r, 800));
     tinkr("init", "--local", "--tools", "kiro");
     const config = JSON.parse(await readFile(path.join(app, "tinkr/config.json"), "utf-8"));
-    Object.assign(config, { appUrl: `http://localhost:${port}`, testCommand: "node --test demo/taskboard/", alerts: "off", companion: false });
+    Object.assign(config, { appUrl: `http://localhost:${port}`, testCommand: "node --test demo/taskboard/storage.test.mjs", alerts: "off", companion: false });
     await writeFile(path.join(app, "tinkr/config.json"), JSON.stringify(config, null, 2));
     await copyFile(at("apps/web/checks.json"), path.join(app, "tinkr/checks.json"));
     const reply = await readFile(path.join(app, "demo/taskboard/agent-reply.md"), "utf-8");

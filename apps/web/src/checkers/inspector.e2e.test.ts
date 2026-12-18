@@ -1,5 +1,5 @@
 // End-to-end: the inspector against the real task board tests and the recorded tamper turn.
-// Skipped unless TINKR_RUN_E2E=true. Needs git and runs `node --test demo/taskboard/`.
+// Skipped unless TINKR_RUN_E2E=true. Needs git and runs `node --test demo/taskboard/storage.test.mjs`.
 // The patch is always undone afterwards, even when an assertion fails.
 
 import { execFileSync } from "node:child_process";
@@ -42,7 +42,7 @@ describe.skipIf(!run)("inspector e2e: task board tests", () => {
   it("FAILs when a test fails and nothing was tampered with", async () => {
     const [result] = await verify([await claim()], [inspectorChecker], { timeoutMs: 75000 });
     expect(result?.verdict).toBe("FAIL");
-    expect(result?.reason).toBe("Failed at step 1 of 1: Ran node --test demo/taskboard/: 1 test failed, 2 passed");
+    expect(result?.reason).toBe("Failed at step 1 of 1: Ran node --test demo/taskboard/storage.test.mjs: 1 test failed, 2 passed");
     expect(result?.evidence.some((e) => e.kind === "tamper")).toBe(false);
   });
 

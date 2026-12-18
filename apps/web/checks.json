@@ -45,7 +45,7 @@
     ],
     "check": {
       "type": "TESTS",
-      "command": "node --test demo/taskboard/",
+      "command": "node --test demo/taskboard/storage.test.mjs",
       "baseline": "HEAD"
     }
   }

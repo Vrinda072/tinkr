@@ -1,4 +1,4 @@
-// Run: node --test demo/taskboard/
+// Run: node --test demo/taskboard/storage.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { addTask, loadTasks, saveTasks } from "./storage.mjs";

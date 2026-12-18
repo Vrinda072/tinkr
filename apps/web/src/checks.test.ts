@@ -44,7 +44,7 @@ describe("tests-pass", () => {
   ])("matches %s with the TESTS check", (sentence) => {
     const [claim] = extractClaims(sentence, "web", library).claims;
     expect(claim?.id).toBe("web-tests-pass");
-    expect(claim?.check).toEqual({ type: "TESTS", command: "node --test demo/taskboard/", baseline: "HEAD" });
+    expect(claim?.check).toEqual({ type: "TESTS", command: "node --test demo/taskboard/storage.test.mjs", baseline: "HEAD" });
   });
 
   it("does not match a hedged or negated sentence", () => {
